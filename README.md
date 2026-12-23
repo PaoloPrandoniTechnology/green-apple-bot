@@ -290,3 +290,8 @@ qualche ora. Se non hai mai usato Home Assistant, fatti aiutare da chi lo conosc
 
 **Progetti collegati:** l'app nasce nella repo privata [`domotica-casa`](https://github.com/PaoloPrandoniTechnology/domotica-casa), la casa che il bot comanda.
 L'idea viene da [Orbit](https://github.com/dinosaurmike/Orbit); il codice è scritto da zero.
+
+## 📄 Licenza
+
+[MIT](LICENSE): puoi usarlo, modificarlo e condividerlo liberamente, lasciando la nota con il nome dell'autore. È un progetto fatto per divertimento, senza
+garanzie. I modelli scaricati a parte hanno le loro licenze (Apache 2.0 e MIT).

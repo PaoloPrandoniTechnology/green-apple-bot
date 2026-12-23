@@ -52,6 +52,6 @@ App Android (Kotlin, View/Canvas) per un Galaxy Note 8 su una mensola. Codice, p
 3. Commit nella repo `domotica-casa` (cartella `08-bot/`) e pubblicazione in `green-apple-bot`: comandi nel `CLAUDE.md` di `domotica-casa`.
    La repo del bot è una copia: non si modifica direttamente lì.
 4. Se cambiano in Home Assistant, aggiorna le copie in `home-assistant/`: `bot.yaml`, `istruzioni.txt` (agente Green Apple), `plancia.yaml`. Niente di personale lì dentro.
-5. Gli indirizzi di casa stanno solo in `local.properties` (`casa.url`, `memoria.url`), mai nel codice o nei documenti: la repo potrebbe diventare pubblica.
+5. Gli indirizzi di casa stanno solo in `local.properties` (`casa.url`, `memoria.url`), mai nel codice o nei documenti: la repo è pubblica.
    Nel riflesso degli occhi si può riconoscere un viso: guardare ogni schermata prima di pubblicarla.
 6. Mai su GitHub: password, token, coordinate, il modello vocale, gli APK.
