@@ -11,7 +11,7 @@
 ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-piano%20gratuito-8E75B2?logo=googlegemini&logoColor=white)
 ![Versione 1.1](https://img.shields.io/badge/versione-1.1-6cc04a)
 
-**[Che cos'è](#-che-cosè)** · **[Che cosa fa](#-che-cosa-sa-fare)** · **[Le chicche](#-le-chicche)** · **[Come si usa](#-come-si-usa)** · **[Privacy](#-la-tua-privacy)** · **[Installalo a casa tua](#-installalo-a-casa-tua)** · **[Problemi](#-se-qualcosa-non-va)**
+**[Che cos'è](#-che-cosè)** · **[Che cosa fa](#-che-cosa-sa-fare)** · **[Le chicche](#-le-chicche)** · **[Come si usa](#-come-si-usa)** · **[I comandi](#-i-comandi)** · **[Privacy](#-la-tua-privacy)** · **[Installalo a casa tua](#-installalo-a-casa-tua)** · **[Problemi](#-se-qualcosa-non-va)**
 
 </div>
 
@@ -127,6 +127,28 @@ tinta della stanza: più caldo la sera con la lampada accesa, più freddo di gio
 | «Quanti gradi ci sono in sala?» | «Parla più piano» | «Spiegami perché il cielo è blu» |
 
 **La prima volta** che ti vede ti chiede come ti chiami. Se glielo dici si ricorda di te; se cambi idea basta dire «**dimenticami**».
+
+## 🎛 I comandi
+
+Tutte le impostazioni stanno in una pagina di Home Assistant, che si apre dal computer o dal telefono. Le modifiche arrivano subito al bot.
+
+<p align="center"><img src="docs/schermate/plancia.png" width="900" alt="La plancia di Home Assistant con i comandi del bot, divisi in Volto, Voce e Privacy"></p>
+
+| | Comando | Che cosa cambia |
+|---|---|---|
+| 🎭 | **Cosa mostra** | Il volto: Occhi, Occhi e bocca, Bocca, Supercar |
+| 🎨 | **Colore** | Verde, Azzurro, Rosso, Ambra, Viola, Bianco |
+| 🔆 | **Luminosità** | Quanto è luminoso lo schermo |
+| 💤 | **Si addormenta** | Dopo quanti secondi senza vedere nessuno chiude gli occhi |
+| 🗣 | **Con che voce parla** | Due voci da donna e due da uomo |
+| 🔊 | **Volume** | Quanto parla forte |
+| 🏷 | **Nome** e **Parola di attivazione** | Come si chiama e come lo svegli. Qui si chiama «Cippi»: puoi dargli il nome che vuoi |
+| 🎙 | **Microfono** | Spento, non sente più niente: se lo tocchi si sveglia, ma non ti ascolta |
+| 📷 | **Telecamera** | Spenta, non vede più niente: niente saluti, sguardo che ti segue e riflesso negli occhi |
+| 🎵 | **Sottofondo** | Un suono bassissimo che cambia con il suo umore |
+
+*Nella foto microfono, telecamera e sottofondo sono spenti.* Volto, colore, voce, nome, volume e luminosità si cambiano anche **a voce**: «diventa azzurro»,
+«parla più piano», «da oggi ti chiami…».
 
 ## 🧠 Come funziona
 
