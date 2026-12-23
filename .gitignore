@@ -1,0 +1,14 @@
+build/
+app/build/
+.gradle/
+local.properties
+*.apk
+
+# modello vocale Vosk (48 MB): vedi README
+app/src/main/assets/modello-it/
+
+# modelli per i volti (YuNet e SFace, 10 MB): vedi README
+app/src/main/assets/volti/
+
+# modello per riconoscere chi parla (Vosk spk, 14 MB): vedi README
+app/src/main/assets/modello-voci/

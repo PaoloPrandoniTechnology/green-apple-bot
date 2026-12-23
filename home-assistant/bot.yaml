@@ -1,0 +1,138 @@
+# Bot Green Apple: il vecchio Galaxy Note 8 sulla mensola (app in 08-bot/).
+# Va in /config/packages/bot.yaml. L'app legge queste voci dal vivo; si cambiano dalla plancia /bot-casa oppure a voce,
+# perché script.bot_imposta è esposto ad Assist e Gemini lo usa quando si chiede, per esempio, "metti la barra di Supercar".
+
+input_select:
+  bot_volto:
+    name: Volto del bot
+    icon: mdi:robot-happy
+    options: [Occhi, Occhi e bocca, Bocca, Supercar]
+  bot_colore:
+    name: Colore del bot
+    icon: mdi:palette
+    options: [Verde, Azzurro, Rosso, Ambra, Viola, Bianco]
+  bot_voce:
+    name: Voce del bot
+    icon: mdi:account-voice
+    options: [Donna 1, Donna 2, Uomo 1, Uomo 2]
+
+input_text:
+  bot_nome:
+    name: Nome del bot
+    icon: mdi:badge-account
+    min: 2
+    max: 30
+  bot_parola:
+    # più modi di dirla separati da virgola
+    name: Parola di attivazione
+    icon: mdi:microphone-message
+    min: 3
+    max: 80
+
+input_number:
+  bot_volume:
+    name: Volume del bot
+    icon: mdi:volume-high
+    min: 0
+    max: 100
+    step: 5
+    unit_of_measurement: "%"
+  bot_luminosita:
+    name: Luminosità del bot
+    icon: mdi:brightness-6
+    min: 5
+    max: 100
+    step: 5
+    unit_of_measurement: "%"
+  bot_riposo:
+    name: Si addormenta dopo
+    icon: mdi:sleep
+    min: 5
+    max: 600
+    step: 5
+    unit_of_measurement: s
+
+input_boolean:
+  bot_microfono:
+    name: Microfono del bot
+    icon: mdi:microphone
+  bot_telecamera:
+    name: Telecamera del bot
+    icon: mdi:cctv
+  bot_sottofondo:
+    name: Sottofondo del bot
+    icon: mdi:waveform
+
+script:
+  bot_imposta:
+    alias: Bot, cambia aspetto e voce
+    description: >-
+      Cambia le impostazioni del robot con cui l'utente sta parlando: volto sullo schermo, colore, voce, nome, parola di
+      attivazione, volume della voce, luminosità. Passa solo i campi che l'utente vuole cambiare.
+    icon: mdi:robot-happy
+    mode: queued
+    fields:
+      volto:
+        name: Volto
+        description: "Cosa mostra lo schermo. Supercar = barra di lineette come KITT."
+        selector: {select: {options: [Occhi, Occhi e bocca, Bocca, Supercar]}}
+      colore:
+        name: Colore
+        description: Colore del volto
+        selector: {select: {options: [Verde, Azzurro, Rosso, Ambra, Viola, Bianco]}}
+      voce:
+        name: Voce
+        description: "La voce con cui parla. Donna 1 brillante, Donna 2 più morbida, Uomo 1 e Uomo 2. Se chiede solo di cambiarla, passa alla successiva."
+        selector: {select: {options: [Donna 1, Donna 2, Uomo 1, Uomo 2]}}
+      nome:
+        name: Nome
+        description: Il nome del robot. Non cambia la parola di attivazione.
+        selector: {text: }
+      parola:
+        name: Parola di attivazione
+        description: "Come l'utente chiama il robot per svegliarlo. Solo se lo chiede chiaramente."
+        selector: {text: }
+      volume:
+        name: Volume
+        description: Volume della voce, da 0 a 100
+        selector: {number: {min: 0, max: 100}}
+      luminosita:
+        name: Luminosità
+        description: Luminosità dello schermo, da 5 a 100
+        selector: {number: {min: 5, max: 100}}
+    sequence:
+      - if: "{{ volto is defined }}"
+        then:
+          - action: input_select.select_option
+            target: {entity_id: input_select.bot_volto}
+            data: {option: "{{ volto }}"}
+      - if: "{{ colore is defined }}"
+        then:
+          - action: input_select.select_option
+            target: {entity_id: input_select.bot_colore}
+            data: {option: "{{ colore }}"}
+      - if: "{{ voce is defined }}"
+        then:
+          - action: input_select.select_option
+            target: {entity_id: input_select.bot_voce}
+            data: {option: "{{ voce }}"}
+      - if: "{{ nome is defined }}"
+        then:
+          - action: input_text.set_value
+            target: {entity_id: input_text.bot_nome}
+            data: {value: "{{ nome }}"}
+      - if: "{{ parola is defined }}"
+        then:
+          - action: input_text.set_value
+            target: {entity_id: input_text.bot_parola}
+            data: {value: "{{ parola }}"}
+      - if: "{{ volume is defined }}"
+        then:
+          - action: input_number.set_value
+            target: {entity_id: input_number.bot_volume}
+            data: {value: "{{ volume }}"}
+      - if: "{{ luminosita is defined }}"
+        then:
+          - action: input_number.set_value
+            target: {entity_id: input_number.bot_luminosita}
+            data: {value: "{{ luminosita }}"}

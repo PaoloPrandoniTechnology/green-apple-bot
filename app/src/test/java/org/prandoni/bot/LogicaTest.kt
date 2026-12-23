@@ -1,0 +1,181 @@
+package org.prandoni.bot
+
+import org.json.JSONObject
+import org.junit.Assert.*
+import org.junit.Test
+
+class LogicaTest {
+    private fun vosk(vararg p: Pair<String, Double>) =
+        """{"result":[${p.joinToString { """{"word":"${it.first}","conf":${it.second}}""" }}],"text":"x"}"""
+
+    @Test fun frasi() = assertEquals(listOf("green apple", "grin epol"), Logica.frasi(" Green  Apple!, grin epol,, "))
+
+    @Test fun sicurezza() {
+        val f = listOf("green apple")
+        assertEquals(.925, Logica.sicurezza(vosk("[unk]" to 1.0, "green" to .9, "apple" to .95), f), .001)
+        assertEquals("ordine", 0.0, Logica.sicurezza(vosk("apple" to 1.0, "green" to 1.0), f), 0.0)
+        assertEquals("silenzio", 0.0, Logica.sicurezza("""{"text":""}""", f), 0.0)
+    }
+
+    @Test fun guadagno() {
+        fun tono(v: Int) = ByteArray(3200) { i -> if (i % 2 == 0) (if (i % 4 == 0) v else -v).toByte() else ((if (i % 4 == 1) v else -v) shr 8).toByte() }
+        assertEquals("piano: si alza", 2500.0, tono(700).let { Guadagno().alza(it, 3200); Guadagno().alza(it, 3200) }, 60.0)
+        assertEquals("forte: resta", 9000.0, tono(9000).let { Guadagno().alza(it, 3200); Guadagno().alza(it, 3200) }, 1.0)
+        assertEquals("silenzio: al massimo 4 volte", 68.0, tono(17).let { Guadagno().alza(it, 3200); Guadagno().alza(it, 3200) }, 2.0)
+    }
+
+    @Test fun umore() {
+        assertEquals(Umore.DISPIACIUTO, Logica.umore("Mi dispiace, non trovo quella luce."))
+        assertEquals(Umore.CURIOSO, Logica.umore("Quale luce accendo? "))
+        assertEquals(Umore.CONTENTO, Logica.umore("Sono le 10:12"))
+        Umore.values().forEach { assertEquals(it.name, 7, it.v.size) }
+    }
+
+    @Test fun scusa() {
+        assertTrue("rispondere" in Logica.scusa("intent-failed"))
+        listOf("intent-failed", "stt-stream-failed").forEach { assertEquals(Umore.DISPIACIUTO, Logica.umore(Logica.scusa(it))) }
+    }
+
+    @Test fun stati() = assertEquals(mapOf("a.b" to "on", "c.d" to "Bocca"), Logica.stati(JSONObject(
+        """{"a":{"a.b":{"s":"on","a":{}}},"c":{"c.d":{"+":{"s":"Bocca"}},"e.f":{"+":{"a":{"x":1}}}}}""")))
+
+    @Test fun riflesso() {
+        fun griglia(fondo: Int, luce: Int, larga: Int) = IntArray(32 * 24) { if (it % 32 in 10 until 10 + larga) luce else fondo }
+        fun stanza(fondo: Int, luce: Int, larga: Int) = griglia(fondo, luce, larga).let { Logica.riflesso(it, 32, Logica.esposizione(it, 2f)) }
+        for ((f, l, c) in listOf(Triple(20, 60, 3), Triple(40, 250, 2), Triple(90, 240, 14), Triple(180, 255, 20)))
+            assertTrue("mai invadente ($f, $l, $c)", stanza(f, l, c).let { it.average() <= 12.0 && it.max() <= 185 })
+        assertTrue("una finestra piccola si vede più di una parete chiara", stanza(60, 240, 2).max() > stanza(60, 240, 16).max() * 1.5)
+        val scala = Logica.riflesso(IntArray(32 * 24) { it % 32 * 8 }, 32, 150f).toList().subList(32 * 12, 32 * 12 + 26)
+        assertTrue("toni continui, senza gradini", scala.zipWithNext().all { (a, b) -> b - a in 0..14 })
+        val solo = griglia(60, 240, 2); val conPersona = solo.mapIndexed { i, v -> if (i % 32 > 20) 200 else v }.toIntArray()
+        assertEquals("chi arriva non cambia la luce del resto", Logica.riflesso(solo, 32, 100f)[12 * 32 + 10], Logica.riflesso(conPersona, 32, 100f)[12 * 32 + 10])
+        assertTrue("più luce vera, riflesso più vivo", Logica.esposizione(griglia(10, 60, 2), 3f) > Logica.esposizione(griglia(10, 60, 2), 0f))
+        val buia = griglia(12, 60, 4); assertTrue("stanza buia: niente riflesso", Logica.riflesso(buia, 32, Logica.esposizione(buia, 0f)).max() <= 2)
+        assertEquals("sul bordo sfuma", 0, Logica.riflesso(griglia(250, 250, 1), 32, 150f)[12 * 32])
+    }
+
+    @Test fun volti() {
+        // tre persone finte: direzioni diverse, con un po' di rumore a ogni sguardo
+        val caso = kotlin.random.Random(3)
+        fun viso(p: Int, rumore: Float = .5f) = FloatArray(128) { (if (it / 40 == p) 1f else 0f) + (caso.nextFloat() - .5f) * rumore }
+        val noti = mapOf("Anna" to List(4) { viso(0) }, "Bruno" to List(4) { viso(1) })
+        assertEquals("Anna", Logica.chi(List(2) { viso(0) }, noti))
+        assertEquals("una conferma sola non basta", null, Logica.chi(listOf(viso(1)), noti))
+        assertEquals("sconosciuto", "", Logica.chi(List(5) { viso(2) }, noti))
+        assertEquals("sconosciuto ma visto poco", null, Logica.chi(List(4) { viso(2) }, noti))
+        assertEquals("due sconosciuti alternati: ancora non chiede", null, Logica.chi(List(5) { viso(if (it % 2 == 0) 2 else 3, .1f).also { v -> if (it % 2 == 1) v[127] = 9f } }, noti))
+        assertEquals("primo di tutti, archivio vuoto", "", Logica.chi(List(5) { viso(0) }, emptyMap()))
+    }
+
+    @Test fun voci() {
+        val caso = java.util.Random(4)
+        fun frase(p: Int, rumore: Float = .5f) = Logica.timbro(listOf(FloatArray(128) { (if (it / 40 == p) 1f else 0f) + caso.nextGaussian().toFloat() * rumore } to 100), FloatArray(128))
+        val io = List(5) { frase(0) }; val altro = List(5) { frase(1) }; val note = mapOf("Marco" to io, "Anna" to altro)
+        assertEquals("Marco", Logica.voce(List(2) { frase(0) }, note))
+        assertEquals("Anna", Logica.voce(List(3) { frase(1) }, note))
+        assertEquals("una frase sola non basta", null, Logica.voce(listOf(frase(0)), note))
+        assertEquals("ma chi parlava prima resta lui", "Marco", Logica.voce(listOf(frase(0)), note, "Marco"))
+        assertEquals("e se cambia voce no", null, Logica.voce(listOf(frase(1)), note, "Marco"))
+        assertEquals("estraneo", null, Logica.voce(List(3) { frase(2) }, note))
+        assertEquals("imparata troppo poco", null, Logica.voce(List(2) { frase(0) }, mapOf("Marco" to io.take(3))))
+        assertEquals(1, Logica.stessa(List(3) { frase(0) }, frase(1)).size)
+        assertEquals("un'altra voce non entra", 5, Logica.impara(io, frase(1)).size)
+        assertEquals("sbagliata la prima, si ricomincia", 1, Logica.impara(listOf(frase(0)), frase(1)).size)
+        assertEquals(6, Logica.impara(io, frase(0)).size)
+    }
+
+    @Test fun nomi() {
+        for ((detto, atteso) in listOf("Mi chiamo Marco." to "Marco", "Paolo" to "Paolo", "sono la Giulia" to "Giulia", "Anna Maria" to "Anna Maria", "il mio nome è luca" to "Luca",
+            "No." to null, "non te lo dico" to null, "sono stanco" to null, "Boh" to null, "" to null, "che ore sono?" to null, "accendi la luce in sala" to null, "Buonasera" to null, "che ore sono adesso" to null,
+            "Ciao, io sono Marco" to "Marco", "sono tornato" to null))
+            assertEquals(detto, atteso, Logica.nome(detto))
+        for ((detto, atteso) in listOf("Io sono Paolo, mi riconosci?" to "Paolo", "Mi chiamo Marco." to "Marco", "Ciao, sono Anna!" to "Anna", "Sono arrivato, accendi la luce" to null,
+            "Sono Paolo e vorrei la luce accesa" to null, "Che ore sono?" to null))
+            assertEquals(detto, atteso, Logica.presenta(detto))
+        for ((detto, atteso) in listOf("Dimenticami." to "", "dimentica il mio viso" to "", "Dimentica Marco" to "marco", "dimentica il volto di Marco" to "marco", "dimentica Anna Maria" to "anna maria",
+            "non dimenticare il latte" to null, "accendi la luce" to null))
+            assertEquals(detto, atteso, Logica.dimentica(detto))
+    }
+
+    @Test fun nomeDavanti() {
+        for ((detto, atteso) in listOf("Green Apple, accendi la luce" to "Accendi la luce", "green apple dimenticami" to "Dimenticami", "Green Apple" to "", "Che ore sono?" to "Che ore sono?"))
+            assertEquals(detto, atteso, Logica.senzaNome(detto, listOf("green apple")))
+        for ((detto, atteso) in listOf("Sì, cancella tutto" to true, "Certo." to true, "No" to false, "Ok ma non i ricordi" to false, "Che ore sono?" to false, "Siediti" to false))
+            assertEquals(detto, atteso, Logica.conferma(detto))
+    }
+
+    @Test fun suoni() {
+        for (versi in listOf(Suoni.SVEGLIA, Suoni.NANNA)) {
+            val s = Suoni.onda(versi)
+            assertTrue("delicato", s.maxOf { kotlin.math.abs(it.toInt()) } in 3000..12000)
+            assertTrue("parte e finisce da zero", kotlin.math.abs(s.first().toInt()) < 5 && kotlin.math.abs(s.last().toInt()) < 5)
+            assertTrue("nessuno schiocco (le note più acute salgono in fretta)", s.toList().zipWithNext().all { (a, b) -> kotlin.math.abs(a - b) < 2500 })
+            assertTrue("corto, eco compresa", s.size < Suoni.FREQUENZA * 9 / 10)
+        }
+    }
+
+    /** Un secondo di quiete, poi [colpo] (secondi dall'inizio → accelerazione in più), 50 volte al secondo. */
+    private fun mosse(durata: Float, colpo: (Float) -> FloatArray): List<Mossa> {
+        val s = Scossa(); val caso = java.util.Random(1)
+        return (0 until ((durata + 2) * 50).toInt()).mapNotNull { i ->
+            val t = i / 50f - 1; val c = if (t in 0f..durata) colpo(t) else floatArrayOf(0f, 0f, 0f); fun r() = caso.nextGaussian().toFloat() * .03f
+            s.senti(-9.34f + c[0] + r(), -.13f + c[1] + r(), 2.97f + c[2] + r(), 1000L + i * 20)
+        }
+    }
+    @Test fun scosse() {
+        assertEquals("fermo", emptyList<Mossa>(), mosse(20f) { floatArrayOf(0f, 0f, 0f) })
+        assertEquals("la sua voce fa vibrare la mensola", emptyList<Mossa>(), mosse(5f) { t -> floatArrayOf(.3f * kotlin.math.sin(t * 90), 0f, .2f) })
+        assertEquals("urto", listOf(Mossa.URTO), mosse(.2f) { t -> floatArrayOf(0f, 4f * kotlin.math.exp(-t * 15) * kotlin.math.sin(t * 60), 2f * kotlin.math.exp(-t * 15)) })
+        assertEquals("sollevato", listOf(Mossa.SOLLEVATO), mosse(1.8f) { t -> floatArrayOf(2f * kotlin.math.sin(t * 4), 2.5f * t, 1.5f * kotlin.math.sin(t * 6)) }.take(1))
+        assertEquals("scosso", Mossa.SCOSSO, mosse(2f) { t -> floatArrayOf(0f, 14f * kotlin.math.sin(t * 22), 3f * kotlin.math.sin(t * 22)) }.last())
+    }
+    @Test fun ascoltoDaSveglio() {
+        assertEquals(false, Logica.parole("{\"partial\" : \"\"}")); assertEquals(true, Logica.parole("{\"partial\" : \"[unk] casa\"}"))
+        listOf("...", "…", " ").forEach { assertEquals(it, true, Logica.zitto(it)) }
+        assertEquals(false, Logica.zitto("Sì."))
+    }
+    @Test fun comandi() {
+        listOf("Accendi la luce in sala.", "spegni tutto", "Per favore apri la tenda", "Metti la luce al 50%").forEach { assertTrue(it, Logica.comando(it)) }
+        listOf("Mi piace accendere il camino", "Metti che domani piova?", "Che tempo fa?").forEach { assertFalse(it, Logica.comando(it)) }
+    }
+    @Test fun luceCalda() {
+        assertEquals(1f, Logica.calore(2587f), .01f); assertEquals(-1f, Logica.calore(6500f), .01f); assertEquals("non si sa", 0f, Logica.calore(0f), 0f)
+    }
+
+    @Test fun pensiero() {
+        val s = Suoni.onda(Suoni.PENSIERO)
+        assertTrue("più piano degli altri suoni", s.maxOf { kotlin.math.abs(it.toInt()) } in 600..2500)
+        assertTrue("si ripete senza schiocchi", kotlin.math.abs(s.last() - s.first()) < 10)
+    }
+
+    @Test fun sottofondo() {
+        assertEquals("una tinta per ogni emozione", Umore.values().toSet(), Atmosfera.TINTE.keys)
+        assertEquals("mentre ascolta tace", 0f, Atmosfera.TINTE.getValue(Umore.ATTENTO).forza, 0f)
+        val v = Atmosfera.Voci(); val b = ShortArray(Atmosfera.FREQUENZA / 20)
+        var alto = 0; var salto = 0; var ultimo = 0
+        fun suona(u: Umore, quanto: Float, blocchi: Int) = repeat(blocchi) { v.riempi(b, Atmosfera.TINTE.getValue(u), quanto); for (x in b) { alto = maxOf(alto, kotlin.math.abs(x.toInt())); salto = maxOf(salto, kotlin.math.abs(x - ultimo)); ultimo = x.toInt() } }
+        for (u in Umore.values()) suona(u, 1f, 60)
+        assertTrue("si sente ma è bassissimo: $alto", alto in 300..1400)
+        assertTrue("nessuno schiocco nei passaggi: $salto", salto < 700)
+        suona(Umore.CONTENTO, 0f, 14)
+        assertEquals("zitto in meno di un secondo", 0f, v.volume, 0f)
+    }
+
+    @Test fun pupille() {
+        assertTrue("al buio il doppio che in piena luce", Logica.pupilla(0f) > Logica.pupilla(3.5f) * 2)
+        val scala = (0..40).map { Logica.pupilla(it / 10f) }
+        assertEquals("più luce, pupilla mai più larga", scala.sortedDescending(), scala)
+        assertEquals("luce di casa: non strizza", 0f, Logica.abbaglio(2f, 2f), 0f)
+        assertTrue("luce accesa di colpo", Logica.abbaglio(2.2f, .5f) > .9f)
+        assertTrue("sole pieno anche da abituato", Logica.abbaglio(3.9f, 3.9f) > .9f)
+    }
+
+    @Test fun movimento() {
+        val fermo = IntArray(32 * 24) { 100 }
+        assertNull(Logica.movimento(fermo, fermo, 32))
+        assertNull("luce accesa", Logica.movimento(fermo, IntArray(fermo.size) { 160 }, 32))
+        val destra = fermo.copyOf().also { g -> for (r in 8..15) for (c in 26..31) g[r * 32 + c] = 200 }
+        val (x, y) = Logica.movimento(fermo, destra, 32)!!
+        assertTrue(x > .7f); assertEquals(0f, y, .1f)
+    }
+}

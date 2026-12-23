@@ -1,0 +1,40 @@
+# Plancia del bot. In Home Assistant: Impostazioni → Plance → Aggiungi plancia → Nuova da zero, poi matita →
+# tre puntini → Editor di configurazione testuale, e incolla tutto.
+views:
+  - title: Green Apple
+    path: bot
+    type: sections
+    max_columns: 3
+    sections:
+      - type: grid
+        cards:
+          - {type: heading, heading: Volto, icon: mdi:robot-happy}
+          - {type: tile, entity: input_select.bot_volto, name: Cosa mostra, features: [{type: select-options}]}
+          - {type: tile, entity: input_select.bot_colore, name: Colore, features: [{type: select-options}]}
+          - {type: tile, entity: input_number.bot_luminosita, name: Luminosità, features: [{type: numeric-input, style: slider}]}
+          - {type: tile, entity: input_number.bot_riposo, name: Si addormenta se non vede nessuno per, features: [{type: numeric-input, style: buttons}]}
+      - type: grid
+        cards:
+          - {type: heading, heading: Voce, icon: mdi:account-voice}
+          - {type: tile, entity: input_select.bot_voce, name: Con che voce parla, features: [{type: select-options}]}
+          - {type: tile, entity: input_number.bot_volume, name: Volume, features: [{type: numeric-input, style: slider}]}
+          - type: entities
+            entities:
+              - {entity: input_text.bot_nome, name: Nome}
+              - {entity: input_text.bot_parola, name: Parola di attivazione}
+          - type: markdown
+            text_only: true
+            content: >-
+              Più modi di chiamarlo si separano con la virgola. Si può anche chiedere a voce: «metti la barra di Supercar»,
+              «diventa azzurro», «parla più piano».
+      - type: grid
+        cards:
+          - {type: heading, heading: Privacy, icon: mdi:shield-lock}
+          - {type: tile, entity: input_boolean.bot_microfono, name: Microfono, features: [{type: toggle}]}
+          - {type: tile, entity: input_boolean.bot_telecamera, name: Telecamera, features: [{type: toggle}]}
+          - {type: tile, entity: input_boolean.bot_sottofondo, name: Sottofondo, features: [{type: toggle}]}
+          - type: markdown
+            text_only: true
+            content: >-
+              Quando dorme, l'audio esce dal telefono solo dopo la parola di attivazione. Quando è sveglio, quello che si dice
+              nella stanza va a Google per essere capito. Le immagini della telecamera non escono mai.

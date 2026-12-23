@@ -1,0 +1,211 @@
+# Green Apple, la parte tecnica
+
+Per chi vuole capire o cambiare il codice. Per sapere cos'è e come installarlo c'è il [README](../README.md).
+
+App Android in Kotlin, scritta da zero. L'idea viene da [Orbit](https://github.com/dinosaurmike/Orbit); il codice è tutto nostro.
+
+> Stato al 23/12/2026: versione 1.1 installata sul Note 8 e collegata a Home Assistant. **Da fare:** taratura con le voci di casa
+> sulla mensola vera (parola di attivazione e riconoscimento della voce), verso dello sguardo (destra/sinistra) da controllare.
+
+## Come funziona
+
+1. Il telefono ascolta sempre. Quando dorme l'audio **resta nel telefono**: Vosk cerca solo la parola di attivazione ("Green Apple"). Quando è sveglio basta parlare.
+2. Quando la sente, manda la frase a Home Assistant (pipeline Assist **Green Apple**): Gemini la trascrive e risponde,
+   e se serve comanda la casa. Vede solo le entità esposte ad Assist.
+3. La risposta torna a voce, con occhi, bocca o lineette che si muovono a tempo. Se il bot fa una domanda, riascolta da solo.
+4. La telecamera frontale vede chi passa: il bot si sveglia e lo segue con lo sguardo. Le immagini non vengono salvate né
+   mandate fuori. Se non vede nessuno per 10 secondi si addormenta e, passato il tempo di spegnimento del telefono (10 secondi),
+   lo schermo si spegne del tutto. Microfono e telecamera restano accesi: lo risveglia chi passa o chi lo chiama per nome.
+
+**Chi è?** (`Volti.kt`, dalla 0.7): appena sveglio guarda il viso due volte al secondo. Con due conferme saluta per nome; dopo cinque sguardi
+che non somigliano a nessuno chiede «come ti chiami?» e impara. Saluta la stessa persona al massimo ogni 10 minuti, e dalle 23 alle 7
+solo con gli occhi. Serve un po' di luce e il viso di fronte, entro circa un metro e mezzo. Il nome detto passa da Google come ogni
+altra frase; l'impronta del viso no, resta nella cartella privata dell'app. «Dimentica Marco» toglie una persona, «dimenticami» chi ha davanti.
+
+Finché la persona resta lì ricontrolla ogni 4 secondi: due visi di fila che non somigliano e ricomincia da capo, così i ricordi di uno non vanno a un altro.
+Chi si presenta con un nome già preso ma con un altro viso viene rifiutato.
+
+**Di chi è la voce?** (`Voci.kt`, dalla 1.1): mentre la persona parla, Vosk ricava dal timbro 128 numeri. Impara solo quando il viso dice chi è, da
+almeno 4 frasi; riconosce dopo 2 frasi, se somigliano almeno 0,60 (0,65 se davanti c'è un viso sconosciuto) e staccano la seconda persona di 0,15.
+Con «sì» e «no» non ci prova: serve quasi un secondo di voce. Ai numeri si toglie la «voce media» (`voce-media.txt`), se no tutti si somigliano.
+
+| Prova del 23/12/2026, due frasi, solo voci sintetiche | Di casa riconosciuti | Estranei presi per uno di casa |
+|---|---|---|
+| 17 voci pulite, soglia 0,60 | 100% | 0,1% |
+| 14 voci con eco e fruscio, soglia 0,60 | 100% | 0,2% |
+| Le stesse con eco, soglia 0,50 | 100% | 6% |
+| Sul telefono, 8 voci con eco, app vera | 56 su 56 | 0 su 168 |
+
+Due persone di casa non sono mai state scambiate. Con voci vere sarà un po' peggio: il diario scrive quanto somigliano le frasi (`timbro: … somiglia 0,xx`,
+mai i nomi) per ritoccare le soglie. Vosk deve usare tutto il vocabolario: con la lista corta scambiava le parole per rumore e riconosceva 3 frasi su 12.
+Pesa circa 0,1-0,4 secondi a fine frase, mentre si aspetta comunque la trascrizione.
+
+Si può anche toccare lo schermo per parlare. Spento col **tasto** del telefono, invece, resta spento anche se passa
+qualcuno: si riaccende chiamandolo per nome o col tasto. Per non farsi sentire c'è l'interruttore del microfono in plancia.
+
+**Tempi**: dalla fine della frase alla risposta passano 2-3 secondi. Trascrizione (`Green Apple STT`) e agente usano
+`gemini-3.1-flash-lite` con ragionamento **minimo**: con le impostazioni consigliate erano 4-8 secondi.
+La trascrizione gratuita di Google ogni tanto resta appesa senza dare errore (2 volte su 5 il 23/12/2026). Per questo la
+trascrizione e la domanda a Gemini sono due richieste separate: se il testo non arriva in 2 secondi parte una seconda
+trascrizione della stessa frase, dopo altri 2 una terza, e vince la prima. Il testo va a Gemini una volta sola, quindi un
+comando non può partire due volte.
+
+**Quando qualcosa cade**: senza Home Assistant il bot diventa grigio, dopo qualche minuto si addormenta e si ricollega da solo,
+senza accendere lo schermo di notte. Microfono e telecamera si riaprono da soli e restano spenti finché Home Assistant non
+conferma i loro interruttori. Un tocco sullo schermo lo zittisce mentre parla. Una parola di attivazione che Vosk non conosce
+viene rifiutata con un avviso sullo schermo, e resta valida la precedente.
+Se la voce di Google non parte entro 4 secondi, subentra quella del telefono.
+Se Google è sovraccarico, resta muto per 6 secondi o il limite gratuito del modello è finito, domanda e trascrizione passano da sole alla pipeline **Green Apple riserva**
+(`gemini-3.5-flash-lite`: stesso accesso gratuito, limiti separati) e per dieci minuti si parte da quella. Se il primo modello aveva già toccato la
+casa non si ripete niente.
+
+Se qualcosa va storto lo dice a voce: non ha capito, Gemini non ha voluto rispondere, oppure non ha risposto in 25 secondi. Se
+in quel momento aveva già mandato un comando dice di controllare, invece di «riprova».
+
+**Sempre acceso** (`Guardia.kt`, dalla 0.5): un servizio con notifica tiene vivi microfono e app a schermo spento. Senza, il 23/12/2026
+Android l'ha chiusa dopo 70 minuti dietro la finestra degli aggiornamenti Samsung. Il tasto Indietro non la chiude più, e se
+un'altra finestra la copre (aggiornamenti, Bixby) torna davanti dopo 2 minuti, o subito se la si chiama. Per usare il telefono più
+a lungo: `adb shell am force-stop org.prandoni.bot`.
+
+## Il diario
+
+`adb shell cat /sdcard/Android/data/org.prandoni.bot/files/diario.txt`: stati, errori e sicurezza di ogni chiamata, anche di quelle
+mancate per poco («quasi chiamato»), per tarare `SOGLIA`. Mai quello che si dice in casa. Oltre 500 kB riparte e il
+precedente resta in `diario-vecchio.txt`. Quello di Android si cancella dopo circa due ore e mezza.
+
+## Il volto
+
+Stile manga, tutto disegnato dal codice: tratto a pennello su nero, ciglia a ciuffi, ombra netta sotto la palpebra, iride a fibre (la
+stella a cinque punte che si vede tagliando una mela). Il colore scelto tinge l'iride, così non acceca.
+
+- **Espressioni**: `Umore` in `Logica.kt`. A riposo cambiano da sole; mentre parla dipendono da quello che dice. Muscoli, tempi e
+  microespressioni vengono da uno studio: [`espressioni.md`](espressioni.md).
+- **Ascolto**: bocca chiusa, occhi aperti, testa inclinata, cenni con un battito lungo, sopracciglia che seguono la voce di chi parla.
+- **Sonno e risveglio**: `SONNO` e `RISVEGLIO` in `Volto.kt`, un fotogramma chiave per riga. Solo con lo sguardo; nei volti con la
+  bocca c'è anche lo sbadiglio. Se lo si chiama per nome il risveglio va al doppio della velocità.
+- **Riflesso**: la telecamera ridotta a 80×60 punti, deformata come su una sfera (`rifletti`). La forza segue la luce
+  vera della stanza, si adatta in qualche secondo e ha un limite, così non copre mai l'iride (`Logica.riflesso` ed `esposizione`). In una stanza buia o a telecamera spenta non c'è nessun riflesso.
+- **Bocca**: una forma per emozione (`BOCCHE`) e una per suono (`SUONI`), che cambia a ogni sillaba.
+
+Il disegno va tenuto **leggero**: quando occupava più di un core il telefono sentiva 1 chiamata su 3. Per questo si disegna a
+metà risoluzione e solo quando qualcosa si muove.
+
+## Come si configura
+
+- **A voce**: «metti la barra di Supercar», «diventa azzurro», «cambia voce», «parla più piano», «da oggi ti chiami…».
+- **Dalla plancia** Green Apple di Home Assistant (`/bot-casa`): volto (Occhi, Occhi e bocca, Bocca, Supercar), colore, nome,
+  parola di attivazione, volume, luminosità, secondi prima di dormire, interruttori di microfono, telecamera e sottofondo.
+
+Le voci sono in [`home-assistant/bot.yaml`](../home-assistant/bot.yaml); a voce le cambia `script.bot_imposta`, esposto ad Assist.
+Il carattere del bot è in [`istruzioni.txt`](../home-assistant/istruzioni.txt), cioè nelle istruzioni degli agenti "Green Apple" e "Green Apple riserva", dentro l'integrazione Google Gemini di Home
+Assistant: **se se ne cambia uno va cambiato anche l'altro**. È un amico di casa, non un assistente: chiacchierando ogni tanto fa lui una
+domanda, mentre per comandi e dati della casa risponde in breve e senza domande.
+
+## Compilare e installare
+
+Passo per passo nel [README](../README.md#-installalo-a-casa-tua). In breve, per chi conosce già Android:
+
+1. `scarica-modelli.ps1` mette in `app/src/main/assets/` i modelli, che stanno fuori da git: `modello-it/`
+   ([`vosk-model-small-it-0.22`](https://alphacephei.com/vosk/models), 48 MB) e `modello-voci/` (`vosk-model-spk-0.4`, 14 MB), ognuno con un file
+   `uuid` che contiene la versione; in `volti/`, da [OpenCV Zoo](https://github.com/opencv/opencv_zoo/tree/main/models), `trova.onnx` (YuNet, MIT)
+   e `riconosce.onnx` (SFace, Apache 2.0). Quelli di Vosk sono Apache 2.0. Senza `modello-it` il bot si usa solo toccando lo schermo; senza gli altri non riconosce voci o visi.
+2. `local.properties` (fuori da git): `casa.url` obbligatorio, `memoria.url` facoltativo.
+3. `./gradlew testDebugUnitTest assembleRelease`, poi `adb install -r app/build/outputs/apk/release/app-release.apk`. Senza la chiave di firma
+   in `../chiavi` si usa quella di prova di Android.
+
+Le schermate del README si rifanno così, con la versione debug, a ogni cambio di aspetto. Prova dei volti senza Home Assistant (solo versione debug):
+`adb shell "am start -n org.prandoni.bot/.MainActivity --es prova PARLO --es volto Occhi --es colore Verde --es umore RIDE"`
+
+## La voce
+
+La risposta la legge il telefono con le voci di Google (`it-it-x-…-network`): Donna 1 (predefinita, 242 Hz), Donna 2 (225 Hz),
+Uomo 1 e Uomo 2 (circa 160 Hz), scelte da `input_select.bot_voce`. Il testo passa dai server di Google; se non rispondono
+subentra la voce Samsung, tutta nel telefono (ripiego non ancora provato). Il TTS della pipeline non si usa più.
+
+Le lineette di Supercar seguono la forma d'onda degli ultimi 23 ms, in proporzione al punto più forte della frase: il
+volume già pronto di `Visualizer` è mediato e resta quasi piatto.
+
+## Il microfono
+
+Una voce normale arriva debole (volume medio 300-1000 su 32767, fondo della stanza 17). `Guadagno` la alza fino a 4 volte;
+con 12 l'inizio della frase dopo un silenzio si deforma e la chiamata si perde. Chiamate vere attraverso l'aria, dalle casse
+del PC, il 23/12/2026: 4 su 4 con la versione definitiva. Molto piano o da lontano può non sentire.
+
+## Prove della parola di attivazione
+
+Si fanno **in silenzio**, senza casse: registrazioni WAV (16 kHz mono) copiate in `files/frasi` dell'app, versione debug.
+
+- `am start -n org.prandoni.bot/.MainActivity --es prova SONNO`: passa tutte le registrazioni e scrive nel log (`BotProva`)
+  quante volte sente la parola e con che sicurezza.
+- `am start -n org.prandoni.bot/.MainActivity --es senti nome.wav`: con il bot già acceso, la registrazione prende il posto del
+  microfono e parte una conversazione vera, Home Assistant compreso. Con `--es davanti Prova` finge di riconoscere una persona.
+- `--es prova RIPOSO --es voci 1`: riconoscimento delle voci sulle registrazioni `persona_numero.wav` (almeno 6 a persona) in `files/voci-prova`
+  della cartella esterna dell'app; risultato nel log, numeri in `impronte.txt`. **Alla fine riavviare l'app**: in prova non ascolta.
+
+Risultati del 23/12/2026, voci sintetiche, con la lista corta di parole comuni:
+
+| Prova | Sentita |
+|---|---|
+| Voce italiana, anche piano, con eco o con poco rumore | 8 su 8 in ogni caso |
+| Voce italiana con rumore forte | 3 su 8 sopra la soglia di allora (0,75; ora 0,68) |
+| Voce con pronuncia inglese | 3 su 8 sopra la soglia |
+| 22 frasi senza la parola | 0 falsi allarmi (5 senza la lista) |
+| Telegiornali di casa, circa 11 minuti | 0 falsi allarmi sopra la soglia (il più alto 0,63 su 0,68) |
+
+Con una lista di 170 parole comuni i falsi sparivano, ma si perdeva anche la chiamata vera: per questo è corta.
+
+## Com'è fatta
+
+| File | Cosa fa |
+|---|---|
+| `MainActivity.kt` | mette insieme i pezzi e tiene lo stato (dorme, riposo, ascolta, pensa, parla) |
+| `Volto.kt` | disegna i volti; si sposta piano per non segnare lo schermo AMOLED |
+| `Memoria.kt` | collegamento alla memoria sul Proxmox |
+| `Scossa.kt` | urto, sollevato, scosso dall'accelerometro |
+| `Orecchio.kt` | microfono, voci nella stanza e parola di attivazione (soglia `SOGLIA`, da tarare) |
+| `Vista.kt` | telecamera: movimento e visi |
+| `Volti.kt` | riconosce le persone, tutto nel telefono (OpenCV) |
+| `Voci.kt` | riconosce chi parla dal timbro, tutto nel telefono (Vosk) |
+| `Impronte.kt` | archivio delle impronte di visi e voci (`volti.json`, `voci.json`) |
+| `Suoni.kt` | i suoni di risveglio, nanna e pensiero; i primi due zitti dalle 23 alle 7 e quando lo si chiama per nome |
+| `Atmosfera.kt` | il sottofondo: un accordo per ogni emozione (`TINTE`) |
+| `Voce.kt` | dice la risposta con le voci del telefono e ne misura il volume |
+| `Casa.kt` | accesso, impostazioni dal vivo e conversazione con Home Assistant |
+| `Guardia.kt` | servizio che tiene acceso il bot, e diario su file |
+| `Logica.kt` | conti provati da `LogicaTest.kt` |
+
+## Più avanti
+
+Collo motorizzato con ESP32, «cosa vedi?» con la telecamera.
+
+## Le funzioni nel dettaglio
+
+- **Ti ascolta e risponde a voce**, di solito in 2-5 secondi. Se ti fa una domanda, aspetta la risposta senza farsi richiamare.
+- **Comanda la casa**: luci, prese, TV, clima e tutto quello che scegli di mostrargli in Home Assistant.
+- **Ti vede arrivare**: si sveglia quando passi e ti segue con lo sguardo.
+- **Ti riconosce e ti saluta per nome**: «Ciao Paolo!». Se non ti ha mai visto ti chiede come ti chiami, e se glielo dici si ricorda di te.
+- **Riconosce la voce** (dalla 1.1): dopo qualche frase detta davanti a lui impara anche il timbro di chi gli ha detto il nome, e lo riconosce quando
+  il viso non si vede. Se viso e voce non vanno d'accordo non usa i ricordi di nessuno.
+- **Ha un carattere**: è contento, curioso, sorpreso, pensoso, dispiaciuto, furbo, assonnato. La faccia segue quello che dice, con
+  tempi presi dagli [studi sulle espressioni umane](espressioni.md).
+- **Ha un'atmosfera**: un sottofondo bassissimo che cambia accordo con l'emozione, e un suono basso che pulsa mentre pensa. Il sottofondo si
+  spegne dalla plancia, e tace sempre mentre ti ascolta e dalle 23 alle 7.
+- **Si ricorda di te** (dalla 1.0): impara cose nuove a ogni chiacchierata, tiene bene quelle importanti, le piccole sbiadiscono col tempo, e riprende
+  le cose rimaste in sospeso. I ricordi stanno in un container del Proxmox, separati per persona: è un servizio a parte, facoltativo, che non sta in questa repo. Se il Proxmox è spento il bot parla lo stesso, senza ricordare.
+- **Ascolta finché è sveglio** (dalla 0.9): con gli occhi aperti non serve la parola di attivazione. Il telefono si accorge da solo che qualcuno
+  parla (Vosk, in locale) e manda la frase; se era la TV o una chiacchiera fra persone, Gemini risponde con tre puntini e il bot resta zitto, senza
+  restare sveglio per questo. Dopo cinque frasi a vuoto di fila per un minuto serve il nome: con la TV accesa finirebbe le richieste gratuite del giorno.
+- **Si fa toccare** (dalla 0.9): strisciando il dito chiude gli occhi contento e piega la testa verso la mano; un dito nell'occhio glielo fa chiudere,
+  aggrotta le sopracciglia e protesta (di notte solo con la faccia). Un tocco altrove lo chiama, e mentre parla lo zittisce.
+- **Sente se lo muovono** (dalla 0.9, accelerometro): si spaventa e cerca chi è stato se urti la mensola, si guarda intorno se lo sollevi, gli gira la
+  testa con la spirale negli occhi se lo scuoti.
+- **Mano davanti = zitto** (dalla 0.9): il sensore di prossimità è acceso solo mentre parla, perché su un altro Samsung sempre acceso impediva allo
+  schermo di riaccendersi.
+- **Colore della luce** (dalla 0.9): lo stesso sensore dice se la luce è calda (lampada la sera) o fredda (giorno), e il bianco degli occhi e le ciglia
+  prendono appena quella tinta, come un oggetto vero sotto quella lampada.
+- **Attacca discorso** (dalla 0.8): dopo aver salutato per nome, al massimo una volta all'ora e mai di notte, comincia lui da uno spunto a caso
+  (`Logica.SPUNTI`) e poi ascolta la risposta. A Google arriva solo lo spunto, non chi c'è davanti. Con il microfono spento non lo fa.
+- **Si addormenta davvero**: palpebre pesanti, sbadiglio, la testa che ciondola, una vocina da robot che si sgonfia (e una che sale al risveglio). Quando torni strizza gli occhi e mette a fuoco.
+- **Si trasforma a comando**: «diventa Supercar», «fai gli occhi azzurri», «cambia voce», «da oggi ti chiami…».
+- **Risparmia**: da solo spegne lo schermo, e si riaccende con chi passa o col suo nome.
+- **Non si arrende**: se cade la rete si ricollega, se Google si blocca riprova, se non capisce te lo dice.

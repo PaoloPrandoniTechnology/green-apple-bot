@@ -1,0 +1,79 @@
+@file:Suppress("DEPRECATION")
+package org.prandoni.bot
+
+import android.graphics.ImageFormat
+import android.graphics.SurfaceTexture
+import android.hardware.Camera
+import android.os.SystemClock
+
+/**
+ * Telecamera frontale: si accorge di chi passa (movimento) e dove sta il viso (riconoscitore del telefono, se c'è).
+ * Le immagini non vengono salvate né mandate fuori. Camera1 apposta: su Android 9 dà visi e fotogrammi in poche righe.
+ */
+class Vista(private val luce: (griglia: IntArray, colonne: Int) -> Unit, private val visto: (x: Float, y: Float, viso: Boolean) -> Unit) {
+    private var cam: Camera? = null
+    private var prima: IntArray? = null
+    private var ultimo = 0L
+    private var confronto = 0L
+    private var ultimoViso = 0L
+    private val quadro = SurfaceTexture(0).apply { detachFromGLContext() }
+
+    /** Se c'è, riceve i fotogrammi interi (NV21) per riconoscere chi è. Valgono solo durante la chiamata. */
+    var foto: ((ByteArray, Int, Int) -> Unit)? = null
+
+    val accesa get() = cam != null
+
+    fun accendi() {
+        if (cam != null) return
+        val info = Camera.CameraInfo()
+        val n = (0 until Camera.getNumberOfCameras()).firstOrNull { Camera.getCameraInfo(it, info); info.facing == Camera.CameraInfo.CAMERA_FACING_FRONT } ?: return
+        try {
+            val c = Camera.open(n).also { cam = it }
+            val p = c.parameters
+            val s = p.supportedPreviewSizes.filter { it.width >= 640 }.minByOrNull { it.width * it.height } ?: p.previewSize
+            p.setPreviewSize(s.width, s.height)
+            p.previewFormat = ImageFormat.NV21
+            p.supportedPreviewFpsRange.minByOrNull { it[1] }?.let { p.setPreviewFpsRange(it[0], it[1]) }   // meno calore
+            c.parameters = p
+            c.setPreviewTexture(quadro)
+            c.addCallbackBuffer(ByteArray(s.width * s.height * 3 / 2))
+            c.setPreviewCallbackWithBuffer { b, k -> guarda(b, s.width, s.height); k.addCallbackBuffer(b) }
+            c.setFaceDetectionListener { visi, _ ->
+                visi.maxByOrNull { it.rect.width() }?.let {
+                    ultimoViso = SystemClock.elapsedRealtime()
+                    visto(it.rect.exactCenterX() / 1000, it.rect.exactCenterY() / 1000, true)
+                }
+            }
+            c.setErrorCallback { e, _ -> Diario.scrivi("telecamera caduta: $e"); spegni() }
+            c.startPreview()
+            if (p.maxNumDetectedFaces > 0) c.startFaceDetection()
+        } catch (e: Exception) { Diario.scrivi("telecamera", e); spegni() }
+    }
+
+    fun spegni() { cam?.apply { setPreviewCallbackWithBuffer(null); stopPreview(); release() }; cam = null; prima = null }
+
+    private fun guarda(b: ByteArray, w: Int, h: Int) {
+        val ora = SystemClock.elapsedRealtime()
+        if (ora - ultimo < 140) return
+        ultimo = ora
+        val nitida = IntArray(NITIDA * NITIDA * 3 / 4) { i ->
+            val o = (i / NITIDA) * h / (NITIDA * 3 / 4) * w + (i % NITIDA) * w / NITIDA
+            ((b[o].toInt() and 255) + (b[o + 1].toInt() and 255) + (b[o + w].toInt() and 255) + (b[o + w + 1].toInt() and 255)) / 4
+        }
+        luce(nitida, NITIDA)
+        foto?.invoke(b, w, h)
+        if (ora - confronto < 200) return      // il movimento si cerca cinque volte al secondo
+        confronto = ora
+        val g = IntArray(COLONNE * RIGHE) { i ->
+            // media di 16 punti per cella, contro il rumore al buio
+            val x0 = (i % COLONNE) * w / COLONNE; val y0 = (i / COLONNE) * h / RIGHE
+            var s = 0
+            for (k in 0 until 16) s += b[(y0 + (k / 4) * h / RIGHE / 4) * w + x0 + (k % 4) * w / COLONNE / 4].toInt() and 255
+            s / 16
+        }
+        prima?.let { Logica.movimento(it, g, COLONNE) }?.let { (x, y) -> if (ora - ultimoViso > 1500) visto(x, y, false) }
+        prima = g
+    }
+
+    private companion object { const val COLONNE = 32; const val RIGHE = 24; const val NITIDA = 80 }
+}

@@ -1,0 +1,270 @@
+<div align="center">
+
+# 🍏 Green Apple
+
+### Il vecchio telefono che avevi nel cassetto diventa un robot che ti guarda, ti ascolta e ti risponde
+
+<img src="docs/animazioni/reazioni.gif" width="720" alt="Gli occhi di Green Apple: si spaventa, gli gira la testa, si gode una carezza, protesta per un dito nell'occhio">
+
+![Android 9 o più nuovo](https://img.shields.io/badge/Android-9%20o%20pi%C3%B9%20nuovo-3DDC84?logo=android&logoColor=white)
+![Home Assistant](https://img.shields.io/badge/Home%20Assistant-necessario-18BCF2?logo=homeassistant&logoColor=white)
+![Google Gemini](https://img.shields.io/badge/Google%20Gemini-piano%20gratuito-8E75B2?logo=googlegemini&logoColor=white)
+![Versione 1.1](https://img.shields.io/badge/versione-1.1-6cc04a)
+
+**[Che cos'è](#-che-cosè)** · **[Che cosa fa](#-che-cosa-sa-fare)** · **[Le chicche](#-le-chicche)** · **[Come si usa](#-come-si-usa)** · **[Privacy](#-la-tua-privacy)** · **[Installalo a casa tua](#-installalo-a-casa-tua)** · **[Problemi](#-se-qualcosa-non-va)**
+
+</div>
+
+---
+
+## 👀 Che cos'è
+
+È un'app per un vecchio telefono Android. Lo appoggi su una mensola, collegato alla corrente, e sullo schermo compaiono **due occhi**.
+Da quel momento non è più un telefono: è un piccolo robot di casa.
+
+- **Ti vede**: quando entri nella stanza si sveglia e ti segue con lo sguardo.
+- **Ti ascolta**: gli parli normalmente, in italiano, come a una persona.
+- **Ti risponde a voce**, con la faccia giusta per quello che sta dicendo.
+- **Comanda la casa**: luci, prese, televisione, riscaldamento.
+
+Quando non c'è più nessuno sbadiglia, chiude gli occhi e spegne lo schermo. Appena torni, si sveglia così:
+
+<p align="center"><img src="docs/animazioni/risveglio.gif" width="560" alt="Green Apple si sveglia: strizza gli occhi, li apre piano e mette a fuoco"></p>
+
+> Le animazioni e le immagini di questa pagina sono riprese dallo schermo del telefono vero, un Galaxy Note 8 del 2017.
+
+## ✨ Che cosa sa fare
+
+| | |
+|---|---|
+| 💡 **Comanda la casa** | «Accendi la luce della camera», «quanti gradi ci sono in sala?» |
+| 💬 **Chiacchiera** | Risponde di solito in 2-5 secondi, e se ti fa una domanda aspetta la risposta |
+| 🙂 **Ti riconosce** | Gli dici il tuo nome una volta e poi ti saluta per nome |
+| 🎭 **Ha delle emozioni** | È contento, curioso, sorpreso, pensoso, dispiaciuto, assonnato |
+| 👆 **Sente il tocco** | Una carezza gli piace, un dito nell'occhio no. Se lo scuoti gli gira la testa |
+| 🤚 **Sta zitto a un gesto** | Mano davanti allo schermo mentre parla, e smette |
+| 🎨 **Cambia aspetto** | Quattro volti, sei colori, quattro voci, e il nome che vuoi tu |
+
+## 🤩 Le chicche
+
+Sono i dettagli che lo fanno sembrare vivo.
+
+### Ti segue con gli occhi
+
+La telecamera davanti cerca un viso o qualcosa che si muove, e gli occhi si girano da quella parte. Se cammini nella stanza, lo sguardo ti
+accompagna. Quando non vede nessuno si guarda un po' intorno, come farebbe chiunque.
+
+<p align="center"><img src="docs/schermate/sguardo.png" width="760" alt="Gli occhi guardano prima da una parte e poi dall'altra"></p>
+
+### Nei suoi occhi si riflette la tua stanza
+
+Guardalo da vicino: il riflesso negli occhi **non è disegnato**. È quello che la telecamera sta vedendo in quel momento, cioè la finestra, la
+lampada, **anche te** se gli stai davanti.
+
+Un occhio vero è una pallina lucida, e una pallina riflette le cose curve. Per questo l'immagine viene incurvata come da un obiettivo
+**fisheye**, il grandangolo che piega le linee dritte. Poi viene resa appena trasparente, così sotto si vede ancora il colore dell'occhio. Più la
+stanza è luminosa, più il riflesso è vivo; al buio sparisce.
+
+<p align="center"><img src="docs/schermate/riflesso.png" width="860" alt="Ingrandimento dell'iride: le zone chiare sono la luce della stanza, incurvata come su una sfera"></p>
+<p align="center"><i>A destra l'occhio ingrandito: le zone chiare sono la stanza vera, con i bordi che seguono la curva dell'occhio.</i></p>
+
+L'immagine del riflesso è minuscola (80×60 puntini), non viene salvata e non esce dal telefono.
+
+### Riconosce il tuo viso, e la tua voce
+
+La prima volta ti chiede come ti chiami. Da lì in poi, quando ti vede, ti saluta per nome. Mentre chiacchierate impara anche il **timbro della
+tua voce**: dopo qualche frase sa che sei tu anche se non ti vede. Se viso e voce non vanno d'accordo, nel dubbio non usa i ricordi di nessuno.
+
+Non tiene foto né registrazioni: trasforma viso e voce in una fila di numeri, che resta nel telefono.
+
+### Si ricorda quello che gli racconti
+
+Se oggi gli dici che domani hai un colloquio, la volta dopo può chiederti com'è andato. La sua memoria imita quella delle persone:
+
+- le **cose importanti** restano, le **piccole** sbiadiscono col tempo;
+- quello che torna spesso nei discorsi si **rinforza**;
+- i ricordi sono **separati per persona**: non racconta a uno quello che gli ha detto un altro;
+- se gli dici «**dimentica che…**» lo cancella davvero.
+
+*La memoria è un pezzo a parte, che oggi non è compreso in questa pagina: vedi la [nota in fondo all'installazione](#passo-4-il-telefono).*
+
+### Le pupille reagiscono alla luce
+
+Al buio si allargano e gli occhi si sgranano; con troppa luce si stringono e gli occhi si strizzano. Anche il bianco dell'occhio prende un po' della
+tinta della stanza: più caldo la sera con la lampada accesa, più freddo di giorno.
+
+## 🎭 I suoi volti
+
+<table>
+<tr>
+<td align="center"><img src="docs/schermate/contento.png" width="400" alt="Contento"><br><b>Contento</b></td>
+<td align="center"><img src="docs/schermate/ride.png" width="400" alt="Ride"><br><b>Ride</b></td>
+</tr>
+<tr>
+<td align="center"><img src="docs/schermate/dispiaciuto.png" width="400" alt="Dispiaciuto"><br><b>Dispiaciuto</b></td>
+<td align="center"><img src="docs/schermate/sorpreso.png" width="400" alt="Sorpreso"><br><b>Sorpreso</b></td>
+</tr>
+<tr>
+<td align="center"><img src="docs/schermate/azzurro.png" width="400" alt="Curioso, con gli occhi azzurri"><br><b>Curioso, con gli occhi azzurri</b></td>
+<td align="center"><img src="docs/schermate/assonnato.png" width="400" alt="Sta per addormentarsi"><br><b>Sta per addormentarsi</b></td>
+</tr>
+<tr>
+<td align="center"><img src="docs/schermate/bocca.png" width="400" alt="Solo la bocca"><br><b>Solo la bocca</b></td>
+<td align="center"><img src="docs/schermate/supercar.png" width="400" alt="Supercar"><br><b>Supercar</b>: le lineette seguono la voce</td>
+</tr>
+</table>
+
+## 🗣 Come si usa
+
+1. **Se dorme**, chiamalo: «**Green Apple**» (o il nome che gli hai dato). Oppure passagli davanti, o tocca lo schermo.
+2. **Se ha gli occhi aperti**, parla e basta: non serve ripetere il nome.
+3. **Per farlo smettere** di parlare, tocca lo schermo o metti la mano davanti.
+
+| Per la casa | Per lui | Per chiacchierare |
+|---|---|---|
+| «Accendi la luce della camera» | «Diventa Supercar» | «Com'è andata oggi?» |
+| «Spegni la TV della sala» | «Metti gli occhi azzurri» | «Inventa una filastrocca sulla mela» |
+| «Quanti gradi ci sono in sala?» | «Parla più piano» | «Spiegami perché il cielo è blu» |
+
+**La prima volta** che ti vede ti chiede come ti chiami. Se glielo dici si ricorda di te; se cambi idea basta dire «**dimenticami**».
+
+## 🧠 Come funziona
+
+Il telefono fa gli occhi, le orecchie e la bocca. A capire e a rispondere ci pensano altri due pezzi:
+
+```mermaid
+flowchart LR
+    TU(["🧑 Tu"]) -- "parli" --> TEL["📱 Telefono<br/>occhi, orecchie, voce"]
+    TEL -- "la tua frase" --> HA["🏠 Home Assistant<br/>il centralino di casa"]
+    HA -- "domanda" --> G["☁️ Google Gemini<br/>capisce e risponde"]
+    G -- "risposta" --> HA
+    HA -- "comandi" --> CASA["💡 Luci, prese, TV"]
+    HA -- "risposta" --> TEL
+    TEL -- "ti risponde" --> TU
+```
+
+- **Home Assistant** è un programma gratuito che comanda i dispositivi di casa di marche diverse. Gira su un piccolo computer sempre acceso.
+- **Google Gemini** è l'intelligenza artificiale di Google. Il piano gratuito ha un limite di richieste al giorno.
+
+## 🔒 La tua privacy
+
+Un robot con microfono e telecamera merita risposte chiare.
+
+| | Dove va |
+|---|---|
+| 📷 **Immagini della telecamera** | Da nessuna parte. Non vengono salvate né spedite: servono solo a vedere se c'è qualcuno e a riconoscerlo |
+| 😴 **Quello che dici mentre dorme** | Resta nel telefono finché non dici il suo nome |
+| 👀 **Quello che dici mentre è sveglio** | **Va a Google**, per essere capito, anche se non stavi parlando con lui |
+| 🙂 **Viso e voce di chi conosce** | Restano nel telefono, come una fila di numeri: mai foto né registrazioni. Solo di chi gli ha detto il nome |
+
+> [!IMPORTANT]
+> Nel piano gratuito Google può usare le frasi per migliorare i suoi prodotti. Avvisa chi vive con te e gli ospiti. Microfono e telecamera si
+> spengono quando vuoi, con due interruttori.
+
+---
+
+## 🛠 Installalo a casa tua
+
+Non è un'app da scaricare dal Play Store: va preparata una volta con il computer. Non serve saper programmare, ma ci vogliono pazienza e
+qualche ora. Se non hai mai usato Home Assistant, fatti aiutare da chi lo conosce.
+
+### Che cosa ti serve
+
+- [ ] Un **telefono Android** da tenere sempre in carica, con **Android 9 o più nuovo**. È provato solo sul Galaxy Note 8: su altri dovrebbe andare, ma non è garantito.
+- [ ] **[Home Assistant](https://www.home-assistant.io/installation/)** già funzionante, sulla stessa rete Wi-Fi del telefono.
+- [ ] Un **account Google**, per la chiave gratuita di Gemini.
+- [ ] Un **computer Windows** con [Android Studio](https://developer.android.com/studio) (gratuito) e un cavo USB. Con Mac e Linux si può, ma i modelli vanno messi [a mano](docs/tecnica.md#compilare-e-installare).
+
+### Passo 1: il cervello (Google Gemini)
+
+1. Vai su [aistudio.google.com/apikey](https://aistudio.google.com/apikey), entra con il tuo account e crea una **chiave API**. È come una password: non darla a nessuno.
+2. In Home Assistant apri **Impostazioni → Dispositivi e servizi → Aggiungi integrazione**, cerca **Google Gemini** e incolla la chiave.
+3. Nella pagina dell'integrazione aggiungi un **agente di conversazione**:
+   - nome: `Green Apple`
+   - istruzioni: tutto il testo di [`istruzioni.txt`](home-assistant/istruzioni.txt)
+   - strumenti: **Device control** (così vede solo i dispositivi che scegli tu)
+   - togli la spunta alle impostazioni consigliate, poi scegli il modello `gemini-3.1-flash-lite` e il ragionamento **Minimo**: risponde molto prima.
+4. Nella stessa pagina aggiungi un servizio di **riconoscimento vocale** (speech-to-text):
+   - nome: `Green Apple STT`
+   - istruzioni: `Trascrivi l'audio, in italiano. Rispondi solo con le parole dette, senza commenti.`
+   - stesso modello e stesso ragionamento.
+
+### Passo 2: Home Assistant
+
+1. **I comandi del bot.** Copia [`bot.yaml`](home-assistant/bot.yaml) nella cartella `packages` dentro la configurazione di Home Assistant (se non c'è, creala).
+   In `configuration.yaml` devono esserci queste righe; se `homeassistant:` c'è già, aggiungi solo la seconda:
+
+   ```yaml
+   homeassistant:
+     packages: !include_dir_named packages
+   ```
+
+   Poi riavvia Home Assistant.
+2. **L'assistente.** In **Impostazioni → Assistenti vocali** aggiungine uno in italiano, con agente `Green Apple` e riconoscimento vocale `Green Apple STT`.
+   Deve chiamarsi esattamente **`Green Apple`**: l'app lo cerca con questo nome.
+3. **Che cosa può comandare.** Sempre in **Assistenti vocali**, nella scheda **Esponi**, scegli i dispositivi. Aggiungi anche lo script **Bot, cambia aspetto e voce**, che gli
+   permette di cambiare volto quando glielo chiedi. Meglio lasciare fuori serrature, cancelli e allarmi.
+4. **La plancia.** Crea una plancia nuova e incolla [`plancia.yaml`](home-assistant/plancia.yaml) (le istruzioni sono nelle prime righe del file). Poi imposta:
+
+   | Voce | Per cominciare |
+   |---|---|
+   | Nome, Parola di attivazione | `Green Apple` |
+   | Volume, Luminosità | 70% |
+   | Si addormenta dopo | 10 secondi |
+   | **Microfono, Telecamera** | **accesi** (all'inizio sono spenti) |
+
+5. **Un utente per il bot.** In **Impostazioni → Persone → Utenti** creane uno **non amministratore**: è quello con cui entrerà il telefono.
+
+### Passo 3: preparare l'app
+
+1. In cima a questa pagina premi **Code → Download ZIP** ed estrai la cartella.
+2. Scarica i modelli, cioè le parti che gli fanno riconoscere parole, visi e voci (circa 74 MB). Apri **PowerShell** nella cartella estratta ed esegui:
+
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File scarica-modelli.ps1
+   ```
+
+3. Apri la cartella con **Android Studio**. La prima volta si ferma con «Manca l'indirizzo di Home Assistant»: è normale.
+4. Apri il file `local.properties` (se manca, crealo nella cartella principale) e aggiungi l'indirizzo del **tuo** Home Assistant, quello che usi nel browser di casa:
+
+   ```properties
+   casa.url=http://192.168.1.10:8123
+   ```
+
+5. Premi **Sync Project with Gradle Files** (l'elefante in alto a destra) e aspetta che finisca.
+
+### Passo 4: il telefono
+
+1. Accendi il **debug USB**: in **Impostazioni → Informazioni sul telefono** tocca sette volte **Numero build** (sui Samsung è dentro **Informazioni software**), poi in
+   **Opzioni sviluppatore** attiva **Debug USB**.
+2. Collega il telefono al computer e accetta la richiesta che compare sullo schermo.
+3. In Android Studio premi il triangolo verde **Run**. Dopo qualche minuto l'app si apre sul telefono.
+4. Dai i permessi di **microfono** e **telecamera**, poi entra con l'utente creato per il bot.
+5. Imposta lo **spegnimento dello schermo** del telefono a 10-15 secondi e scegli Green Apple come **app Home**, così riparte da solo dopo un riavvio.
+6. Appoggialo sulla mensola, in carica, e di' «**Green Apple**». 🍏
+
+> [!NOTE]
+> **La memoria delle chiacchierate non è compresa.** A casa nostra il bot ricorda anche che cosa gli hai raccontato, grazie a un servizio a parte che non sta in
+> questa pagina. Senza, funziona tutto il resto: ti riconosce e chiacchiera, ma non ricorda i discorsi dei giorni prima.
+
+## 🩹 Se qualcosa non va
+
+| Che cosa succede | Che cosa fare |
+|---|---|
+| Il volto è **grigio** | Non trova Home Assistant: controlla il Wi-Fi e l'indirizzo in `local.properties`. Se lo correggi, premi di nuovo **Run** |
+| C'è scritto **Microfono spento** | Accendilo dalla plancia |
+| Non si sveglia quando passi | Accendi la telecamera dalla plancia; al buio non vede |
+| **Non conosco «…»** | La parola scelta non è nel suo vocabolario: provane un'altra, meglio due parole italiane comuni |
+| Non sente il suo nome | Avvicinati e parla a voce normale. Con la TV alta fa fatica |
+| Risponde ma non comanda la casa | Il dispositivo non è esposto: passo 2, punto 3 |
+| A un certo punto smette di rispondere | Forse sono finite le richieste gratuite di Gemini per oggi. Tornano il giorno dopo |
+
+**I suoi limiti:** funziona solo in casa, sul Wi-Fi. Parla solo italiano. Le risposte dipendono dai server gratuiti di Google, che ogni tanto sono lenti.
+
+## 📚 Per i più curiosi
+
+- [Come è fatto dentro](docs/tecnica.md): il codice, le prove, le misure.
+- [Lo studio sulle espressioni](docs/espressioni.md): come si muovono davvero occhi e sopracciglia.
+
+**Progetti collegati:** l'app nasce nella repo privata [`domotica-casa`](https://github.com/PaoloPrandoniTechnology/domotica-casa), la casa che il bot comanda.
+L'idea viene da [Orbit](https://github.com/dinosaurmike/Orbit); il codice è scritto da zero.
