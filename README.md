@@ -9,7 +9,7 @@
 ![Android 9 o più nuovo](https://img.shields.io/badge/Android-9%20o%20pi%C3%B9%20nuovo-3DDC84?logo=android&logoColor=white)
 ![Home Assistant](https://img.shields.io/badge/Home%20Assistant-necessario-18BCF2?logo=homeassistant&logoColor=white)
 ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-piano%20gratuito-8E75B2?logo=googlegemini&logoColor=white)
-![Versione 1.1](https://img.shields.io/badge/versione-1.1-6cc04a)
+![Versione 1.2](https://img.shields.io/badge/versione-1.2-6cc04a)
 
 **[Che cos'è](#-che-cosè)** · **[Che cosa fa](#-che-cosa-sa-fare)** · **[Le chicche](#-le-chicche)** · **[Come si usa](#-come-si-usa)** · **[I comandi](#-i-comandi)** · **[Privacy](#-la-tua-privacy)** · **[Installalo a casa tua](#-installalo-a-casa-tua)** · **[Problemi](#-se-qualcosa-non-va)**
 
@@ -40,7 +40,8 @@ Quando non c'è più nessuno sbadiglia, chiude gli occhi e spegne lo schermo. Ap
 | 💡 **Comanda la casa** | «Accendi la luce della camera», «quanti gradi ci sono in sala?» |
 | 💬 **Chiacchiera** | Risponde di solito in 2-5 secondi, e se ti fa una domanda aspetta la risposta |
 | 🙂 **Ti riconosce** | Gli dici il tuo nome una volta e poi ti saluta per nome |
-| 🎭 **Ha delle emozioni** | È contento, curioso, sorpreso, pensoso, dispiaciuto, assonnato |
+| 🎭 **Ha delle emozioni** | Diciotto espressioni: ride, si commuove, si preoccupa, arrossisce, è fiero, è confuso… |
+| 🔋 **Sa come sta** | Conosce la sua batteria, se vede, se scotta, se è collegato. Quando è scarico chiede di essere messo in carica |
 | 👆 **Sente il tocco** | Una carezza gli piace, un dito nell'occhio no. Se lo scuoti gli gira la testa |
 | 🤚 **Sta zitto a un gesto** | Mano davanti allo schermo mentre parla, e smette |
 | 🎨 **Cambia aspetto** | Quattro volti, sei colori, quattro voci, e il nome che vuoi tu |
@@ -66,7 +67,7 @@ Un occhio vero è una pallina lucida, e una pallina riflette le cose curve. Per 
 stanza è luminosa, più il riflesso è vivo; al buio sparisce.
 
 <p align="center"><img src="docs/schermate/riflesso.png" width="860" alt="Ingrandimento dell'iride: le zone chiare sono la luce della stanza, incurvata come su una sfera"></p>
-<p align="center"><i>A destra l'occhio ingrandito: le zone chiare sono la stanza vera, con i bordi che seguono la curva dell'occhio.</i></p>
+<p align="center"><i>A destra l'occhio ingrandito: le zone chiare sono la stanza vera, con i bordi che seguono la curva dell'occhio. Foto della versione 1.1: ora l'iride è disegnata meglio, il riflesso è lo stesso.</i></p>
 
 L'immagine del riflesso è minuscola (80×60 puntini), non viene salvata e non esce dal telefono.
 
@@ -88,12 +89,22 @@ Se oggi gli dici che domani hai un colloquio, la volta dopo può chiederti com'�
 
 *La memoria è un pezzo a parte, che oggi non è compreso in questa pagina: vedi la [nota in fondo all'installazione](#passo-4-il-telefono).*
 
+### Sa come sta
+
+Chiedigli «**come stai?**»: non inventa. Sente davvero la sua batteria, la temperatura, la telecamera, la luce, il collegamento, e se qualcuno
+l'ha appena spostato. Quando la batteria scende al 20% ha la faccia stanca, abbassa lo schermo e chiede di essere messo in carica; lo ripete una volta
+sola, al 10%. Quando lo attacchi alla corrente ringrazia. Di notte e se non c'è nessuno sta zitto.
+
+<p align="center"><img src="docs/schermate/preoccupato.png" width="560" alt="Preoccupato: occhi sgranati, denti stretti e una goccia di sudore"></p>
+
 ### Le pupille reagiscono alla luce
 
 Al buio si allargano e gli occhi si sgranano; con troppa luce si stringono e gli occhi si strizzano. Anche il bianco dell'occhio prende un po' della
 tinta della stanza: più caldo la sera con la lampada accesa, più freddo di giorno.
 
 ## 🎭 I suoi volti
+
+Con **Occhi e bocca** ha un viso intero, con le guance che arrossiscono. Con **Occhi** ci sono solo gli occhi, su sfondo nero.
 
 <table>
 <tr>
@@ -103,6 +114,14 @@ tinta della stanza: più caldo la sera con la lampada accesa, più freddo di gio
 <tr>
 <td align="center"><img src="docs/schermate/dispiaciuto.png" width="400" alt="Dispiaciuto"><br><b>Dispiaciuto</b></td>
 <td align="center"><img src="docs/schermate/sorpreso.png" width="400" alt="Sorpreso"><br><b>Sorpreso</b></td>
+</tr>
+<tr>
+<td align="center"><img src="docs/schermate/imbarazzato.png" width="400" alt="Imbarazzato, con le guance rosse"><br><b>Imbarazzato</b></td>
+<td align="center"><img src="docs/schermate/affetto.png" width="400" alt="Affettuoso, con i cuori negli occhi"><br><b>Affettuoso</b></td>
+</tr>
+<tr>
+<td align="center"><img src="docs/schermate/fiero.png" width="400" alt="Fiero, con le stelle negli occhi"><br><b>Fiero di sé</b></td>
+<td align="center"><img src="docs/schermate/ascolta.png" width="400" alt="Ascolta con gli occhi grandi"><br><b>Ti ascolta</b> (solo occhi)</td>
 </tr>
 <tr>
 <td align="center"><img src="docs/schermate/azzurro.png" width="400" alt="Curioso, con gli occhi azzurri"><br><b>Curioso, con gli occhi azzurri</b></td>
@@ -277,6 +296,8 @@ qualche ora. Se non hai mai usato Home Assistant, fatti aiutare da chi lo conosc
 | C'è scritto **Microfono spento** | Accendilo dalla plancia |
 | Non si sveglia quando passi | Accendi la telecamera dalla plancia; al buio non vede |
 | **Non conosco «…»** | La parola scelta non è nel suo vocabolario: provane un'altra, meglio due parole italiane comuni |
+| Dice che **non riesce a collegarsi alla casa** | Come sopra: Wi-Fi o Home Assistant spento. Ci riprova da solo |
+| Chiede la carica **anche se è attaccato** | Il caricatore o il cavo non ce la fanno: cambiali |
 | Non sente il suo nome | Avvicinati e parla a voce normale. Con la TV alta fa fatica |
 | Risponde ma non comanda la casa | Il dispositivo non è esposto: passo 2, punto 3 |
 | A un certo punto smette di rispondere | Forse sono finite le richieste gratuite di Gemini per oggi. Tornano il giorno dopo |

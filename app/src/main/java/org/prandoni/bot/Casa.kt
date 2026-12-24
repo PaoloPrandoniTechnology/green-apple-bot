@@ -34,6 +34,8 @@ class Casa(private val pref: SharedPreferences, private val eventi: Eventi) {
         fun diretto(testo: String): Boolean
         /** Nome di chi ha davanti, "" se non lo sa. */
         fun chi(): String
+        /** Come sta il bot: batteria, telecamera, collegamento. */
+        fun corpo(): String
         fun risposta(testo: String, continua: Boolean)
         fun finita(errore: String?)
     }
@@ -175,7 +177,10 @@ class Casa(private val pref: SharedPreferences, private val eventi: Eventi) {
                 detto = testo; ripetuta = false; agito = false
                 val prima = if (diretto) testo.ifEmpty { intero } else "[ascolto] $testo"
                 eventi.capito(testo)
-                if (Logica.comando(testo)) { domanda = prima; parti() } else accanto(testo, false) { domanda = prima + it; parti() }
+                if (Logica.comando(testo)) { domanda = prima; parti() } else accanto(testo, false) {
+                    // con una nota accanto Gemini prende per sé anche le frasi della TV (24/12/2026: 4 su 6, senza note nessuna su 3): l'ultima riga lo rimette in riga
+                    domanda = prima + (if (diretto || Logica.diLui(testo)) "\n[corpo] ${eventi.corpo()}" else "") + it + (if (diretto) "" else Logica.PER_ME); parti()
+                }
             }
             "error" -> {
                 Diario.scrivi("trascrizione: ${d.optString("code")}")
@@ -270,7 +275,7 @@ class Casa(private val pref: SharedPreferences, private val eventi: Eventi) {
                     return
                 }
                 conversazione = it.optString("conversation_id").ifEmpty { null }
-                val parole = it.optJSONObject("response")?.optJSONObject("speech")?.optJSONObject("plain")?.optString("speech") ?: ""
+                val parole = it.optJSONObject("response")?.optJSONObject("speech")?.optJSONObject("plain")?.optString("speech").orEmpty().let(Logica::senzaNote)
                 if (parole.isNotBlank()) eventi.risposta(parole, it.optBoolean("continue_conversation"))
                 // quello che non era per lui non si ricorda, e neanche gli ordini alla casa e chi non è riconosciuto; [detto] vuoto = ha cominciato lui
                 if (di.isNotEmpty() && !Logica.zitto(parole) && !Logica.comando(detto) && !d.optBoolean("processed_locally")) memoria.scambio(di, filo, detto, parole)
@@ -295,7 +300,7 @@ class Casa(private val pref: SharedPreferences, private val eventi: Eventi) {
         chiudiGiro()
         aperto = true; conversazione = null; ultima = System.currentTimeMillis()
         detto = ""; ripetuta = false; agito = false; parlante()
-        accanto(spunto, true) { domanda = if ("in sospeso:" in it) "[iniziativa]$it" else "[iniziativa] Spunto: $spunto$it"; parti() }
+        accanto(spunto, true) { domanda = (if ("in sospeso:" in it) "[iniziativa]" else "[iniziativa] Spunto: $spunto") + "\n[corpo] ${eventi.corpo()}$it"; parti() }
     }
 
     /** La prima volta col modello solito, le riserve con l'altro. */

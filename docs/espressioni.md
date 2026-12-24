@@ -6,7 +6,7 @@ Il codice è in `Volto.kt` (movimenti e disegno) e in `Logica.kt` (`Umore`, le e
 ## 1. I muscoli
 
 Gli studiosi descrivono il viso con il **FACS**, un elenco numerato di movimenti elementari («unità d'azione», AU). Il bot ne ha una
-versione ridotta: sette valori che si combinano.
+versione ridotta: sette muscoli principali, più altri dalla 1.2 (bocca aperta, larga, storta o tremante, guance, rossore, occhi lucidi, testa, sguardo).
 
 | Muscolo | Unità | Che cosa fa | Nel bot (`Umore`, in ordine) |
 |---|---|---|---|
@@ -26,6 +26,8 @@ versione ridotta: sette valori che si combinano.
 | Tristezza | AU1 + AU4 + AU15 (ne esistono varianti) | sopracciglia alte al centro, sguardo in basso, bocca che trema, lacrime |
 | Sorpresa | AU1 + AU2 + AU5, bocca aperta | occhi spalancati, pupilla piccola, bocca tonda |
 | Concentrazione | AU4 leggera | fronte appena aggrottata, sguardo in alto di lato |
+| Imbarazzo | sguardo in basso di lato, sorriso trattenuto | testa girata, guance rosse, bocca che trema, ogni tanto sbircia |
+| Preoccupazione | AU1 + AU4, occhi aperti | sopracciglia alte al centro, pupille strette, denti stretti, sguardo che cerca di qua e di là |
 | Interesse | occhi più aperti | ascolto: occhi aperti, pupilla larga, sopracciglia che seguono la voce |
 
 **Attenzione al limite di questi elenchi.** Una grande revisione del 2019 (Barrett e altri) mostra che la stessa faccia non vuol dire
@@ -59,12 +61,11 @@ con la testa che segue piano, le palpebre che accompagnano lo sguardo, la testa 
 
 ## 4. Il linguaggio dei manga
 
-- Tratto a pennello: sottile al naso, pieno verso l'esterno. Ombra netta sotto la palpebra. La palpebra di sotto è solo accennata.
 - Occhi chiusi con un significato: `‿` dorme, `^` ride, `> <` strizza.
-- Bocca: un segno quando tace; allegra è piatta sopra, stupita è tonda, furba è «a gatto», triste trema. Mentre parla cambia forma a ogni
-  sillaba, come per A, E, I, O, U.
-- Pochi segni, uno per emozione: rossore, stelline, tre colpi di pennino, puntini mentre pensa. **La lacrima nasce dall'occhio** e gli resta
-  attaccata; niente goccia di sudore, perché si confonde con una lacrima.
+- Pochi segni, uno per emozione: **rossore** sulle guance (contento, imbarazzato, affettuoso), **cuori** negli occhi (affetto), **stelle** (fiero),
+  **lacrima** (dispiaciuto), **goccia di sudore** alla tempia (preoccupato). La lacrima nasce dall'occhio e gli resta attaccata; il sudore sta lontano
+  dall'occhio, così non si confondono.
+- Dalla 1.2 ogni espressione è spinta fino in fondo e diversa dalle altre anche per testa, sguardo e bocca: prima alcune sembravano uguali.
 - Il **riflesso** negli occhi è vero: è la stanza vista dalla telecamera, nitida e curva come su una sfera, con un limite di forza per non coprire l'iride. Resta nella memoria del telefono.
   In una stanza buia, o a telecamera spenta, non c'è nessun riflesso.
 

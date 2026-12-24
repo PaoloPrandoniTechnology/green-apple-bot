@@ -86,6 +86,12 @@ class Atmosfera {
             Umore.ATTENTO to Tinta(floatArrayOf(1f, 1.5f, 2f, 2.25f), .1f, 0f, .2f),                 // ascolta: silenzio
             Umore.FURBO to Tinta(floatArrayOf(1f, 1.19f, 1.41f, 2f), .4f, .6f, .6f),                 // combina qualcosa
             Umore.ARRABBIATO to Tinta(floatArrayOf(1f, 1.06f, 1.41f, 1.5f), .5f, .8f, 1.6f),          // stretto, ruvido
+            Umore.TENEREZZA to Tinta(floatArrayOf(1f, 1.26f, 1.5f, 1.89f), .08f, .6f, .14f),         // maggiore, morbido
+            Umore.PREOCCUPATO to Tinta(floatArrayOf(1f, 1.19f, 1.41f, 1.68f), .25f, .7f, 1.2f),      // sospeso e inquieto
+            Umore.FIERO to Tinta(floatArrayOf(1f, 1.5f, 2f, 2.52f), .4f, .85f, .4f),                 // aperto, in alto
+            Umore.IMBARAZZATO to Tinta(floatArrayOf(1f, 1.19f, 1.5f, 2.25f), .1f, .5f, .5f),
+            Umore.CONFUSO to Tinta(floatArrayOf(1f, 1.41f, 1.68f, 2.38f), .3f, .65f, .7f),
+            Umore.AFFETTO to Tinta(floatArrayOf(1f, 1.26f, 1.5f, 1.89f), .15f, .75f, 1f),            // maggiore, batte come un cuore
             Umore.ASSONNATO to Tinta(floatArrayOf(1f, 1.12f, 1.5f, 1.5f), .03f, .4f, .1f),
             Umore.DORME to Tinta(floatArrayOf(1f, 1.12f, 1.5f, 1.5f), .03f, 0f, .1f))
     }

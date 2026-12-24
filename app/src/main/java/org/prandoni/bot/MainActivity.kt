@@ -9,7 +9,9 @@ import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.media.AudioManager
+import android.content.IntentFilter
 import android.hardware.Sensor
+import android.os.BatteryManager
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
@@ -75,6 +77,47 @@ class MainActivity : Activity(), Casa.Eventi {
     private var spento = false             // lo schermo l'ha spento il bot dormendo: la telecamera resta accesa e chi passa lo sveglia
     private var coperta = 0L               // da quando c'è un'altra finestra davanti, a schermo acceso
 
+    // ---- come sta
+
+    private var carica = 100; private var inCarica = true; private var gradi = 25f
+    private var batteriaFinta: Int? = null           // solo per le prove
+    private var detta = 100                          // ultima soglia della batteria di cui ha parlato
+    private var grazie = false                       // l'hanno messo in carica dopo che l'aveva chiesto
+    private var caldoDetto = false
+    private var caduto = 0L; private var tornato = 0L; private var spostato = 0L; private var svegliato = 0L
+    private fun minuti(da: Long, massimo: Int = 60) = if (da == 0L) null else ((SystemClock.elapsedRealtime() - da) / 60_000).toInt().takeIf { it <= massimo }
+    private fun stato() = Corpo(carica, inCarica, gradi, vista.accesa, volto.lux, minuti(tornato, 15), minuti(spostato), minuti(svegliato, Int.MAX_VALUE) ?: 0)
+    override fun corpo() = stato().nota()
+
+    private val batteria = object : BroadcastReceiver() {
+        override fun onReceive(ctx: Context, i: Intent) {
+            carica = batteriaFinta ?: (i.getIntExtra(BatteryManager.EXTRA_LEVEL, 100) * 100 / i.getIntExtra(BatteryManager.EXTRA_SCALE, 100).coerceAtLeast(1))
+            val attaccato = batteriaFinta == null && i.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0
+            gradi = i.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 250) / 10f
+            if (attaccato && !inCarica && detta < 100) grazie = true
+            if (attaccato != inCarica) Diario.scrivi("batteria $carica%, ${if (attaccato) "in carica" else "staccato"}")
+            inCarica = attaccato
+            if (carica > 25) detta = 100          // un po' di margine: sul filo del 20% lo ripeterebbe
+            if (gradi < 42) caldoDetto = false
+            volto.stanco = stato().scarico; luce(); colora()
+        }
+    }
+
+    /** Lo dice solo se c'è qualcuno davanti, di giorno, e mentre non sta facendo altro. */
+    private fun comeSto(): Boolean {
+        if (stato != Stato.RIPOSO || davanti == null || !diGiorno() || SystemClock.elapsedRealtime() - presenza > 4000) return false
+        val s = stato()
+        if (grazie) { grazie = false; risposta("Grazie, ci voleva proprio.", false); volto.risposta = Umore.TENEREZZA; return true }
+        if (s.caldo && !caldoDetto) { caldoDetto = true; risposta("Mi sto scaldando troppo. Mi sposti in un posto più fresco?", false); return true }
+        val (soglia, frase) = Logica.batteria(s, detta) ?: return false
+        detta = soglia; Diario.scrivi("chiede la carica al $carica%")
+        risposta(frase, false)
+        return true
+    }
+
+    /** Da scarico tiene lo schermo più basso, per durare di più. */
+    private fun luce() { if (stato != Stato.SONNO) window.attributes = window.attributes.apply { screenBrightness = luminosita / 100f * if (stato().scarico) .6f else 1f } }
+
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
         voce = Voce(this); volti = Volti(this); voci = Voci(this)
@@ -93,8 +136,9 @@ class MainActivity : Activity(), Casa.Eventi {
             Volto.COLORI[intent.getStringExtra("colore")]?.let { volto.colore = it }
             intent.getStringExtra("umore")?.let { volto.risposta = Umore.valueOf(it) }
             if (prova == "RISVEGLIO") { passa(Stato.RIPOSO); volto.avvia(2) } else passa(Stato.valueOf(prova))
-            volto.livello = { .7f }
+            val forza = intent.getStringExtra("voce")?.toFloat() ?: .7f; volto.livello = { forza }
             intent.getStringExtra("lux")?.toFloat()?.let { luxFinti = it; volto.lux = it }
+            volto.stanco = intent.getStringExtra("carica")?.toInt()?.let { it <= 20 } ?: false
             intent.getStringExtra("kelvin")?.toFloat()?.let { caloreFinto = it; volto.calore = Logica.calore(it) }
             // registrazioni in files/voci-prova (persona_numero.wav): impara ogni persona da cinque frasi e scrive chi riconosce nelle altre
             if (intent.hasExtra("voci")) return StorageService.unpack(this, "modello-it", "modello", { m -> bancoVoci(m) }, { Log.e("BotProva", "modello", it) })
@@ -118,6 +162,7 @@ class MainActivity : Activity(), Casa.Eventi {
         casa.collega()
         val mancano = arrayOf(Manifest.permission.RECORD_AUDIO, Manifest.permission.CAMERA).filter { !ho(it) }
         if (mancano.isNotEmpty()) requestPermissions(mancano.toTypedArray(), 1)
+        registerReceiver(batteria, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
         ui.post(battito)
         getSystemService(SensorManager::class.java).run { getDefaultSensor(Sensor.TYPE_ACCELEROMETER)?.let { registerListener(movimento, it, SensorManager.SENSOR_DELAY_GAME) } }
     }
@@ -141,7 +186,8 @@ class MainActivity : Activity(), Casa.Eventi {
         super.onNewIntent(i)
         if (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE == 0) return
         i.getStringExtra("mossa")?.let { mossa(Mossa.valueOf(it)) }
-        i.getStringExtra("davanti")?.let { davanti = it }
+        i.getStringExtra("carica")?.let { batteriaFinta = it.toIntOrNull(); registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))?.let { b -> batteria.onReceive(this, b) } }          // «vera» = torna quella del telefono
+        i.getStringExtra("davanti")?.let { davanti = it; presenza = SystemClock.elapsedRealtime() }
         i.getStringExtra("dici")?.let { risposta(it, false) }
         val f = i.getStringExtra("senti") ?: return
         orecchio?.finto = java.io.File(filesDir, "frasi/" + java.io.File(f).name).inputStream().apply { skip(44) }
@@ -197,7 +243,7 @@ class MainActivity : Activity(), Casa.Eventi {
     private fun mossa(m: Mossa) {
         if (stato == Stato.SONNO && !diGiorno() || stato != Stato.SONNO && stato != Stato.RIPOSO) return
         Diario.scrivi("mosso: $m")
-        presenza = SystemClock.elapsedRealtime()
+        presenza = SystemClock.elapsedRealtime(); spostato = presenza
         if (stato == Stato.SONNO) { if (!avanti) davanti(); fermo() }
         volto.reagisci(m)
     }
@@ -241,7 +287,7 @@ class MainActivity : Activity(), Casa.Eventi {
     /** Il tasto Indietro chiuderebbe il bot. */
     @Deprecated("Deprecated in Java") @SuppressLint("MissingSuperCall") override fun onBackPressed() {}
     override fun onDestroy() {
-        ui.removeCallbacksAndMessages(null); guardaMano(false)
+        ui.removeCallbacksAndMessages(null); guardaMano(false); try { unregisterReceiver(batteria) } catch (_: IllegalArgumentException) {}          // in prova non c'è
         getSystemService(SensorManager::class.java).unregisterListener(movimento)
         orecchio?.chiudi(); vista.spegni(); voce.chiudi(); casa.chiudi(); volti.chiudi(); voci.chiudi(); suoni.chiudi(); atmosfera.chiudi()
         stopService(Intent(this, Guardia::class.java))
@@ -298,10 +344,11 @@ class MainActivity : Activity(), Casa.Eventi {
         if (s == Stato.SONNO) ui.postDelayed(nanna, Volto.ADDORMENTA - 900) else if (assopito) { assopito = false; suoni.zitto(); if (s != Stato.ASCOLTO && diGiorno()) { suoni.sveglia(); sordoFino = maxOf(sordoFino, SystemClock.elapsedRealtime() + 900); ui.postDelayed(::veglia, 950) } }     // non deve sentire sé stesso
         if (stato == Stato.PENSO != (s == Stato.PENSO)) suoni.pensa(s == Stato.PENSO && !spontaneo)      // forse non parlavano con lui: pensa in silenzio
         guardaMano(s == Stato.PARLO)
+        if (stato == Stato.SONNO && s != Stato.SONNO || svegliato == 0L) svegliato = SystemClock.elapsedRealtime()
         stato = s; dalle = SystemClock.elapsedRealtime(); volto.stato = s
         ui.removeCallbacks(buio)
         if (s == Stato.SONNO) ui.postDelayed(buio, Volto.ADDORMENTA) else {
-            window.attributes = window.attributes.apply { screenBrightness = luminosita / 100f }
+            luce()
             window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         }
         veglia(); colora()
@@ -309,7 +356,7 @@ class MainActivity : Activity(), Casa.Eventi {
 
     /** Il sottofondo segue l'emozione; mentre parla si abbassa, mentre ascolta e dorme tace. */
     private fun colora() = atmosfera.prova(sentita, when {
-        !sottofondo || !connessa || !diGiorno() -> 0f
+        !sottofondo || !connessa || !diGiorno() || volto.stanco -> 0f
         stato == Stato.RIPOSO -> .7f; stato == Stato.PENSO -> 1f; stato == Stato.PARLO -> .3f; else -> 0f
     })
 
@@ -328,7 +375,7 @@ class MainActivity : Activity(), Casa.Eventi {
     private val battito = object : Runnable {
         override fun run() {
             val ora = SystemClock.elapsedRealtime()
-            when (stato) {
+            if (!comeSto()) when (stato) {
                 Stato.RIPOSO, Stato.SCOLLEGATO -> if (accesso == null && ora - maxOf(presenza, dalle) > riposo * 1000L) passa(Stato.SONNO)
                 Stato.ERRORE -> if (ora - dalle > 2000) fermo()
                 // qualcun altro continua a parlare: dopo 10 secondi si risponde a quello che si è sentito
@@ -391,7 +438,7 @@ class MainActivity : Activity(), Casa.Eventi {
         if (stato != Stato.RIPOSO && (stato != Stato.SONNO || solo) || !microfono) return
         spontaneo = solo; vistoPrima = maxOf(presenza, dalle)
         if (!avanti) davanti()
-        if (!connessa) return fermo()
+        if (!connessa) return if (solo) fermo() else risposta(Logica.scusa("scollegato"), false)
         presenza = SystemClock.elapsedRealtime()
         arrivata = false
         casa.ascolta()
@@ -417,6 +464,7 @@ class MainActivity : Activity(), Casa.Eventi {
     // ---- da Home Assistant
 
     override fun collegata(si: Boolean) {
+        if (si != connessa) { val ora = SystemClock.elapsedRealtime(); if (!si) caduto = ora else if (caduto > 0) tornato = ora }
         connessa = si
         // se dorme o parla continua: un riavvio di Home Assistant di notte non deve accendere lo schermo
         if (stato == (if (si) Stato.SCOLLEGATO else Stato.RIPOSO)) fermo()
@@ -441,7 +489,7 @@ class MainActivity : Activity(), Casa.Eventi {
                 "bot_telecamera" -> telecamera = v == "on"
             }
         }
-        if (stato != Stato.SONNO) window.attributes = window.attributes.apply { screenBrightness = luminosita / 100f }
+        luce()
         sensi()
     }
 
@@ -484,7 +532,7 @@ class MainActivity : Activity(), Casa.Eventi {
         if (chi.isNotEmpty()) {
             timbro = null                 // quello di prima poteva essere la TV
             risposta("Ciao $chi!", false)
-            attacca = microfono && ora >= prossimo
+            attacca = microfono && ora >= prossimo && !volto.stanco          // da stanco non ha voglia di chiacchierare
             return
         }
         if (!microfono) return

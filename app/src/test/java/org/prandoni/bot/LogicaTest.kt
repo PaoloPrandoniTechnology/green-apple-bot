@@ -28,12 +28,49 @@ class LogicaTest {
         assertEquals(Umore.DISPIACIUTO, Logica.umore("Mi dispiace, non trovo quella luce."))
         assertEquals(Umore.CURIOSO, Logica.umore("Quale luce accendo? "))
         assertEquals(Umore.CONTENTO, Logica.umore("Sono le 10:12"))
-        Umore.values().forEach { assertEquals(it.name, 7, it.v.size) }
+        Umore.values().forEach { assertEquals(it.name, ZOO + 1, it.v.size) }
+        assertEquals(Umore.IMBARAZZATO, Logica.umore("Scusa, non ho capito. Chiamami e ripeti."))
+        assertEquals(Umore.TENEREZZA, Logica.umore("Non preoccuparti, domani andrà meglio."))
+        assertEquals(Umore.AFFETTO, Logica.umore("Buonanotte Marco!"))
+        assertEquals(Umore.PREOCCUPATO, Logica.umore("Attenzione, la finestra è rimasta aperta e piove."))
+        assertEquals(Umore.CONFUSO, Logica.umore("In che senso?"))
+        assertEquals(Umore.FIERO, Logica.umore("Fatto, ho acceso la luce."))
+        assertEquals("non se ne vanta se non l'ha fatto", Umore.CONTENTO, Logica.umore("Non ho acceso niente."))
+    }
+
+    @Test fun batteria() {
+        fun c(n: Int, si: Boolean = false) = Corpo(n, si, 30f, true, 100f)
+        assertNull(Logica.batteria(c(21), 100)); assertNull(Logica.batteria(c(15, true), 100))
+        assertEquals(20, Logica.batteria(c(20), 100)!!.first)
+        assertNull("non insiste", Logica.batteria(c(14), 20))
+        assertEquals(10, Logica.batteria(c(10), 20)!!.first); assertNull(Logica.batteria(c(4), 10))
+        assertTrue("in carica ma scende", "caricatore" in Logica.batteria(c(9, true), 100)!!.second)
+        listOf(c(20), c(9), c(9, true)).forEach { assertTrue(Logica.batteria(it, 100)!!.second.contains("${it.carica} per cento")) }
+        assertEquals(Umore.PREOCCUPATO, Logica.umore(Logica.batteria(c(18), 100)!!.second))
+    }
+
+    @Test fun corpo() {
+        val n = Corpo(18, false, 47f, false, 100f, 0, 90, 130).nota()
+        listOf("18%", "stanco", "troppo caldo (47", "non vedi", "tornato adesso", "mosso un'ora fa", "sveglio da 2 ore").forEach { assertTrue("$it in $n", it in n) }
+        val b = Corpo(100, true, 30f, true, 1f).nota()
+        listOf("carica completa", "è buio", "collegamento buono", "sveglio da poco").forEach { assertTrue("$it in $b", it in b) }
+        assertFalse("mosso" in b)
+    }
+
+    @Test fun senzaNote() {
+        assertEquals("Bella giornata.", Logica.senzaNote("Bella giornata.\n\n[corpo] Batteria 85%, tutto ok."))
+        assertTrue(Logica.zitto(Logica.senzaNote("...\n[corpo] Batteria 85%\n[memoria] Marco, montagna")))
+        assertEquals("Uno\nDue", Logica.senzaNote("Uno\nDue"))
+    }
+
+    @Test fun diLui() {
+        listOf("Come stai?", "Quanta batteria hai?", "Mi vedi?", "Sei stanco?", "ti metto in carica").forEach { assertTrue(it, Logica.diLui(it)) }
+        listOf("e adesso passiamo alle previsioni del tempo", "gli ho detto che ci vediamo martedì", "Oggi ho lavorato tanto").forEach { assertFalse(it, Logica.diLui(it)) }
     }
 
     @Test fun scusa() {
         assertTrue("rispondere" in Logica.scusa("intent-failed"))
-        listOf("intent-failed", "stt-stream-failed").forEach { assertEquals(Umore.DISPIACIUTO, Logica.umore(Logica.scusa(it))) }
+        assertEquals(Umore.DISPIACIUTO, Logica.umore(Logica.scusa("intent-failed"))); assertEquals(Umore.IMBARAZZATO, Logica.umore(Logica.scusa("stt-stream-failed")))
     }
 
     @Test fun stati() = assertEquals(mapOf("a.b" to "on", "c.d" to "Bocca"), Logica.stati(JSONObject(

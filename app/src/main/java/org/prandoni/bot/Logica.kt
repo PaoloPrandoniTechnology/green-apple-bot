@@ -7,12 +7,41 @@ import kotlin.math.sqrt
 
 enum class Stato { SONNO, RIPOSO, ASCOLTO, PENSO, PARLO, ERRORE, SCOLLEGATO }
 
-/** Espressioni del volto. [v]: apertura, guance su, sopracciglia su, tristezza (+) o grinta (-), un sopracciglio solo, sorriso, pupilla. */
-enum class Umore(vararg val v: Float) {
-    NORMALE(.92f, .03f, 0f, 0f, 0f, .4f, .46f), CONTENTO(.88f, .3f, .5f, .1f, 0f, 1f, .5f), RIDE(0f, 1f, .8f, .1f, 0f, 1.2f, .48f),
-    CURIOSO(1f, 0f, .4f, .1f, .8f, .35f, .54f), SORPRESO(1.14f, 0f, 1.2f, .1f, 0f, -.1f, .38f), DISPIACIUTO(.76f, 0f, .1f, .9f, 0f, -.8f, .52f),
-    PENSOSO(.82f, 0f, .2f, -.3f, .9f, -.15f, .38f), ATTENTO(1.02f, .12f, .7f, .12f, .35f, .55f, .56f), FURBO(.7f, .1f, -.2f, -.4f, .8f, .8f, .44f),
-    ARRABBIATO(.7f, .2f, -.7f, -1f, 0f, -.6f, .34f), ASSONNATO(.48f, 0f, -.3f, .4f, 0f, 0f, .48f), DORME(0f, 0f, -.4f, .2f, 0f, .4f, .46f)
+/** Posto di ogni muscolo in [Umore.v]: i primi sette li muovono anche le scenette di Volto.kt. */
+const val AP = 0; const val GIU = 1; const val SOP = 2; const val DEN = 3; const val ASI = 4; const val SOR = 5; const val PUP = 6
+const val TILT = 7; const val BOC = 8; const val LAR = 9; const val SMO = 10; const val GUA = 11; const val ROS = 12; const val LUC = 13; const val TESTA = 14; const val TY = 15
+const val GX = 16; const val GY = 17; const val LAC = 18; const val SUD = 19; const val CUO = 20; const val STE = 21; const val OND = 22; const val GRI = 23; const val ZOO = 24
+
+/**
+ * Espressioni del volto: [ap] apertura, [giu] palpebra di sotto su, [sop] sopracciglia su, [den] punta interna su (+) o aggrottata (-), [asi] un sopracciglio solo
+ * (+ a sinistra), [sor] sorriso, [pup] pupilla, [tilt] taglio triste (+) o furbo (-), [boc] bocca aperta, [lar] larga, [smo] storta, [gua] guance su, [ros] rossore,
+ * [luc] occhi lucidi, [testa] gradi, [ty] testa giù, [gx] e [gy] sguardo, [lac] lacrima, [sud] sudore, [cuo] cuori, [ste] stelle, [ond] bocca tremante, [gri] denti stretti, [zoo] si avvicina.
+ */
+enum class Umore(
+    ap: Float = .9f, giu: Float = .12f, sop: Float = .1f, den: Float = .05f, asi: Float = 0f, sor: Float = .35f, pup: Float = .5f, tilt: Float = .05f, boc: Float = 0f, lar: Float = 0f,
+    smo: Float = 0f, gua: Float = .1f, ros: Float = .1f, luc: Float = .25f, testa: Float = 0f, ty: Float = 0f, gx: Float = 0f, gy: Float = 0f, lac: Float = 0f, sud: Float = 0f,
+    cuo: Float = 0f, ste: Float = 0f, ond: Float = 0f, gri: Float = 0f, zoo: Float = 0f
+) {
+    NORMALE,
+    CONTENTO(ap = .98f, giu = .42f, sop = .9f, den = .1f, pup = .58f, sor = 1.35f, boc = .3f, lar = .2f, gua = .8f, ros = .6f, luc = .5f, testa = 3f),
+    RIDE(ap = 0f, giu = 1f, sop = 1.1f, den = .1f, sor = 1.5f, boc = .85f, lar = .22f, gua = 1.1f, ros = .9f, luc = .5f, testa = -7f, ty = -.5f, zoo = -1.3f),
+    CURIOSO(ap = 1.08f, giu = 0f, sop = .4f, den = .1f, asi = -1.2f, pup = .72f, sor = .45f, lar = -.3f, smo = .4f, testa = 13f, luc = .5f, gx = .35f, gy = -.15f, zoo = -.8f),
+    SORPRESO(ap = 1.3f, giu = -.2f, sop = 1.45f, den = .1f, pup = .3f, sor = 0f, boc = .8f, lar = -.7f, luc = .4f, ty = .5f, ros = 0f, zoo = -1.3f),
+    DISPIACIUTO(ap = .66f, giu = .12f, tilt = .95f, sop = -.1f, den = 1.5f, pup = .6f, sor = -1.35f, lar = -.1f, ros = .25f, luc = 1f, testa = -6f, ty = 3f, gy = .5f, lac = 1f),
+    PENSOSO(ap = .84f, giu = .2f, sop = -.1f, asi = -1f, den = -.5f, pup = .4f, sor = -.15f, lar = -.55f, smo = 1.5f, testa = 6f, gx = .85f, gy = -.9f, ty = 1f, zoo = -.4f),
+    ATTENTO(ap = 1.14f, giu = -.05f, sop = 1f, den = .35f, pup = .72f, sor = .5f, lar = -.05f, luc = .5f, gua = .2f, ty = 1.5f, zoo = .4f),
+    FURBO(ap = .62f, giu = .5f, tilt = -.45f, sop = -.45f, den = -1.1f, asi = -.9f, sor = 1f, lar = .1f, smo = 2.6f, gua = .5f, ros = .3f, testa = -9f, gx = .4f, zoo = -.6f),
+    ARRABBIATO(ap = .7f, giu = .4f, tilt = -.75f, sop = -.7f, den = -1.6f, pup = .34f, sor = -1f, lar = .05f, ond = .2f, ros = .3f, zoo = .5f),
+    ASSONNATO(ap = .3f, giu = .05f, tilt = .45f, sop = -.5f, den = .35f, asi = .35f, pup = .46f, sor = -.1f, boc = .16f, lar = -.3f, ty = 4f, testa = 9f, gy = .35f),
+    DORME(ap = 0f, giu = .02f, sop = -.4f, den = .3f, sor = .5f, gua = .2f, ros = .35f, ty = 3.5f, testa = 6f),
+    TENEREZZA(ap = 1.04f, giu = .2f, tilt = .3f, sop = .5f, den = 1.25f, pup = .84f, sor = .75f, lar = -.3f, gua = .4f, ros = .9f, luc = 1f, testa = 12f, zoo = -.3f),
+    PREOCCUPATO(ap = 1.16f, giu = -.05f, tilt = .35f, sop = .7f, den = 1.7f, pup = .32f, sor = -.55f, boc = .34f, lar = .12f, gri = 1f, ond = .35f, luc = .5f, ros = 0f, sud = 1f, zoo = -.9f),
+    FIERO(ap = .84f, giu = .34f, tilt = -.15f, sop = .45f, den = -.75f, pup = .56f, sor = 1.7f, lar = .3f, gua = .9f, ros = .55f, luc = .5f, ty = -3f, ste = 1f),
+    IMBARAZZATO(ap = .56f, giu = .3f, tilt = .4f, sop = .5f, den = 1.2f, pup = .6f, sor = .3f, lar = -.2f, ond = .55f, gua = .5f, ros = 1.6f, luc = .6f, testa = -11f, ty = 3f, gx = -.95f, gy = .75f),
+    CONFUSO(ap = .9f, giu = .28f, sop = -.1f, den = -.7f, asi = 1.25f, pup = .38f, sor = -.6f, lar = -.1f, smo = -1.6f, ond = .6f, testa = -12f, zoo = -.6f),
+    AFFETTO(ap = .92f, giu = .4f, tilt = .2f, sop = .7f, den = .6f, pup = .72f, sor = 1.15f, gua = .9f, ros = 1.25f, luc = .8f, testa = 7f, cuo = 1f);
+
+    val v = floatArrayOf(ap, giu, sop, den, asi, sor, pup, tilt, boc, lar, smo, gua, ros, luc, testa, ty, gx, gy, lac, sud, cuo, ste, ond, gri, zoo)
 }
 
 /** Alza le voci lontane: porta il parlato verso un volume medio di 2500 (su 32767), al massimo 4 volte; scende subito, risale piano. */
@@ -35,6 +64,23 @@ class Guadagno(private val massimo: Double = 4.0) {
     }
 }
 
+/** Come sta il bot, dai sensori veri del telefono. I minuti sono null se non è successo. */
+data class Corpo(val carica: Int, val inCarica: Boolean, val gradi: Float, val vede: Boolean, val lux: Float, val collegato: Int? = null, val mosso: Int? = null, val sveglio: Int = 0) {
+    val scarico get() = carica <= 20 && !inCarica
+    val caldo get() = gradi >= 45
+
+    /** Una riga per Gemini: solo cose misurate, così quando gli chiedono come sta non inventa. */
+    fun nota() = listOfNotNull(
+        "batteria al $carica%, " + when { inCarica && carica >= 100 -> "carica completa"; inCarica -> "sei in carica"; carica <= 10 -> "quasi spento, vuoi essere messo in carica"; carica <= 20 -> "sei stanco, vuoi essere messo in carica"; else -> "non sei in carica" },
+        if (caldo) "sei troppo caldo (${gradi.toInt()} gradi)" else "temperatura normale (${gradi.toInt()} gradi)",
+        if (!vede) "la telecamera è spenta, non vedi" else if (lux < 3) "la telecamera funziona ma è buio, vedi male" else if (lux < 40) "ci vedi, c'è poca luce" else "ci vedi bene",
+        "ci senti bene", collegato?.let { "il collegamento con la casa è tornato ${fa(it)}" } ?: "collegamento buono",
+        mosso?.let { "ti hanno mosso ${fa(it)}" }, "sei sveglio da ${if (sveglio < 1) "poco" else tempo(sveglio)}").joinToString("; ")
+
+    private fun fa(m: Int) = if (m < 1) "adesso" else tempo(m) + " fa"
+    private fun tempo(m: Int) = if (m == 1) "un minuto" else if (m < 60) "$m minuti" else if (m < 120) "un'ora" else "${m / 60} ore"
+}
+
 /** Conti senza Android dentro, così si provano sul PC. */
 object Logica {
     /** "Green Apple, grin epol" → frasi alternative, come le vuole Vosk (minuscole, senza punteggiatura). */
@@ -46,6 +92,16 @@ object Logica {
 
     /** Un ordine alla casa non ha bisogno di ricordi, e senza note accanto Home Assistant lo capisce da solo, più in fretta. */
     fun comando(testo: String): Boolean = Regex("(?:per favore |mi )?(?:accend|spegn|apri|chiud|alza|abbass|imposta|metti (?:la|il|le|i) |ferma|avvia)\\p{L}*.*", RegexOption.DOT_MATCHES_ALL).matches(testo.trim().lowercase())
+
+    /** In fondo a quello che sente senza essere chiamato. */
+    const val PER_ME = "\n[ascolto] Prima decidi se quella frase era detta a te. Se chi parla ti chiede qualcosa o racconta di sé, rispondi. " +
+        "Se sembra televisione, una telefonata o un discorso con altri, rispondi solo con tre puntini."
+
+    /** Ogni tanto Gemini imita le note che riceve e ne scrive una sua: non va letta ad alta voce. */
+    fun senzaNote(risposta: String): String = risposta.lines().filterNot { Regex("\\s*\\[(corpo|memoria|ascolto|iniziativa)].*", RegexOption.IGNORE_CASE).matches(it) }.joinToString("\n").trim()
+
+    /** Gli chiedono di lui: come sta, la batteria, se vede o sente. */
+    fun diLui(testo: String): Boolean = Regex("\\b(come (stai|ti senti|va)|batteria|scaric\\p{L}*|in carica|caricat\\p{L}*|(mi|ci|che|cosa|chi) (vedi|senti)|sei (stanc|svegli|cald|accalorat)\\p{L}*|hai (sonno|caldo|freddo|fame|dormito)|telecamera|microfono|temperatura hai)\\b", RegexOption.IGNORE_CASE).containsMatchIn(testo)
 
     /** Gemini risponde solo con dei puntini quando la frase sentita non era per il bot. */
     fun zitto(risposta: String): Boolean = risposta.none { it.isLetterOrDigit() }
@@ -66,16 +122,32 @@ object Logica {
         val t = testo.lowercase()
         fun c(vararg p: String) = p.any { it in t }
         return when {
+            c("non ho capito", "ho sbagliato", "mi sono sbagliato", "mi confondo", "mi sono confuso", "che figura") -> Umore.IMBARAZZATO
+            c("non preoccuparti", "stai tranquill", "riposati", "coraggio", "andrà bene", "giornata pesante", "giornata difficile", "ti capisco", "sei stanc") -> Umore.TENEREZZA
+            c("ti voglio bene", "buonanotte", "buona notte", "un abbraccio", "mi sei mancat", "grazie a te", "sei gentile") -> Umore.AFFETTO
+            c("attenzione", "allarme", "pericolo", "mi preoccup", "è rimasta aperta", "è rimasto aperto", "perdita d'acqua") -> Umore.PREOCCUPATO
+            c("mi metti in carica", "quasi scarico", "sto scaldando") -> Umore.PREOCCUPATO
             c("mi dispiace", "purtroppo", "non posso", "non riesco", "non ho trovato", "non trovo", "scusa") -> Umore.DISPIACIUTO
             c("ah ah", "ahah", "barzelletta", "eheh", "😂", "😄") -> Umore.RIDE
-            c("attenzione", "accidenti", "caspita", "wow") -> Umore.SORPRESO
+            c("accidenti", "caspita", "wow") -> Umore.SORPRESO
+            c("non sono sicuro", "in che senso", "cosa intendi", "non mi è chiaro", "quale dei", "quale delle") -> Umore.CONFUSO
             t.trimEnd().endsWith("?") -> Umore.CURIOSO
+            Regex("^(ecco )?fatto\\b|(?<!non )\\b(ti )?ho (acceso|spento|aperto|chiuso|alzato|abbassato|impostato|messo|avviato|fermato)\\b").containsMatchIn(t) -> Umore.FIERO
             else -> Umore.CONTENTO
         }
     }
 
+    /** Che cosa dire della batteria, e a che soglia: una volta al 20% e una al 10%, senza insistere. [detta] = ultima soglia di cui ha parlato (100 = nessuna). */
+    fun batteria(c: Corpo, detta: Int): Pair<Int, String>? = when {
+        c.carica <= 10 && detta > 10 -> 10 to if (c.inCarica) "Sono attaccato alla corrente, ma la batteria è scesa al ${c.carica} per cento. Mi controlli il caricatore?"
+            else "Sono quasi scarico, mi resta il ${c.carica} per cento. Se non mi metti in carica, tra poco mi spengo."
+        c.scarico && detta > 20 -> 20 to "Comincio a essere stanco, ho la batteria al ${c.carica} per cento. Mi metti in carica, per favore?"
+        else -> null
+    }
+
     /** Che cosa dire quando qualcosa va storto: la faccia triste da sola non fa capire se riprovare. */
     fun scusa(errore: String): String = when {
+        errore == "scollegato" -> "Non riesco a collegarmi alla casa. Ci riprovo da solo, intanto non posso rispondere."
         errore == "sovraccarico" -> "Scusa, Google adesso è sovraccarico. Riprova tra un minuto."
         errore == "senza conferma" -> "Ho mandato il comando, ma non ho avuto conferma. Controlla se è andato."
         errore == "lento" -> "Scusa, Google ci sta mettendo troppo. Riprova tra poco."

@@ -4,7 +4,7 @@ Per chi vuole capire o cambiare il codice. Per sapere cos'è e come installarlo 
 
 App Android in Kotlin, scritta da zero. L'idea viene da [Orbit](https://github.com/dinosaurmike/Orbit); il codice è tutto nostro.
 
-> Stato al 23/12/2026: versione 1.1 installata sul Note 8 e collegata a Home Assistant. **Da fare:** taratura con le voci di casa
+> Stato al 24/12/2026: versione 1.2 installata sul Note 8 e collegata a Home Assistant. **Da fare:** taratura con le voci di casa
 > sulla mensola vera (parola di attivazione e riconoscimento della voce), verso dello sguardo (destra/sinistra) da controllare.
 
 ## Come funziona
@@ -75,20 +75,46 @@ precedente resta in `diario-vecchio.txt`. Quello di Android si cancella dopo cir
 
 ## Il volto
 
-Stile manga, tutto disegnato dal codice: tratto a pennello su nero, ciglia a ciuffi, ombra netta sotto la palpebra, iride a fibre (la
-stella a cinque punte che si vede tagliando una mela). Il colore scelto tinge l'iride, così non acceca.
+Tutto disegnato dal codice (`Volto.kt`): iride a fibre sfumata, palpebre con volume, labbra, guance. Nel volto **Occhi e bocca** c'è anche la pelle, che
+sfuma nel nero; negli altri lo sfondo è nero. Il colore scelto tinge l'iride, e appena il bordo del viso. Pelle, iride e aloni sono immagini preparate una
+volta e riusate.
 
-- **Espressioni**: `Umore` in `Logica.kt`. A riposo cambiano da sole; mentre parla dipendono da quello che dice. Muscoli, tempi e
-  microespressioni vengono da uno studio: [`espressioni.md`](espressioni.md).
+- **Espressioni**: 18, una per riga in `Umore` (`Logica.kt`), ognuna con 25 muscoli dal nome chiaro. A riposo cambiano da sole; mentre parla
+  dipendono da quello che dice (`Logica.umore`). Muscoli, tempi e microespressioni vengono da uno studio: [`espressioni.md`](espressioni.md).
 - **Ascolto**: bocca chiusa, occhi aperti, testa inclinata, cenni con un battito lungo, sopracciglia che seguono la voce di chi parla.
 - **Sonno e risveglio**: `SONNO` e `RISVEGLIO` in `Volto.kt`, un fotogramma chiave per riga. Solo con lo sguardo; nei volti con la
   bocca c'è anche lo sbadiglio. Se lo si chiama per nome il risveglio va al doppio della velocità.
 - **Riflesso**: la telecamera ridotta a 80×60 punti, deformata come su una sfera (`rifletti`). La forza segue la luce
   vera della stanza, si adatta in qualche secondo e ha un limite, così non copre mai l'iride (`Logica.riflesso` ed `esposizione`). In una stanza buia o a telecamera spenta non c'è nessun riflesso.
-- **Bocca**: una forma per emozione (`BOCCHE`) e una per suono (`SUONI`), che cambia a ogni sillaba.
+- **Bocca**: un solo disegno di labbra, aperto, largo, storto o tremante secondo l'espressione, che segue il volume della voce.
 
 Il disegno va tenuto **leggero**: quando occupava più di un core il telefono sentiva 1 chiamata su 3. Per questo si disegna a
-metà risoluzione e solo quando qualcosa si muove.
+metà risoluzione e solo quando qualcosa si muove: 30 volte al secondo mentre parla, ascolta o pensa, 20 a riposo. Fino alla 1.1 ogni ritocco da fuori
+aggiungeva un ridisegno che non finiva più: ora l'appuntamento è uno solo (`fra`). Percentuale di un core, app in prova sul Note 8, 24/12/2026:
+
+| | 1.1 | 1.2 |
+|---|---|---|
+| Parla, Occhi | 121% | 103% |
+| Parla, Occhi e bocca | 113% | 115%, con la pelle |
+| Riposo, Occhi e bocca | 86% | 75% |
+| Pensa, Occhi e bocca | 109% | 115% |
+
+## Come sta (dalla 1.2)
+
+`Corpo` in `Logica.kt` raccoglie quello che il telefono misura davvero: batteria e carica, temperatura, telecamera, luce, collegamento appena tornato, se
+l'hanno mosso, da quanto è sveglio. Serve a tre cose:
+
+- **Conversazione**: accanto alla domanda va una riga `[corpo]`, così a «come stai?» non inventa. Va a Gemini insieme alla frase.
+- **Comportamento**: al 20% senza corrente ha la faccia stanca, schermo più basso, niente sottofondo e non attacca discorso. Chiede la carica al 20% e al
+  10%, una volta ciascuna; sopra 45 gradi chiede un posto più fresco; quando lo attaccano ringrazia. Parla solo di giorno, se ha qualcuno davanti e non sta
+  facendo altro (`comeSto`).
+- **Guasti**: chiamato per nome senza collegamento lo dice, invece di restare muto.
+
+**Parlavano con lui?** Una nota accanto alla frase (`[corpo]`, ma anche `[memoria]`, che c'era già) convinceva Gemini che la frase fosse per lui: ha risposto
+a 4 frasi estranee su 6, contro 0 su 3 senza note. Per questo a quello che sente senza essere chiamato si aggiunge in fondo `Logica.PER_ME`: 5 casi giusti
+su 5. Sono poche prove: da ricontrollare nell'uso vero. Ogni tanto Gemini imita le note e ne scrive una sua: `Logica.senzaNote` la toglie prima della voce.
+
+Prove: `--es carica 18` finge la batteria staccata al 18% (con l'app già aperta), `--es carica vera` torna a quella del telefono.
 
 ## Come si configura
 
@@ -114,7 +140,8 @@ Passo per passo nel [README](../README.md#-installalo-a-casa-tua). In breve, per
    in `../chiavi` si usa quella di prova di Android.
 
 Le schermate del README si rifanno così, con la versione debug, a ogni cambio di aspetto. Prova dei volti senza Home Assistant (solo versione debug):
-`adb shell "am start -n org.prandoni.bot/.MainActivity --es prova PARLO --es volto Occhi --es colore Verde --es umore RIDE"`
+`adb shell "am start -n org.prandoni.bot/.MainActivity --es prova PARLO --es volto Occhi --es colore Verde --es umore RIDE --es voce 0 --es lux 80"`
+(`voce` da 0 a 1 apre la bocca, `lux` è la luce finta). In prova la telecamera è spenta: nessun viso può finire nelle immagini.
 
 ## La voce
 
