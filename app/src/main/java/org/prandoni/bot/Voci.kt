@@ -17,7 +17,7 @@ import java.util.concurrent.Executors
  * Lavora mentre la persona parla, così alla fine della frase la risposta è già pronta.
  */
 class Voci(private val ctx: Context) {
-    private val lavoro = Executors.newSingleThreadExecutor()
+    private val lavoro = Executors.newSingleThreadExecutor { Thread(it, "voci") }
     private val ui = Handler(Looper.getMainLooper())
     private val archivio = Impronte(File(ctx.filesDir, "voci.json"))
     val note get() = archivio.note

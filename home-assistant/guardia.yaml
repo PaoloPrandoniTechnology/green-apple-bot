@@ -1,0 +1,10 @@
+# Guardia e diretta del bot. Copia in packages/bot_guardia.yaml, metti la cartella bot_occhi in custom_components, bot-occhi.js in www
+# (risorsa della plancia /local/bot-occhi.js, tipo modulo) e riavvia. La parte sulla memoria serve solo se hai il server dei ricordi.
+
+bot_occhi:
+  memoria: http://INDIRIZZO-DELLA-MEMORIA:8098
+
+input_boolean:
+  bot_sorveglia:
+    name: Guardia
+    icon: mdi:shield-eye

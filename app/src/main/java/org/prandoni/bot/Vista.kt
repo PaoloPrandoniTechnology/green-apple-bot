@@ -8,7 +8,7 @@ import android.os.SystemClock
 
 /**
  * Telecamera frontale: si accorge di chi passa (movimento) e dove sta il viso (riconoscitore del telefono, se c'è).
- * Le immagini non vengono salvate né mandate fuori. Camera1 apposta: su Android 9 dà visi e fotogrammi in poche righe.
+ * Le immagini non vengono salvate né mandate fuori: esce solo la foto di [scatta], quando gliela chiedono e la plancia lo permette. Camera1 apposta: su Android 9 dà visi e fotogrammi in poche righe.
  */
 class Vista(private val luce: (griglia: IntArray, colonne: Int) -> Unit, private val visto: (x: Float, y: Float, viso: Boolean) -> Unit) {
     private var cam: Camera? = null
@@ -24,7 +24,7 @@ class Vista(private val luce: (griglia: IntArray, colonne: Int) -> Unit, private
     val accesa get() = cam != null
 
     fun accendi() {
-        if (cam != null) return
+        if (cam != null || scatto) return
         val info = Camera.CameraInfo()
         val n = (0 until Camera.getNumberOfCameras()).firstOrNull { Camera.getCameraInfo(it, info); info.facing == Camera.CameraInfo.CAMERA_FACING_FRONT } ?: return
         try {
@@ -51,6 +51,37 @@ class Vista(private val luce: (griglia: IntArray, colonne: Int) -> Unit, private
     }
 
     fun spegni() { cam?.apply { setPreviewCallbackWithBuffer(null); stopPreview(); release() }; cam = null; prima = null }
+
+    private var scatto = false
+    var finta: ByteArray? = null          // solo per le prove: una foto da usare al posto della telecamera
+    private val ui = android.os.Handler(android.os.Looper.getMainLooper())
+
+    /** Una foto grande, da davanti o da [dietro]; [poi] la riceve con i gradi (in senso orario) che servono a raddrizzarla, null se non riesce. Dopo la telecamera va riaccesa. */
+    fun scatta(dietro: Boolean, schermo: Int, zitta: Boolean, poi: (ByteArray?, Int) -> Unit) {
+        if (scatto) return poi(null, 0)
+        finta?.let { finta = null; return poi(it, 0) }
+        spegni(); scatto = true
+        val info = Camera.CameraInfo(); val verso = if (dietro) Camera.CameraInfo.CAMERA_FACING_BACK else Camera.CameraInfo.CAMERA_FACING_FRONT
+        var c: Camera? = null
+        fun fine(foto: ByteArray?) {
+            if (!scatto) return
+            scatto = false; ui.removeCallbacksAndMessages(null)
+            try { c?.release() } catch (_: RuntimeException) {}
+            poi(foto, if (dietro) (info.orientation - schermo + 360) % 360 else (info.orientation + schermo) % 360)
+        }
+        try {
+            val n = (0 until Camera.getNumberOfCameras()).first { Camera.getCameraInfo(it, info); info.facing == verso }
+            c = Camera.open(n)
+            val p = c.parameters
+            p.supportedPictureSizes.filter { it.width >= 1600 }.minByOrNull { it.width * it.height }?.let { p.setPictureSize(it.width, it.height) }
+            if (Camera.Parameters.FOCUS_MODE_CONTINUOUS_PICTURE in p.supportedFocusModes) p.focusMode = Camera.Parameters.FOCUS_MODE_CONTINUOUS_PICTURE
+            c.parameters = p
+            if (zitta) c.enableShutterSound(false)
+            c.setPreviewTexture(quadro); c.startPreview()
+            ui.postDelayed({ try { c.takePicture(null, null) { foto, _ -> fine(foto) } } catch (e: RuntimeException) { Diario.scrivi("scatto", e); fine(null) } }, 1300)          // il tempo di regolare luce e fuoco
+            ui.postDelayed({ fine(null) }, 6000)
+        } catch (e: Exception) { Diario.scrivi("scatto", e); fine(null) }
+    }
 
     private fun guarda(b: ByteArray, w: Int, h: Int) {
         val ora = SystemClock.elapsedRealtime()

@@ -1,0 +1,100 @@
+# Il carattere del bot nella plancia (/bot-casa, vista Carattere). Va in /config/packages/bot_carattere.yaml.
+# I numeri vivono nel server della memoria (04-proxmox/memoria-bot), che risponde senza chiave solo a Home Assistant
+# e non manda mai ricordi né parole di qualcuno: la plancia la vedono tutti.
+
+rest_command:
+  bot_carattere: {url: "http://INDIRIZZO:8098/plancia", timeout: 8}
+  bot_carattere_cura:
+    url: "http://INDIRIZZO:8098/{{ cosa }}"
+    method: post
+    content_type: application/json
+    payload: "{{ {'giorni': giorni | default(1)} | to_json }}"
+    timeout: 8
+
+input_number:
+  bot_indietro:
+    name: Di quanti giorni torna indietro
+    icon: mdi:history
+    min: 1
+    max: 30
+    step: 1
+    unit_of_measurement: giorni
+
+script:
+  bot_carattere_cura:
+    alias: Bot, calma o torna indietro
+    description: calma = l'umore riparte da quello di sempre. indietro = disfa i cambiamenti di carattere degli ultimi giorni (i ricordi restano). Non esporre ad Assist.
+    icon: mdi:heart-cog
+    fields:
+      cosa: {name: Cosa, required: true, selector: {select: {options: [calma, indietro]}}}
+    sequence:
+      - action: rest_command.bot_carattere_cura
+        data: {cosa: "{{ cosa }}", giorni: "{{ states('input_number.bot_indietro') | int(1) }}"}
+        response_variable: r
+      - event: bot_carattere
+      - if: "{{ r.status != 200 }}"
+        then:
+          - stop: La memoria del bot non risponde
+            error: true
+
+template:
+  - triggers:
+      - {trigger: time_pattern, minutes: "/5"}
+      - {trigger: event, event_type: [bot_carattere, event_template_reloaded]}
+      - {trigger: homeassistant, event: start}
+    actions:
+      - action: rest_command.bot_carattere
+        response_variable: r
+        continue_on_error: true
+    sensor:
+      - name: Umore del bot
+        unique_id: bot_umore
+        icon: mdi:emoticon-outline
+        unit_of_measurement: "%"
+        state_class: measurement
+        availability: &viva "{{ r is defined and r.status == 200 }}"
+        state: "{{ r.content.umore }}"
+        attributes:
+          come: "{{ r.content.come }}"
+          perche: "{{ r.content.perche }}"
+          giorni: "{{ r.content.giorni }}"
+          passi: "{{ r.content.passi }}"
+          maturano: "{{ r.content.maturano }}"
+          legami: "{{ r.content.legami }}"
+          partenza: "{{ r.content.partenza }}"
+          limite: "{{ r.content.limite }}"
+      - name: "Bot gentilezza"
+        unique_id: bot_gentilezza
+        icon: mdi:hand-heart
+        unit_of_measurement: "%"
+        state_class: measurement
+        availability: *viva
+        state: "{{ r.content.tratti['gentilezza'] }}"
+      - name: "Bot curiosità"
+        unique_id: bot_curiosita
+        icon: mdi:magnify
+        unit_of_measurement: "%"
+        state_class: measurement
+        availability: *viva
+        state: "{{ r.content.tratti['curiosità'] }}"
+      - name: "Bot calma"
+        unique_id: bot_calma
+        icon: mdi:meditation
+        unit_of_measurement: "%"
+        state_class: measurement
+        availability: *viva
+        state: "{{ r.content.tratti['calma'] }}"
+      - name: "Bot costanza"
+        unique_id: bot_costanza
+        icon: mdi:anchor
+        unit_of_measurement: "%"
+        state_class: measurement
+        availability: *viva
+        state: "{{ r.content.tratti['costanza'] }}"
+      - name: "Bot esuberanza"
+        unique_id: bot_esuberanza
+        icon: mdi:party-popper
+        unit_of_measurement: "%"
+        state_class: measurement
+        availability: *viva
+        state: "{{ r.content.tratti['esuberanza'] }}"

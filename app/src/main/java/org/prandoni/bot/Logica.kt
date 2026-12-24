@@ -91,14 +91,73 @@ object Logica {
     fun parole(parziale: String): Boolean = JSONObject(parziale).optString("partial").isNotBlank()
 
     /** Un ordine alla casa non ha bisogno di ricordi, e senza note accanto Home Assistant lo capisce da solo, più in fretta. */
-    fun comando(testo: String): Boolean = Regex("(?:per favore |mi )?(?:accend|spegn|apri|chiud|alza|abbass|imposta|metti (?:la|il|le|i) |ferma|avvia)\\p{L}*.*", RegexOption.DOT_MATCHES_ALL).matches(testo.trim().lowercase())
+    fun comando(testo: String): Boolean = Regex("(?:per favore |mi )?(?:accend|spegn|apri|chiud|alza|abbass|imposta|metti (?:la|il|le|i) |ferma|avvia)\\p{L}*.*|.*\\b(?:timer|promemoria)\\b.*|(?:ricordami|svegliami|avvisami) (?:tra|fra|alle|all'|domani|stasera|di ).*", RegexOption.DOT_MATCHES_ALL).matches(testo.trim().lowercase())
 
     /** In fondo a quello che sente senza essere chiamato. */
     const val PER_ME = "\n[ascolto] Prima decidi se quella frase era detta a te. Se chi parla ti chiede qualcosa o racconta di sé, rispondi. " +
         "Se sembra televisione, una telefonata o un discorso con altri, rispondi solo con tre puntini."
 
+    /** Gli chiede di guardare qualcosa: vero = con la telecamera dietro (il telefono in mano davanti al frigo), falso = davanti, null = non è questo. */
+    fun guarda(testo: String): Boolean? {
+        val t = testo.lowercase().trim().replace('’', '\'')
+        val si = Regex("(?:.*[,.!] ?)?(?:(?:mi )?(?:guarda|guardi) (?:un po' |bene )?(?:qui|qua|quest|questo|questa|cosa|che cosa|il piatto|nel|dentro|in|con|dietro|davanti|che c'è)(?!\\p{L}).*|(?:che |cosa |che cosa |che cos'|cos')(?:è|e'|sono) (?:quest[oaie]|quello che (?:ho|tengo))\\b.*|" +
+            "(?:che |che cosa |cosa )(?:c'è|vedi|riconosci|ho|sto (?:mangiando|tenendo)|abbiamo)(?!\\p{L}).*\\b(?:piatto|frigo|frigorifero|dispensa|in mano|qui|qua|davanti|pentola|forno|tavolo|foto).*|(?:che )?(?:che cosa |cosa )?vedi\\??|riconosci quest.*|cosa (?:posso|possiamo) cucinare con (?:quello che|questo|questi|queste).*)").matches(t)
+        return if (si) Regex("\\b(frigo|frigorifero|dispensa|dietro|credenza)\\b").containsMatchIn(t) else null
+    }
+
+    /** I colori del mantello in 28 numeri, da punti HSV (un byte l'uno): nero, tre grigi, dodici tinte scure e dodici chiare. Radice quadrata, così il confronto [simili] pesa anche le macchie piccole. */
+    fun mantello(hsv: ByteArray): FloatArray {
+        val v = FloatArray(28)
+        for (i in hsv.indices step 3) {
+            val h = hsv[i].toInt() and 255; val s = hsv[i + 1].toInt() and 255; val l = hsv[i + 2].toInt() and 255
+            v[if (l < 45) 0 else if (s < 45) 1 + minOf(2, (l - 45) / 70) else 4 + h / 15 + if (l > 140) 12 else 0]++
+        }
+        return FloatArray(28) { sqrt(v[it] * 3 / hsv.size) }
+    }
+
+    /** Quale gatto è: il più simile, se lo è abbastanza e si stacca dall'altro; null se non è sicuro. */
+    fun gatto(colori: FloatArray, noti: Map<String, List<FloatArray>>): String? {
+        val l = noti.map { (n, c) -> n to c.maxOf { simili(colori, it) } }.sortedByDescending { it.second }
+        return l.firstOrNull()?.takeIf { it.second >= .75f && it.second - (l.getOrNull(1)?.second ?: 0f) >= .06f }?.first
+    }
+
+    /** «Questo è il gatto Romeo», «la gatta si chiama Luna» → il nome. Se nella frase non c'è «gatto», [visto] dice se ne ha uno davanti. */
+    fun presentaGatto(testo: String, visto: Boolean): String? {
+        val t = testo.trim().trimEnd('.', '!')
+        val gatto = "(?:il |la )?(?:mio |mia |nostro |nostra )?(?:gatt[oa]|gattin[oa]|mici[oa])"
+        val m = Regex("(?:guarda,? )?(?:ti presento|(?:quest[oa]|lui|lei) (?:è|si chiama)) ($gatto )?(?:che si chiama |di nome )?(\\p{Lu}\\p{L}+)", RegexOption.IGNORE_CASE).matchEntire(t)
+        val n = if (m != null) m.groupValues[2].takeIf { visto || m.groupValues[1].isNotEmpty() } else Regex("(?:$gatto|quest[oa] (?:gatt|mic)\\p{L}+) (?:si chiama|è) (\\p{L}+)", RegexOption.IGNORE_CASE).matchEntire(t)?.groupValues?.get(1)
+        return n?.lowercase()?.takeIf { it !in NON_NOMI && it !in setOf("bello", "bella", "gatto", "gatta", "micio", "micia", "fuori", "nero", "nera", "bianco", "bianca", "grigio", "grigia", "rosso", "rossa", "malato", "malata") }?.replaceFirstChar(Char::uppercase)
+    }
+
+    /** «Hai visto il gatto?», «è passata Luna?» → il nome, "" per tutti, null se non chiede questo. */
+    fun cercaGatto(testo: String, noti: Collection<String>): String? {
+        val t = testo.trim().trimEnd('.', '!', '?', ' ').replace('’', '\'')
+        if (!Regex("(?:hai visto|(?:è|sono) (?:passat|venut)[oaie]|quando (?:hai visto|è passat[oa])|dov'è|dove sono)(?!\\p{L}).*", RegexOption.IGNORE_CASE).matches(t)) return null
+        return noti.firstOrNull { Regex("\\b${Regex.escape(it)}\\b", RegexOption.IGNORE_CASE).containsMatchIn(t) } ?: "".takeIf { Regex("\\b(gatt|mic)[oaie]\\b|\\bgattin[oaie]\\b", RegexOption.IGNORE_CASE).containsMatchIn(t) }
+    }
+
+    /** Dice di aver fatto qualcosa in casa, o promette di avvisare: vero solo se ha usato uno strumento. */
+    fun promette(risposta: String): Boolean = Regex("^(ecco,? )?fatto\\b|(?<!non )(?<!non ti )(?<!non l')\\bho (appena |già )?(acceso|spento|aperto|chiuso|alzato|abbassato|impostato|messo|avviato|fermato|annullato|cancellato|tolto|eliminato|attivato|disattivato|allungato|regolato|aggiunto)\\b|(?<!non )\\bti (avviso|avverto|sveglio|avviserò|avvertirò|sveglierò)\\b", RegexOption.IGNORE_CASE).containsMatchIn(risposta.trim())
+    const val CONTROLLO = "[controllo] Non hai usato nessuno strumento: in casa non è successo niente e nessuna conferma è stata preparata. Se la frase chiede di fare qualcosa, usa adesso lo strumento giusto " +
+        "(bot_delicato per le operazioni delicate, poi chiedi conferma). Se manca un'informazione chiedila. Se non era una richiesta, rispondi di nuovo senza dire di aver fatto qualcosa. Non nominare questo controllo. La frase era: "
+    /** Chiede di far muovere qualcosa in casa. */
+    fun ordine(testo: String): Boolean = Regex("\\b(accend|spegn|apr[ia]|chiud|avvi[ao]|riavvi|ferma|irrig|innaffi|annaffi|fai partire)", RegexOption.IGNORE_CASE).containsMatchIn(testo)
+
+    /** Un sì a un'operazione delicata: solo parole che vogliono dire sì. «Sì ma aspetta» e «si è spento» non valgono. */
+    fun si(testo: String): Boolean {
+        val si = "sì|si|certo|certamente|ok|okay|va bene|confermo|procedi|esatto|fallo|falla|fai pure|vai"
+        return Regex("($si)( ($si|pure|grazie|dai|subito|adesso|per favore|apri\\p{L}*|accendi\\p{L}*|spegni\\p{L}*|avvia\\p{L}*|riavvia\\p{L}*))*( (il|la|lo|i|le|l) \\p{L}+)?")
+            .matches(testo.lowercase().replace(Regex("[^\\p{L}]+"), " ").trim())
+    }
+    fun no(testo: String): Boolean = testo.split(' ').size <= 5 && Regex("(no|lascia (stare|perdere)|annulla|niente|non farlo|aspetta)(?!\\p{L}).*", RegexOption.IGNORE_CASE).matches(testo.trim())
+
+    /** Quello che è successo mentre non c'era nessuno, in una frase sola. */
+    fun mentre(avvisi: List<String>): String = "Mentre non c'eri: " + avvisi.takeLast(3).joinToString(" ") { it.trim().trimEnd('.', '!') + "." } +
+        (avvisi.size - 3).let { if (it > 0) " E ${if (it == 1) "un'altra cosa" else "altre $it cose"}: chiedimi le novità." else "" }
+
     /** Ogni tanto Gemini imita le note che riceve e ne scrive una sua: non va letta ad alta voce. */
-    fun senzaNote(risposta: String): String = risposta.lines().filterNot { Regex("\\s*\\[(corpo|carattere|memoria|ascolto|iniziativa)].*", RegexOption.IGNORE_CASE).matches(it) }.joinToString("\n").trim()
+    fun senzaNote(risposta: String): String = risposta.lines().filterNot { Regex("\\s*\\[(corpo|carattere|memoria|ascolto|iniziativa|controllo)].*", RegexOption.IGNORE_CASE).matches(it) }.joinToString("\n").trim()
 
     /** Facce tra cui passa a riposo, secondo l'[umore] di oggi (-1..1). Da triste non piange: starebbe chiedendo attenzione. */
     fun facce(umore: Float): List<Umore> = when {
@@ -168,7 +227,7 @@ object Logica {
         val r = HashMap<String, String>()
         evento.optJSONObject("a")?.let { a -> a.keys().forEach { id -> r[id] = a.getJSONObject(id).getString("s") } }
         evento.optJSONObject("c")?.let { c ->
-            c.keys().forEach { id -> c.getJSONObject(id).optJSONObject("+")?.optString("s")?.takeIf { it.isNotEmpty() }?.let { r[id] = it } }
+            c.keys().forEach { id -> c.getJSONObject(id).optJSONObject("+")?.takeIf { it.has("s") }?.let { r[id] = it.getString("s") } }
         }
         return r
     }
@@ -331,4 +390,22 @@ object Logica {
         return (mosse.map { it % colonne }.average() / (colonne - 1) * 2 - 1).toFloat() to
             (mosse.map { it / colonne }.average() / (righe - 1) * 2 - 1).toFloat()
     }
+
+    // ---- rumori
+
+    /** Il rumore più probabile fra quelli che contano, con quanto è sicuro. */
+    fun rumore(voti: FloatArray): Pair<Rumore, Float>? = Rumore.entries.map { r -> r to r.classi.maxOf { voti[it] } }.filter { it.second >= it.first.soglia }.maxByOrNull { it.second / it.first.soglia }
+
+    /** Parole, urla, risate, canto, brusio. Soglia bassa apposta: nel dubbio è una voce. */
+    fun voce(voti: FloatArray): Boolean {
+        val gatto = voti[76] >= .5f          // un miagolio «somiglia» a un pianto o a un lamento, mai a delle parole
+        return (0..34).any { voti[it] >= .1f && !(gatto && it in 19..23) } || (63..66).any { voti[it] >= .1f }
+    }
+
+    fun volume(s: ShortArray): Double { var t = 0.0; for (x in s) t += x.toDouble() * x; return kotlin.math.sqrt(t / maxOf(1, s.size)) }
+
+    fun wav(s: ShortArray, hz: Int): ByteArray = java.nio.ByteBuffer.allocate(44 + s.size * 2).order(java.nio.ByteOrder.LITTLE_ENDIAN).apply {
+        put("RIFF".toByteArray()); putInt(36 + s.size * 2); put("WAVEfmt ".toByteArray()); putInt(16); putShort(1); putShort(1); putInt(hz); putInt(hz * 2); putShort(2); putShort(16)
+        put("data".toByteArray()); putInt(s.size * 2); s.forEach { putShort(it) }
+    }.array()
 }

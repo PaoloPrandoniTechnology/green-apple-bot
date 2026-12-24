@@ -46,6 +46,22 @@ App Android (Kotlin, View/Canvas) per un Galaxy Note 8 su una mensola. Codice, p
 - Mai sensi di colpa, gelosia o «mi lasci solo?». «Dimenticami» cancella anche il legame e le riflessioni nate da quella persona.
 - Un cambio al motore si prova prima con l'anno simulato di `prova.py`.
 
+## È l'assistente di casa (richieste di Paolo, 24/12/2026)
+
+- Accesso a tutte le funzioni di casa **tranne le posizioni**, che non deve proprio avere. Per le operazioni sensibili **chiede conferma prima**: il sì lo riconosce l'app, mai Gemini.
+  Che cosa è delicato lo dicono le etichette in Home Assistant. Nelle prove mai muovere serrature o cancelli veri.
+- Timer, promemoria, avvisi su quello che succede e sulle anomalie.
+- **La confidenza** è diversa per ogni persona e cresce più in fretta se si parla di cose personali, non solo col numero di chiacchierate.
+- **Vista**: riconosce i due gatti, il piatto, il frigorifero. Le foto vanno a Google solo se `input_boolean.bot_foto` è acceso e coi visi coperti. I nomi dei gatti mai su GitHub.
+
+## Fa la guardia (richieste di Paolo, 24/12/2026)
+
+- A riposo sorveglia di continuo con telecamera e microfono; ogni fatto significativo è un ricordo in una memoria sua (`eventi.py`), con foto o audio visibili in plancia. Dalla plancia anche diretta audio e video.
+- **Scadenza**: solo gli eventi poco importanti dopo 30 giorni; i medi restano un anno, gli importanti **per sempre**.
+- **Mai salvare le voci**: se in un rumore si parla l'audio si butta. La diretta non si registra.
+- Vedono e cancellano solo gli **adulti di casa**, mai il chiosco. Il segno sul volto («guardia», «IN DIRETTA») c'è sempre: senza segno non si guarda e non si ascolta.
+- Scelte e misure in `docs/ricerche/guardia.md`. Se cambi soglie o classi dei rumori rifai il banco; dopo ogni modifica misura il processore, che deve stare sotto un core.
+
 ## Vincoli tecnici
 
 - **Memoria** (richiesta di Paolo): nel Proxmox (`04-proxmox/memoria-bot`), mai nel database di Home Assistant. Deve sembrare umana: usa i ricordi con naturalezza, senza
@@ -55,7 +71,7 @@ App Android (Kotlin, View/Canvas) per un Galaxy Note 8 su una mensola. Codice, p
 - Prossimità accesa **solo mentre parla** (sempre accesa blocca il risveglio dello schermo sui Samsung).
 - Disegno leggero: sopra un core di processore il bot sente una chiamata su tre. Metà risoluzione, e si ridisegna solo se qualcosa si muove.
 - Il volto si sposta sempre piano: lo schermo AMOLED si segna.
-- **Finché è sveglio ascolta tutto senza parola di attivazione** (richiesta di Paolo, 23/12/2026): l'audio esce solo quando il telefono sente qualcuno parlare. Mentre dorme esce solo dopo la parola. Le immagini mai. Nel diario mai quello che si dice in casa.
+- **Finché è sveglio ascolta tutto senza parola di attivazione** (richiesta di Paolo, 23/12/2026): l'audio esce solo quando il telefono sente qualcuno parlare. Mentre dorme esce solo dopo la parola. Le immagini escono solo coi due interruttori qui sopra (foto e guardia). Nel diario mai quello che si dice in casa.
 - Impronte dei visi e delle voci (`volti.json`, `voci.json`): solo nel telefono, solo di chi ha detto il suo nome. Mai in rete, su GitHub o nel diario (neanche i nomi).
 - Riconoscimento della voce (`Voci.kt`): la voce si impara solo quando il viso conferma chi è. Se viso e voce non concordano, nessun ricordo. Cambiando modello,
   vocabolario o soglie si rifà il banco `--es voci` e si ricalcola `voce-media.txt`.
@@ -71,7 +87,7 @@ App Android (Kotlin, View/Canvas) per un Galaxy Note 8 su una mensola. Codice, p
    Aggiorna `README.md` (cosa fa e come si usa), `docs/tecnica.md` (come è fatto) e, se cambia l'aspetto, le schermate in `docs/schermate/` fatte dal telefono vero.
 3. Commit nella repo `domotica-casa` (cartella `08-bot/`) e pubblicazione in `green-apple-bot`: comandi nel `CLAUDE.md` di `domotica-casa`.
    La repo del bot è una copia: non si modifica direttamente lì.
-4. Se cambiano in Home Assistant, aggiorna le copie in `home-assistant/`: `bot.yaml`, `istruzioni.txt` (agente Green Apple), `plancia.yaml`. Niente di personale lì dentro.
+4. Se cambiano in Home Assistant, aggiorna le copie in `home-assistant/`: `bot.yaml`, `istruzioni.txt` (agente Green Apple), `plancia.yaml`, la cartella `bot_occhi` (se cambia `bot-occhi.js` alza il numero `?v=` della risorsa). Niente di personale lì dentro.
 5. Gli indirizzi di casa stanno solo in `local.properties` (`casa.url`, `memoria.url`), mai nel codice o nei documenti: la repo è pubblica.
    Nel riflesso degli occhi si può riconoscere un viso: guardare ogni schermata prima di pubblicarla.
 6. Mai su GitHub: password, token, coordinate, il modello vocale, gli APK.

@@ -1,40 +1,425 @@
 # Plancia del bot. In Home Assistant: Impostazioni → Plance → Aggiungi plancia → Nuova da zero, poi matita →
-# tre puntini → Editor di configurazione testuale, e incolla tutto.
+# tre puntini → Editor di configurazione testuale, e incolla tutto. Se non usi la memoria togli le viste Carattere e Guardia.
 views:
-  - title: Green Apple
-    path: bot
-    type: sections
-    max_columns: 3
-    sections:
-      - type: grid
-        cards:
-          - {type: heading, heading: Volto, icon: mdi:robot-happy}
-          - {type: tile, entity: input_select.bot_volto, name: Cosa mostra, features: [{type: select-options}]}
-          - {type: tile, entity: input_select.bot_colore, name: Colore, features: [{type: select-options}]}
-          - {type: tile, entity: input_number.bot_luminosita, name: Luminosità, features: [{type: numeric-input, style: slider}]}
-          - {type: tile, entity: input_number.bot_riposo, name: Si addormenta se non vede nessuno per, features: [{type: numeric-input, style: buttons}]}
-      - type: grid
-        cards:
-          - {type: heading, heading: Voce, icon: mdi:account-voice}
-          - {type: tile, entity: input_select.bot_voce, name: Con che voce parla, features: [{type: select-options}]}
-          - {type: tile, entity: input_number.bot_volume, name: Volume, features: [{type: numeric-input, style: slider}]}
-          - type: entities
-            entities:
-              - {entity: input_text.bot_nome, name: Nome}
-              - {entity: input_text.bot_parola, name: Parola di attivazione}
-          - type: markdown
-            text_only: true
-            content: >-
-              Più modi di chiamarlo si separano con la virgola. Si può anche chiedere a voce: «metti la barra di Supercar»,
-              «diventa azzurro», «parla più piano».
-      - type: grid
-        cards:
-          - {type: heading, heading: Privacy, icon: mdi:shield-lock}
-          - {type: tile, entity: input_boolean.bot_microfono, name: Microfono, features: [{type: toggle}]}
-          - {type: tile, entity: input_boolean.bot_telecamera, name: Telecamera, features: [{type: toggle}]}
-          - {type: tile, entity: input_boolean.bot_sottofondo, name: Sottofondo, features: [{type: toggle}]}
-          - type: markdown
-            text_only: true
-            content: >-
-              Quando dorme, l'audio esce dal telefono solo dopo la parola di attivazione. Quando è sveglio, quello che si dice
-              nella stanza va a Google per essere capito. Le immagini della telecamera non escono mai.
+- title: Green Apple
+  path: bot
+  type: sections
+  max_columns: 3
+  sections:
+  - type: grid
+    cards:
+    - type: heading
+      heading: Volto
+      icon: mdi:robot-happy
+    - type: tile
+      entity: input_select.bot_volto
+      name: Cosa mostra
+      features:
+      - type: select-options
+    - type: tile
+      entity: input_select.bot_colore
+      name: Colore
+      features:
+      - type: select-options
+    - type: tile
+      entity: input_number.bot_luminosita
+      name: Luminosità
+      features:
+      - type: numeric-input
+        style: slider
+    - type: tile
+      entity: input_number.bot_riposo
+      name: Si addormenta se non vede nessuno per
+      features:
+      - type: numeric-input
+        style: buttons
+  - type: grid
+    cards:
+    - type: heading
+      heading: Voce
+      icon: mdi:account-voice
+    - type: tile
+      entity: input_select.bot_voce
+      name: Con che voce parla
+      features:
+      - type: select-options
+    - type: tile
+      entity: input_number.bot_volume
+      name: Volume
+      features:
+      - type: numeric-input
+        style: slider
+    - type: entities
+      entities:
+      - entity: input_text.bot_nome
+        name: Nome
+      - entity: input_text.bot_parola
+        name: Parola di attivazione
+    - type: markdown
+      text_only: true
+      content: 'Più modi di chiamarlo si separano con la virgola. Si può anche chiedere a voce: «metti la barra di Supercar», «diventa azzurro», «parla più piano».'
+  - type: grid
+    cards:
+    - type: heading
+      heading: Privacy
+      icon: mdi:shield-lock
+    - type: tile
+      entity: input_boolean.bot_microfono
+      name: Microfono
+      features:
+      - type: toggle
+    - type: tile
+      entity: input_boolean.bot_telecamera
+      name: Telecamera
+      features:
+      - type: toggle
+    - type: tile
+      entity: input_boolean.bot_sorveglia
+      name: Guardia
+      features:
+      - type: toggle
+    - type: tile
+      entity: input_boolean.bot_foto
+      name: Foto a Gemini
+      features:
+      - type: toggle
+    - type: tile
+      entity: input_boolean.bot_sottofondo
+      name: Sottofondo
+      features:
+      - type: toggle
+    - type: markdown
+      text_only: true
+      content: |-
+        Quando dorme, l'audio esce dal telefono solo dopo la parola di attivazione. Quando è sveglio, quello che si dice nella stanza va a Google per essere capito.
+
+        **Guardia**: le foto e i rumori degli eventi restano in casa, sul Proxmox. Le voci non vengono mai salvate.
+
+        **Foto a Gemini**: solo se è acceso una foto può andare a Google, coi visi coperti, quando gli chiedi che cosa vede o per descrivere un evento.
+  icon: mdi:robot-happy
+- title: Carattere
+  path: carattere
+  icon: mdi:heart-pulse
+  type: sections
+  max_columns: 3
+  sections:
+  - type: grid
+    cards:
+    - type: heading
+      heading: Com'è oggi
+      icon: mdi:emoticon-outline
+    - type: markdown
+      content: |-
+        {% set u = 'sensor.umore_del_bot' %}{% if has_value(u) %}## {{ state_attr(u, 'come') | capitalize }}
+        {% if state_attr(u, 'perche') %}Perché {{ state_attr(u, 'perche') }}.{% else %}Senza un motivo particolare.{% endif %}
+
+        {% set g = state_attr(u, 'giorni') | int(0) %}Il suo carattere si forma da {{ 'un giorno' if g == 1 else 'oggi' if g == 0 else g ~ ' giorni' }}.{% else %}La memoria del bot non risponde: controlla il CT 107 sul Proxmox.{% endif %}
+    - type: history-graph
+      title: Umore negli ultimi due giorni
+      hours_to_show: 48
+      entities:
+      - entity: sensor.umore_del_bot
+        name: Umore
+        color: '#26a69a'
+      grid_options:
+        columns: full
+        rows: 4
+    - type: markdown
+      text_only: true
+      content: 'L''umore cambia in poche ore: carezze, chiacchierate, batteria, botte. Sotto zero è una giornata storta: parla meno, ma resta gentile e ubbidisce
+        sempre.'
+  - type: grid
+    cards:
+    - type: heading
+      heading: Il suo carattere
+      icon: mdi:account-heart
+    - type: tile
+      entity: sensor.bot_gentilezza
+      name: Gentilezza
+      color: pink
+      features:
+      - type: bar-gauge
+        min: 0
+        max: 100
+    - type: tile
+      entity: sensor.bot_curiosita
+      name: Curiosità
+      color: amber
+      features:
+      - type: bar-gauge
+        min: 0
+        max: 100
+    - type: tile
+      entity: sensor.bot_calma
+      name: Calma
+      color: blue
+      features:
+      - type: bar-gauge
+        min: 0
+        max: 100
+    - type: tile
+      entity: sensor.bot_costanza
+      name: Costanza
+      color: purple
+      features:
+      - type: bar-gauge
+        min: 0
+        max: 100
+    - type: tile
+      entity: sensor.bot_esuberanza
+      name: Esuberanza
+      color: deep-orange
+      features:
+      - type: bar-gauge
+        min: 0
+        max: 100
+    - type: markdown
+      text_only: true
+      content: 'Il carattere si sposta solo di notte, quando la stessa esperienza si ripete in giorni diversi. Oggi ogni tratto può essersi allontanato al massimo
+        di {{ state_attr(''sensor.umore_del_bot'', ''limite'') }} punti da com''era alla nascita: il margine cresce in fretta all''inizio, poi piano.'
+  - type: grid
+    cards:
+    - type: heading
+      heading: Come sta crescendo
+      icon: mdi:sprout
+    - type: statistics-graph
+      days_to_show: 60
+      period: day
+      stat_types:
+      - mean
+      chart_type: line
+      entities:
+      - entity: sensor.bot_gentilezza
+        name: Gentilezza
+        color: '#ec407a'
+      - entity: sensor.bot_curiosita
+        name: Curiosità
+        color: '#ffb300'
+      - entity: sensor.bot_calma
+        name: Calma
+        color: '#42a5f5'
+      - entity: sensor.bot_costanza
+        name: Costanza
+        color: '#ab47bc'
+      - entity: sensor.bot_esuberanza
+        name: Esuberanza
+        color: '#ff7043'
+      grid_options:
+        columns: full
+        rows: 6
+    - type: markdown
+      content: |-
+        {% set passi = state_attr('sensor.umore_del_bot', 'passi') or [] %}{% if passi %}**Che cosa l'ha cambiato**
+        {% for p in passi %}
+        - {{ p.quando }}: {{ 'più' if p.delta > 0 else 'meno' }} {{ p.tratto }} ({{ '%+.1f' | format(p.delta) }}){% if p.motivo %}, {{ p.motivo }}{% endif %}{% endfor %}{% else %}Non è ancora cambiato.{% endif %}
+        {% set m = state_attr('sensor.umore_del_bot', 'maturano') | int(0) %}{% if m %}
+        Sta maturando {{ 'un\'esperienza' if m == 1 else m ~ ' esperienze' }}: diventeranno carattere solo se si ripetono.{% endif %}
+  - type: grid
+    cards:
+    - type: heading
+      heading: Confidenza
+      icon: mdi:account-group
+    - type: markdown
+      content: |-
+        {% for l in state_attr('sensor.umore_del_bot', 'legami') or [] %}**{{ l.nome }}** · {{ 'vi conoscete da poco' if l.quanto < 20 else 'cominciate a conoscervi' if l.quanto < 45 else 'in confidenza' if l.quanto < 70 else 'amici stretti' }}
+
+        {{ '▰' * ((l.quanto / 5) | round(0, 'ceil') | int) }}{{ '▱' * (20 - (l.quanto / 5) | round(0, 'ceil') | int) }} {{ l.quanto }}%
+
+        {% else %}Non conosce ancora nessuno.{% endfor %}
+    - type: markdown
+      text_only: true
+      content: 'Cresce parlandoci, un po'' al giorno. Non dice che cosa gli è stato raccontato: quello resta tra lui e la persona.'
+  - type: grid
+    cards:
+    - type: heading
+      heading: Rimettilo a posto
+      icon: mdi:heart-cog
+    - type: button
+      name: Calmalo
+      icon: mdi:meditation
+      show_state: false
+      grid_options:
+        columns: 6
+        rows: 2
+      tap_action:
+        action: perform-action
+        perform_action: script.bot_carattere_cura
+        data:
+          cosa: calma
+    - type: button
+      name: Torna indietro
+      icon: mdi:history
+      show_state: false
+      grid_options:
+        columns: 6
+        rows: 2
+      tap_action:
+        action: perform-action
+        perform_action: script.bot_carattere_cura
+        data:
+          cosa: indietro
+        confirmation:
+          text: Annullo i cambiamenti di carattere degli ultimi giorni che hai scelto? I ricordi restano.
+    - type: tile
+      entity: input_number.bot_indietro
+      name: Torna indietro di
+      features:
+      - type: numeric-input
+        style: buttons
+    - type: markdown
+      text_only: true
+      content: '«Calmalo» chiude la giornata storta: l''umore riparte da quello di sempre. «Torna indietro» toglie i cambiamenti di carattere dei giorni scelti.'
+- title: Assistente
+  path: assistente
+  icon: mdi:home-heart
+  type: sections
+  max_columns: 3
+  sections:
+  - type: grid
+    visibility:
+    - condition: state
+      entity: input_text.bot_sospeso
+      state_not:
+      - ''
+      - unknown
+      - unavailable
+    cards:
+    - type: heading
+      heading: Aspetta la tua conferma
+      icon: mdi:shield-key
+    - type: markdown
+      content: '{% set p = states(''input_text.bot_sospeso'').split(''|'') %}{% if p | length == 4 %}**{{ state_attr(p[1], ''friendly_name'') or p[1] }}**: {{ p[2]
+        }}? Scade dopo un minuto e mezzo.{% endif %}'
+    - type: button
+      name: Sì, fallo
+      icon: mdi:check-bold
+      grid_options:
+        columns: 6
+        rows: 2
+      tap_action:
+        action: perform-action
+        perform_action: script.bot_esegui
+    - type: button
+      name: Lascia stare
+      icon: mdi:close-thick
+      grid_options:
+        columns: 6
+        rows: 2
+      tap_action:
+        action: perform-action
+        perform_action: input_text.set_value
+        target:
+          entity_id: input_text.bot_sospeso
+        data:
+          value: ''
+  - type: grid
+    cards:
+    - type: heading
+      heading: Timer e promemoria
+      icon: mdi:timer-outline
+    - type: markdown
+      content: |-
+        {% set ns = namespace(l=[]) %}{% for n in range(1, 6) if is_state('timer.bot_' ~ n, 'active') %}{% set ns.l = ns.l + [{'nome': states('input_text.bot_timer_' ~ n), 'fine': as_local(as_datetime(state_attr('timer.bot_' ~ n, 'finishes_at')))}] %}{% endfor %}{% for t in ns.l | sort(attribute='fine') %}- **{{ t.nome }}** · {{ t.fine.strftime('%H:%M' if t.fine.date() == now().date() else '%d/%m alle %H:%M') }}
+        {% else %}Nessuno. Digli «metti un timer di dieci minuti per la pasta» oppure «ricordami alle sei di chiamare il dentista».{% endfor %}
+    - type: tile
+      entity: timer.bot_1
+      name: Primo
+      visibility:
+      - condition: state
+        entity: timer.bot_1
+        state: active
+    - type: tile
+      entity: timer.bot_2
+      name: Secondo
+      visibility:
+      - condition: state
+        entity: timer.bot_2
+        state: active
+    - type: tile
+      entity: timer.bot_3
+      name: Terzo
+      visibility:
+      - condition: state
+        entity: timer.bot_3
+        state: active
+    - type: tile
+      entity: timer.bot_4
+      name: Quarto
+      visibility:
+      - condition: state
+        entity: timer.bot_4
+        state: active
+    - type: tile
+      entity: timer.bot_5
+      name: Quinto
+      visibility:
+      - condition: state
+        entity: timer.bot_5
+        state: active
+  - type: grid
+    cards:
+    - type: heading
+      heading: Che cosa è successo
+      icon: mdi:bell-outline
+    - type: markdown
+      content: |-
+        {% for r in (state_attr('sensor.bot_ultimi_avvisi', 'righe') or [])[:12] %}{% set q = as_datetime(r.quando) %}- **{{ q.strftime('%H:%M' if q.date() == now().date() else '%d/%m %H:%M') }}** · {{ r.testo }}
+        {% else %}Ancora nessun avviso.{% endfor %}
+  - type: grid
+    cards:
+    - type: heading
+      heading: Il bot
+      icon: mdi:cellphone
+    - type: tile
+      entity: binary_sensor.bot_acceso
+      name: App del bot
+    - type: markdown
+      content: '{% if is_state(''binary_sensor.bot_acceso'', ''on'') %}Batteria al {{ state_attr(''binary_sensor.bot_acceso'', ''carica'') }}%{{ '', in carica'' if
+        state_attr(''binary_sensor.bot_acceso'', ''in_carica'') }}.{% else %}Non dà segni di vita da più di dieci minuti: gli avvisi arrivano da telefono e altoparlanti.{%
+        endif %}'
+    - type: markdown
+      text_only: true
+      content: Le operazioni con l'etichetta «Delicato» chiedono sempre un sì. Con «Delicato da acceso» lo chiede solo per accendere. Le etichette si cambiano da
+        Impostazioni → Etichette.
+- title: Guardia
+  path: guardia
+  icon: mdi:shield-eye
+  type: sections
+  max_columns: 2
+  sections:
+  - type: grid
+    cards:
+    - type: heading
+      heading: In diretta
+      icon: mdi:broadcast
+    - type: custom:bot-occhi
+      mostra: diretta
+    - type: markdown
+      text_only: true
+      content: Mentre guardi o ascolti, sul volto del bot compare «IN DIRETTA» e resta un evento con il tuo nome. La diretta non viene registrata e si chiude da sola
+        dopo mezz'ora.
+    - type: tile
+      entity: input_boolean.bot_sorveglia
+      name: Fa la guardia
+      features:
+      - type: toggle
+    - type: tile
+      entity: input_boolean.bot_telecamera
+      name: Telecamera
+      features:
+      - type: toggle
+    - type: tile
+      entity: input_boolean.bot_microfono
+      name: Microfono
+      features:
+      - type: toggle
+  - type: grid
+    cards:
+    - type: heading
+      heading: Che cosa ha notato
+      icon: mdi:eye-outline
+    - type: custom:bot-occhi
+      mostra: eventi
+    - type: markdown
+      text_only: true
+      content: 'La stella dice quanto conta: vuota resta 30 giorni, mezza un anno, piena per sempre. Toccala per cambiarla.'

@@ -1,0 +1,77 @@
+# «Mettila in deumidificazione», «sveglia alle sette e mezza», «equalizzatore su Rock»: quello che Assist da solo non sa fare
+# (accende, spegne e mette la temperatura, ma non sceglie modalità, valori e orari). Va in /config/packages/bot_regola.yaml.
+# Tocca solo le entità con l'etichetta «Regolabile».
+
+script:
+  bot_regola:
+    alias: Bot, regola
+    description: >-
+      Sceglie una modalità, un valore o un orario: modo e ventola dei climatizzatori, programma del termostato, equalizzatore, volumi, effetti delle luci, sveglie.
+      Che cosa si può regolare, e con quali scelte, è nelle istruzioni. Per accendere, spegnere o cambiare la temperatura usa gli altri strumenti.
+    icon: mdi:tune-variant
+    mode: queued
+    fields:
+      cosa: {name: Cosa, required: true, description: "Il nome, come nell'elenco delle cose regolabili", selector: {text: }}
+      valore: {name: Valore, required: true, description: "Una delle scelte dell'elenco, un numero, oppure un orario HH:MM", selector: {text: }}
+      ventola: {name: Ventola, description: "Vero solo per la velocità della ventola di un climatizzatore", selector: {boolean: }}
+    sequence:
+      - variables:
+          tutte: "{{ label_entities('regolabile') }}"
+          chi: "{{ cosa | lower | trim }}"
+          vuole: "{{ valore | string | lower | trim }}"
+      - variables:
+          trovate: >-
+            {% set ns = namespace(uguali=[], simili=[]) %}{% for e in tutte %}{% set n = (state_attr(e, 'friendly_name') or e) | lower | trim %}
+            {% if n == chi %}{% set ns.uguali = ns.uguali + [e] %}{% elif chi and (chi in n or n in chi) %}{% set ns.simili = ns.simili + [e] %}{% endif %}{% endfor %}{{ ns.uguali or ns.simili }}
+      - variables:
+          e: "{{ trovate[0] if trovate | length == 1 else '' }}"
+      - variables:
+          tipo: "{{ e.split('.')[0] }}"
+          scelte: >-
+            {{ (state_attr(e, 'fan_modes') if ventola | default(false) else (state_attr(e, 'hvac_modes') or []) + (state_attr(e, 'preset_modes') or [])) or [] if e.startswith('climate.') else state_attr(e, 'effect_list') or [] if e.startswith('light.')
+               else state_attr(e, 'options') or [] if e else [] }}
+      - variables:
+          scelta: >-
+            {% set ns = namespace(uguali=[], simili=[]) %}{% for s in scelte %}{% if s | lower == vuole %}{% set ns.uguali = ns.uguali + [s] %}{% elif vuole and vuole in s | lower %}{% set ns.simili = ns.simili + [s] %}{% endif %}{% endfor %}
+            {{ ns.uguali[0] if ns.uguali else ns.simili[0] if ns.simili | length == 1 else '' }}
+          numero: "{{ vuole | replace(',', '.') | regex_findall('-?[0-9]+(?:[.][0-9]+)?') | first | default('', true) }}"
+          ora: "{{ vuole | replace('.', ':') | regex_findall('^(?:[01]?[0-9]|2[0-3]):[0-5][0-9]') | first | default('', true) }}"
+      - variables:
+          problema: >-
+            {% if not e %}non è chiaro che cosa. Si possono regolare: {{ tutte | map('state_attr', 'friendly_name') | join('; ') }}
+            {% elif is_state(e, 'unavailable') %}non risponde, è scollegato{% elif scelte and not scelta %}le scelte sono: {{ scelte | join(', ') }}
+            {% elif tipo in ['number', 'input_number'] and (numero | string == '' or not state_attr(e, 'min') | float <= numero | float(-99999) <= state_attr(e, 'max') | float) %}serve un numero da {{ state_attr(e, 'min') }} a {{ state_attr(e, 'max') }}
+            {% elif tipo == 'input_datetime' and not ora %}serve un orario HH:MM{% endif %}
+      - if: "{{ problema | trim | length > 0 }}"
+        then:
+          - variables:
+              problema: {risultato: "non fatto: {{ problema | trim }}"}
+          - stop: non fatto
+            response_variable: problema
+      - choose:
+          - conditions: "{{ tipo in ['select', 'input_select'] }}"
+            sequence:
+              - {action: "{{ tipo }}.select_option", target: {entity_id: "{{ e }}"}, data: {option: "{{ scelta }}"}}
+          - conditions: "{{ tipo in ['number', 'input_number'] }}"
+            sequence:
+              - {action: "{{ tipo }}.set_value", target: {entity_id: "{{ e }}"}, data: {value: "{{ numero }}"}}
+          - conditions: "{{ tipo == 'input_datetime' }}"
+            sequence:
+              - {action: input_datetime.set_datetime, target: {entity_id: "{{ e }}"}, data: {time: "{{ ora }}"}}
+          - conditions: "{{ tipo == 'climate' and ventola | default(false) }}"
+            sequence:
+              - {action: climate.set_fan_mode, target: {entity_id: "{{ e }}"}, data: {fan_mode: "{{ scelta }}"}}
+          - conditions: "{{ tipo == 'climate' and scelta not in (state_attr(e, 'hvac_modes') or []) }}"
+            sequence:
+              - {action: climate.set_preset_mode, target: {entity_id: "{{ e }}"}, data: {preset_mode: "{{ scelta }}"}}
+          - conditions: "{{ tipo == 'climate' }}"
+            sequence:
+              - {action: climate.set_hvac_mode, target: {entity_id: "{{ e }}"}, data: {hvac_mode: "{{ scelta }}"}}
+          - conditions: "{{ tipo == 'light' }}"
+            sequence:
+              - {action: light.turn_on, target: {entity_id: "{{ e }}"}, data: {effect: "{{ scelta }}"}}
+      - delay: {milliseconds: 700}
+      - variables:
+          esito: {risultato: fatto, nome: "{{ state_attr(e, 'friendly_name') }}", adesso: "{{ state_attr(e, 'fan_mode') if ventola | default(false) else state_attr(e, 'effect') if tipo == 'light' else states(e) }}"}
+      - stop: ecco
+        response_variable: esito

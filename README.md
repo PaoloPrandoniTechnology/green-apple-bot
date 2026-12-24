@@ -9,7 +9,7 @@
 ![Android 9 o più nuovo](https://img.shields.io/badge/Android-9%20o%20pi%C3%B9%20nuovo-3DDC84?logo=android&logoColor=white)
 ![Home Assistant](https://img.shields.io/badge/Home%20Assistant-necessario-18BCF2?logo=homeassistant&logoColor=white)
 ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-piano%20gratuito-8E75B2?logo=googlegemini&logoColor=white)
-![Versione 1.3](https://img.shields.io/badge/versione-1.3-6cc04a)
+![Versione 1.5](https://img.shields.io/badge/versione-1.5-6cc04a)
 
 **[Che cos'è](#-che-cosè)** · **[Che cosa fa](#-che-cosa-sa-fare)** · **[Le chicche](#-le-chicche)** · **[Come si usa](#-come-si-usa)** · **[I comandi](#-i-comandi)** · **[Privacy](#-la-tua-privacy)** · **[Installalo a casa tua](#-installalo-a-casa-tua)** · **[Problemi](#-se-qualcosa-non-va)**
 
@@ -26,6 +26,7 @@ Da quel momento non è più un telefono: è un piccolo robot di casa.
 - **Ti ascolta**: gli parli normalmente, in italiano, come a una persona.
 - **Ti risponde a voce**, con la faccia giusta per quello che sta dicendo.
 - **Comanda la casa**: luci, prese, televisione, riscaldamento.
+- **Fa la guardia**, se vuoi: quando è a riposo segna che cosa succede.
 
 Quando non c'è più nessuno sbadiglia, chiude gli occhi e spegne lo schermo. Appena torni, si sveglia così:
 
@@ -38,6 +39,11 @@ Quando non c'è più nessuno sbadiglia, chiude gli occhi e spegne lo schermo. Ap
 | | |
 |---|---|
 | 💡 **Comanda la casa** | «Accendi la luce della camera», «quanti gradi ci sono in sala?» |
+| ⏲ **Timer e promemoria** | «Metti un timer di dieci minuti per la pasta», «ricordami alle sei di chiamare il dentista» |
+| 🔔 **Avvisa** | Dice a voce che cosa succede in casa e se qualcosa non va |
+| 🔐 **Chiede prima** | Per le cose delicate, come aprire un cancello, aspetta il tuo sì |
+| 🐈 **Riconosce le cose** | I tuoi gatti, che cosa c'è nel piatto, che cosa c'è nel frigorifero |
+| 🛡 **Fa la guardia** | Ricorda chi è passato e i rumori strani, con la foto o il suono |
 | 💬 **Chiacchiera** | Risponde di solito in 2-5 secondi, e se ti fa una domanda aspetta la risposta |
 | 🙂 **Ti riconosce** | Gli dici il tuo nome una volta e poi ti saluta per nome |
 | 🎭 **Ha delle emozioni** | Diciotto espressioni: ride, si commuove, si preoccupa, arrossisce, è fiero, è confuso… |
@@ -112,6 +118,25 @@ sola, al 10%. Quando lo attacchi alla corrente ringrazia. Di notte e se non c'è
 
 <p align="center"><img src="docs/schermate/preoccupato.png" width="560" alt="Preoccupato: occhi sgranati, denti stretti e una goccia di sudore"></p>
 
+### Fa la guardia
+
+Con l'interruttore **Guardia** acceso, quando è a riposo guarda e ascolta. Se succede qualcosa di importante lo segna, con una foto o con il rumore: una persona che passa, uno
+sconosciuto, il gatto, un vetro che si rompe, un allarme. Poi puoi chiedergli «**che cosa è successo oggi?**», oppure guardare tutto dalla plancia.
+
+- **Le voci non le registra mai.** Se in un rumore si sente parlare, butta via l'audio.
+- **Si vede sempre.** Sul volto c'è scritto «guardia».
+- **Dimentica.** Le cose da poco restano 30 giorni, quelle medie un anno, quelle importanti per sempre. Decidi tu, toccando la stella.
+- **In diretta.** Dalla plancia puoi aprire telecamera e microfono. Sul volto compare «IN DIRETTA» in rosso e resta scritto chi ha guardato.
+
+Non è un antifurto: nelle prove ha riconosciuto due vetri rotti su quattro, e la televisione può ingannarlo.
+
+*Gli eventi stanno insieme alla memoria, nel pezzo a parte. Senza, la guardia non può salvarli.*
+
+### Riconosce i gatti e quello che mangi
+
+Mettigli davanti il gatto e di' «**questo è il gatto …**»: poi lo saluta per nome. Due gatti dello stesso colore può confonderli. Se accendi **Foto a Gemini** puoi chiedergli
+«**che cosa c'è nel piatto?**» o «**che cosa posso cucinare?**» davanti al frigorifero.
+
 ### Le pupille reagiscono alla luce
 
 Al buio si allargano e gli occhi si sgranano; con troppa luce si stringono e gli occhi si strizzano. Anche il bianco dell'occhio prende un po' della
@@ -179,9 +204,13 @@ Tutte le impostazioni stanno in una pagina di Home Assistant, che si apre dal co
 | 🏷 | **Nome** e **Parola di attivazione** | Come si chiama e come lo svegli. Qui si chiama «Cippi»: puoi dargli il nome che vuoi |
 | 🎙 | **Microfono** | Spento, non sente più niente: se lo tocchi si sveglia, ma non ti ascolta |
 | 📷 | **Telecamera** | Spenta, non vede più niente: niente saluti, sguardo che ti segue e riflesso negli occhi |
+| 🛡 | **Guardia** | A riposo segna che cosa succede. Tiene acceso lo schermo, così si vede |
+| 🖼 | **Foto a Gemini** | Permette di mandare una foto a Google per capire che cosa c'è. All'inizio è spento |
 | 🎵 | **Sottofondo** | Un suono bassissimo che cambia con il suo umore |
 
-*Nella foto microfono, telecamera e sottofondo sono spenti.* Volto, colore, voce, nome, volume e luminosità si cambiano anche **a voce**: «diventa azzurro»,
+Altre pagine della plancia: **Carattere** (umore, confidenza), **Assistente** (timer e avvisi) e **Guardia** (diretta ed eventi).
+
+*La foto è di una versione precedente: mancano gli ultimi due interruttori.* Volto, colore, voce, nome, volume e luminosità si cambiano anche **a voce**: «diventa azzurro»,
 «parla più piano», «da oggi ti chiami…».
 
 ## 🧠 Come funziona
@@ -208,15 +237,18 @@ Un robot con microfono e telecamera merita risposte chiare.
 
 | | Dove va |
 |---|---|
-| 📷 **Immagini della telecamera** | Da nessuna parte. Non vengono salvate né spedite: servono solo a vedere se c'è qualcuno e a riconoscerlo |
+| 📷 **Immagini della telecamera** | Restano nel telefono, tranne nei tre casi qui sotto |
+| 🛡 **Foto e rumori della guardia** (se la accendi) | Su un computer di casa. Li vedono e li cancellano solo gli adulti di casa. Mai le voci |
+| 📡 **Diretta** (se qualcuno la apre) | Passa da Home Assistant a chi guarda. Non viene registrata, e sul volto compare «IN DIRETTA» |
+| 🖼 **Foto a Gemini** (se lo accendi) | **Va a Google** una foto, coi visi coperti, quando gli chiedi che cosa vede o per descrivere un evento. Le foto mandate da Telegram non hanno i visi coperti |
 | 😴 **Quello che dici mentre dorme** | Resta nel telefono finché non dici il suo nome |
 | 👀 **Quello che dici mentre è sveglio** | **Va a Google**, per essere capito, anche se non stavi parlando con lui |
 | 💭 **Ricordi, umore e confidenza** (se hai il pezzo della memoria) | Stanno su un computer di casa. A ogni frase vanno a Google quelli che c'entrano, e a fine chiacchierata Google rilegge la conversazione per capire che cosa ricordare |
 | 🙂 **Viso e voce di chi conosce** | Restano nel telefono, come una fila di numeri: mai foto né registrazioni. Solo di chi gli ha detto il nome |
 
 > [!IMPORTANT]
-> Nel piano gratuito Google può usare le frasi per migliorare i suoi prodotti. Avvisa chi vive con te e gli ospiti. Microfono e telecamera si
-> spengono quando vuoi, con due interruttori.
+> Nel piano gratuito Google può usare le frasi per migliorare i suoi prodotti. Avvisa chi vive con te e gli ospiti, soprattutto
+> prima di accendere la guardia: riprendere di nascosto chi è in casa è vietato. Microfono, telecamera e guardia si spengono quando vuoi.
 
 ---
 
@@ -256,11 +288,13 @@ qualche ora. Se non hai mai usato Home Assistant, fatti aiutare da chi lo conosc
      packages: !include_dir_named packages
    ```
 
-   Poi riavvia Home Assistant.
+   Poi riavvia Home Assistant. Nella stessa cartella puoi aggiungere i pezzi che ti interessano: [`assistente.yaml`](home-assistant/assistente.yaml) (timer, avvisi, conferme),
+   [`regola.yaml`](home-assistant/regola.yaml), [`frasi.yaml`](home-assistant/frasi.yaml), [`vista.yaml`](home-assistant/vista.yaml) (foto a Gemini). [`carattere.yaml`](home-assistant/carattere.yaml) e
+   [`guardia.yaml`](home-assistant/guardia.yaml) servono solo con la memoria. Le spiegazioni sono nelle prime righe di ogni file.
 2. **L'assistente.** In **Impostazioni → Assistenti vocali** aggiungine uno in italiano, con agente `Green Apple` e riconoscimento vocale `Green Apple STT`.
    Deve chiamarsi esattamente **`Green Apple`**: l'app lo cerca con questo nome.
 3. **Che cosa può comandare.** Sempre in **Assistenti vocali**, nella scheda **Esponi**, scegli i dispositivi. Aggiungi anche lo script **Bot, cambia aspetto e voce**, che gli
-   permette di cambiare volto quando glielo chiedi. Meglio lasciare fuori serrature, cancelli e allarmi.
+   permette di cambiare volto quando glielo chiedi. Serrature, cancelli e allarmi: lasciali fuori, oppure dai loro l'etichetta **Delicato**, così chiede sempre conferma.
 4. **La plancia.** Crea una plancia nuova e incolla [`plancia.yaml`](home-assistant/plancia.yaml) (le istruzioni sono nelle prime righe del file). Poi imposta:
 
    | Voce | Per cominciare |
@@ -270,12 +304,12 @@ qualche ora. Se non hai mai usato Home Assistant, fatti aiutare da chi lo conosc
    | Si addormenta dopo | 10 secondi |
    | **Microfono, Telecamera** | **accesi** (all'inizio sono spenti) |
 
-5. **Un utente per il bot.** In **Impostazioni → Persone → Utenti** creane uno **non amministratore**: è quello con cui entrerà il telefono.
+5. **Un utente per il bot.** In **Impostazioni → Persone → Utenti** creane uno **non amministratore**: è quello con cui entrerà il telefono. Solo per la diretta deve essere amministratore e collegato a una persona.
 
 ### Passo 3: preparare l'app
 
 1. In cima a questa pagina premi **Code → Download ZIP** ed estrai la cartella.
-2. Scarica i modelli, cioè le parti che gli fanno riconoscere parole, visi e voci (circa 74 MB). Apri **PowerShell** nella cartella estratta ed esegui:
+2. Scarica i modelli, cioè le parti che gli fanno riconoscere parole, visi e voci (circa 80 MB; per i rumori della guardia serve anche [Python](https://www.python.org/downloads/)). Apri **PowerShell** nella cartella estratta ed esegui:
 
    ```powershell
    powershell -ExecutionPolicy Bypass -File scarica-modelli.ps1
@@ -327,13 +361,16 @@ qualche ora. Se non hai mai usato Home Assistant, fatti aiutare da chi lo conosc
 
 ### Le ricerche
 
-Prima di costruire il carattere sono stati studiati la psicologia delle persone e i robot già esistenti. È tutto qui, con le fonti:
+Prima di costruire ogni pezzo si è studiato come farlo. Per il carattere sono stati studiati la psicologia delle persone e i robot già esistenti. È tutto qui, con le fonti:
 
 - [Come è fatto il carattere umano](docs/ricerche/carattere-umano.md): di che cosa è fatto, quanto dura un'emozione, quanto si cambia nella vita. Da qui viene l'idea degli strati:
   l'umore cambia in ore, la confidenza in settimane, il carattere in mesi.
 - [Come costruire il carattere di un robot](docs/ricerche/architetture-del-carattere.md): che cosa hanno provato gli altri, da AIBO a Vector, che cosa lega e che cosa stanca, e i rischi da evitare,
   come far sentire in colpa chi se ne va.
 - [Il progetto del carattere e della memoria](docs/ricerche/progetto-carattere-e-memoria.md): le scelte fatte, i numeri e le prove, comprese quelle andate male.
+- [Da robot che chiacchiera ad assistente di casa](docs/ricerche/assistente-di-casa.md): conferme, timer, avvisi, e perché il sì a un'operazione delicata non lo decide l'intelligenza artificiale.
+- [Riconoscere cose, gatti e cibo](docs/ricerche/vista.md): che cosa si capisce nel telefono, che cosa serve mandare a Google, le prove.
+- [La guardia](docs/ricerche/guardia.md): che cosa vale un ricordo, come si riconoscono i rumori, i limiti di legge e le misure, comprese quelle deludenti.
 - [L'analisi della prima app](docs/ricerche/analisi-app-0.5.md): i difetti trovati nella 0.5 e le proposte per il volto.
 
 **Progetti collegati:** l'app nasce nella repo privata [`domotica-casa`](https://github.com/PaoloPrandoniTechnology/domotica-casa), la casa che il bot comanda.

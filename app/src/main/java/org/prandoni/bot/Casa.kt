@@ -7,8 +7,11 @@ import android.os.Looper
 import okhttp3.Call
 import okhttp3.Callback
 import okhttp3.FormBody
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.MultipartBody
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 import okhttp3.WebSocket
 import okhttp3.WebSocketListener
@@ -39,7 +42,13 @@ class Casa(private val pref: SharedPreferences, private val eventi: Eventi) {
         /** Di che umore è, da -1 a 1. */
         fun umore(quanto: Float)
         fun risposta(testo: String, continua: Boolean)
+        /** Un'operazione delicata aspetta un sì; [quale] va ridato a [esegui]. Arriva prima della risposta che fa la domanda. Falso = non si fida di chi l'ha chiesta. */
+        fun sospeso(quale: String): Boolean
+        /** Un avviso della casa o un timer scaduto. Vero se c'è qualcuno davanti. */
+        fun avviso(testo: String, urgente: Boolean, conserva: Boolean): Boolean
         fun finita(errore: String?)
+        /** Qualcuno di casa ha aperto la diretta dalla plancia, o l'ha chiusa. Si ripete ogni dieci secondi finché è aperta. */
+        fun diretta(video: Boolean, audio: Boolean, chi: String)
     }
 
     private val http = OkHttpClient.Builder().pingInterval(20, TimeUnit.SECONDS).build()
@@ -54,6 +63,11 @@ class Casa(private val pref: SharedPreferences, private val eventi: Eventi) {
     private var numero = 0
     private var idStati = -1
     private var idPipeline = -1
+    private var idAvvisi = -1
+    private var idDiretta = -1
+    private var idFatto = -1; private var fatto: ((String) -> Unit)? = null      // operazione delicata mandata, si aspetta l'esito
+    private var chiesto: String? = null             // operazione delicata nata in questo giro
+    private var controllato = false                 // gli è già stato detto che non ha fatto niente
     private var pipeline: String? = null
     private var scorta: String? = null              // stessa cosa con un altro modello, che ha limiti suoi: entra quando il primo non risponde
     private var scortaFino = 0L                     // fino a quando conviene partire da lei
@@ -118,6 +132,8 @@ class Casa(private val pref: SharedPreferences, private val eventi: Eventi) {
     private fun caduta() {
         ws = null
         eventi.collegata(false)
+        esito(Logica.scusa("senza conferma"))
+        attese.values.toList().also { attese.clear() }.forEach { it(null) }
         if (chiudiGiro()) eventi.finita("collegamento perso")
         ui.removeCallbacks(riprova); if (!chiusa) ui.postDelayed(riprova, 5000)
     }
@@ -138,9 +154,15 @@ class Casa(private val pref: SharedPreferences, private val eventi: Eventi) {
                 numero = 0; idCapisce = -1; compito = null
                 idStati = invia("subscribe_entities", "entity_ids" to JSONArray(ENTITA))
                 idPipeline = invia("assist_pipeline/pipeline/list")
+                idAvvisi = invia("subscribe_events", "event_type" to "bot_avviso")
+                idDiretta = invia("subscribe_events", "event_type" to "bot_diretta")
+                // se si è spento a metà, una foto può essere rimasta in Home Assistant
+                aspetta("image/list") { r -> r?.optJSONArray("result")?.let { l -> for (i in 0 until l.length()) l.getJSONObject(i).let { if (it.optString("name") == FOTO) invia("image/delete", "image_id" to it.getString("id")) } } }
                 eventi.collegata(true)
             }
             "result" -> when {
+                m.getInt("id") in attese -> attese.remove(m.getInt("id"))!!(m)
+                m.getInt("id") == idFatto -> esito(m.optJSONObject("result")?.optJSONObject("response")?.optString("risultato").orEmpty().ifEmpty { "Non ci sono riuscito: controlla di persona." })
                 m.optBoolean("success") && m.getInt("id") == idPipeline -> {
                     // la pipeline del bot se esiste, altrimenti quella predefinita
                     val l = m.getJSONObject("result").getJSONArray("pipelines")
@@ -155,7 +177,16 @@ class Casa(private val pref: SharedPreferences, private val eventi: Eventi) {
                 }
             }
             "event" -> when (m.getInt("id")) {
-                idStati -> eventi.impostazioni(Logica.stati(m.getJSONObject("event")))
+                idStati -> Logica.stati(m.getJSONObject("event")).let { s ->
+                    // conta solo se l'ha preparata Gemini in questo giro: una richiesta fatta da un'altra parte non si conferma qui
+                    s[SOSPESO]?.let { chiesto = it.takeIf { aperto && idGiro >= 0 && it.endsWith("|persona") } }
+                    eventi.impostazioni(s)
+                }
+                idAvvisi -> m.getJSONObject("event").getJSONObject("data").let { d ->
+                    val visto = eventi.avviso(d.optString("messaggio"), d.optBoolean("urgente"), d.optBoolean("conserva"))
+                    evento("bot_ricevuto", JSONObject().put("id", d.optString("id")).put("visto", visto))
+                }
+                idDiretta -> m.getJSONObject("event").getJSONObject("data").let { d -> eventi.diretta(d.optBoolean("video"), d.optBoolean("audio"), d.optString("chi")) }
                 idGiro -> giro(m.getJSONObject("event"))
                 idCapisce -> imparato(m.getJSONObject("event"))
                 in gara -> trascrizione(m.getInt("id"), m.getJSONObject("event"))
@@ -169,21 +200,7 @@ class Casa(private val pref: SharedPreferences, private val eventi: Eventi) {
         when (e.getString("type")) {
             "run-start" -> apriCanale(id, d.getJSONObject("runner_data").getInt("stt_binary_handler_id"))
             "stt-vad-end" -> if (id == idVivo) { basta(); eventi.capito("") }
-            "stt-end" -> {
-                val intero = d.getJSONObject("stt_output").optString("text")
-                val diretto = eventi.diretto(intero)
-                val testo = Logica.senzaNome(intero, eventi.nomi())          // «Green Apple, accendi la luce» è un comando come gli altri
-                if (testo.isNotEmpty() && eventi.mio(testo)) { chiudiGiro(); return }
-                parlante()
-                fineGara()
-                detto = testo; ripetuta = false; agito = false
-                val prima = if (diretto) testo.ifEmpty { intero } else "[ascolto] $testo"
-                eventi.capito(testo)
-                if (Logica.comando(testo)) { domanda = prima; parti() } else accanto(testo, false) {
-                    // con una nota accanto Gemini prende per sé anche le frasi della TV (24/12/2026: 4 su 6, senza note nessuna su 3): l'ultima riga lo rimette in riga
-                    domanda = prima + (if (diretto || Logica.diLui(testo)) "\n[corpo] ${eventi.corpo()}" else "") + it + (if (diretto) "" else Logica.PER_ME); parti()
-                }
-            }
+            "stt-end" -> sentito(d.getJSONObject("stt_output").optString("text"))
             "error" -> {
                 Diario.scrivi("trascrizione: ${d.optString("code")}")
                 gara.remove(id)
@@ -194,6 +211,116 @@ class Casa(private val pref: SharedPreferences, private val eventi: Eventi) {
         }
     }
 
+    private fun sentito(intero: String) {
+        val diretto = eventi.diretto(intero)
+        val testo = Logica.senzaNome(intero, eventi.nomi())          // «Green Apple, accendi la luce» è un comando come gli altri
+        if (testo.isNotEmpty() && eventi.mio(testo)) { chiudiGiro(); return }
+        parlante()
+        fineGara()
+        detto = testo; ricomincia()
+        val prima = if (diretto) testo.ifEmpty { intero } else "[ascolto] $testo"
+        eventi.capito(testo)
+        if (Logica.comando(testo)) { domanda = prima; parti() } else accanto(testo, false) {
+            // con una nota accanto Gemini prende per sé anche le frasi della TV (24/12/2026: 4 su 6, senza note nessuna su 3): l'ultima riga lo rimette in riga
+            domanda = prima + (if (diretto || Logica.diLui(testo)) "\n[corpo] ${eventi.corpo()}" else "") + it + (if (diretto) "" else Logica.PER_ME); parti()
+        }
+    }
+    private fun ricomincia() { ripetuta = false; agito = false; controllato = false; chiesto = null }
+    private var finta = false          // in prova non si scrive niente nei ricordi veri
+    /** Solo per le prove: come se avesse trascritto [testo]. Dopo, l'app va riavviata. */
+    fun prova(testo: String) { finta = true; chiudiGiro(); aperto = true; sentito(testo) }
+
+    private fun evento(tipo: String, dati: JSONObject) { invia("fire_event", "event_type" to tipo, "event_data" to dati) }
+    /** «Sono acceso»: se smette di dirlo Home Assistant avvisa sul telefono. */
+    fun vivo(carica: Int, inCarica: Boolean) { if (ws != null) evento("bot_vivo", JSONObject().put("carica", carica).put("in_carica", inCarica)) }
+
+    /** Dopo un sì. Parte una volta sola: Home Assistant toglie la richiesta prima di eseguirla, e qui non si ripete mai. */
+    fun esegui(quale: String, poi: (String) -> Unit) {
+        fatto = poi
+        idFatto = invia("call_service", "domain" to "script", "service" to "bot_esegui", "service_data" to JSONObject().put("quale", quale), "return_response" to true)
+        ui.postDelayed(senzaEsito, 15_000)
+    }
+    private val senzaEsito = Runnable { esito(Logica.scusa("senza conferma")) }
+    private fun esito(testo: String) { ui.removeCallbacks(senzaEsito); idFatto = -1; fatto?.let { fatto = null; it(testo) } }
+    fun rinuncia() { invia("call_service", "domain" to "input_text", "service" to "set_value", "service_data" to JSONObject().put("entity_id", SOSPESO).put("value", "")) }
+
+    private val attese = HashMap<Int, (JSONObject?) -> Unit>()          // richiesta → chi aspetta la risposta; null se cade il collegamento
+    private fun aspetta(tipo: String, vararg campi: Pair<String, Any?>, poi: (JSONObject?) -> Unit) { if (ws == null) poi(null) else attese[invia(tipo, *campi)] = poi }
+
+    /** Un accesso fresco per una richiesta sola: quello del collegamento dura mezz'ora. null se non si riesce. */
+    private fun pass(poi: (String?) -> Unit) {
+        val corpo = FormBody.Builder().add("grant_type", "refresh_token").add("refresh_token", pref.getString("rinnovo", null) ?: return poi(null)).add("client_id", "$URL/").build()
+        http.newCall(Request.Builder().url("$URL/auth/token").post(corpo).build()).enqueue(object : Callback {
+            override fun onFailure(call: Call, e: IOException) { ui.post { poi(null) } }
+            override fun onResponse(call: Call, response: Response) {
+                val a = try { response.use { if (it.code == 200) JSONObject(it.body!!.string()).getString("access_token") else null } } catch (_: IOException) { null } catch (_: org.json.JSONException) { null }
+                ui.post { poi(a) }
+            }
+        })
+    }
+
+    /** Fa vedere [foto] a Gemini passando da Home Assistant, che la tiene solo il tempo di rispondere. [poi] riceve la risposta, "" se non è andata. */
+    fun guarda(foto: ByteArray, domanda: String, poi: (String) -> Unit) = pass { accesso ->
+        if (accesso == null) return@pass poi("")
+        val corpo = MultipartBody.Builder().setType(MultipartBody.FORM).addFormDataPart("file", FOTO, foto.toRequestBody("image/jpeg".toMediaType())).build()
+        http.newCall(Request.Builder().url("$URL/api/image/upload").header("Authorization", "Bearer $accesso").post(corpo).build()).enqueue(object : Callback {
+            override fun onFailure(call: Call, e: IOException) { Diario.scrivi("foto non consegnata", e); ui.post { poi("") } }
+            override fun onResponse(call: Call, response: Response) {
+                val id = try { response.use { if (it.code == 200) JSONObject(it.body!!.string()).getString("id") else { Diario.scrivi("foto rifiutata: ${it.code}"); null } } }
+                    catch (e: IOException) { return onFailure(call, e) } catch (_: org.json.JSONException) { null }
+                ui.post {
+                    if (id == null) return@post poi("")
+                    aspetta("call_service", "domain" to "script", "service" to "bot_guarda", "return_response" to true,
+                        "service_data" to JSONObject().put("media", "media-source://image_upload/$id").put("domanda", domanda)) { r ->
+                        invia("image/delete", "image_id" to id)
+                        poi(r?.optJSONObject("result")?.optJSONObject("response")?.optString("risultato").orEmpty())
+                    }
+                }
+            }
+        })
+    }
+
+    /** Un evento della guardia: il ricordo va nel Proxmox, a Home Assistant solo la notizia, per gli avvisi. */
+    fun guardia(e: Evento, vuota: Boolean, poi: (Int) -> Unit) {
+        if (ws != null) evento("bot_evento", JSONObject().put("tipo", e.tipo).put("testo", e.testo).put("importanza", e.importanza).put("vuota", vuota))
+        memoria.guardia(e, poi)
+    }
+    fun descrivi(id: Int, testo: String) = memoria.descrivi(id, testo)
+
+    // ---- diretta: passa da Home Assistant, che la dà solo agli adulti di casa. Non viene registrata.
+    @Volatile private var onda: WebSocket? = null
+    private var apro = false
+    fun trasmetti(si: Boolean) {
+        if (!si) { onda?.close(1000, null); onda = null; return }
+        if (onda != null || apro) return
+        apro = true
+        pass { accesso ->
+            apro = false
+            if (accesso == null || onda != null) return@pass
+            onda = http.newWebSocket(Request.Builder().url(URL.replaceFirst("http", "ws") + "/api/bot_occhi/manda").header("Authorization", "Bearer $accesso").build(), object : WebSocketListener() {
+                override fun onClosing(webSocket: WebSocket, code: Int, reason: String) { webSocket.close(1000, null); if (onda === webSocket) onda = null }
+                override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) { Diario.scrivi("diretta caduta: ${response?.code ?: t.javaClass.simpleName}"); if (onda === webSocket) onda = null }
+            })
+        }
+    }
+    /** Solo per le prove: guarda la propria diretta per qualche secondo e scrive quanti pezzi arrivano, poi legge l'elenco degli eventi. */
+    fun provaDiretta(cosa: String, scrivi: (String) -> Unit) = pass { a ->
+        fun r(dove: String) = Request.Builder().url(URL + dove).header("Authorization", "Bearer $a").build()
+        val n = IntArray(4); var peso = 0L; val da = System.currentTimeMillis(); var primo = 0L
+        val w = http.newWebSocket(r("/api/bot_occhi/diretta/$cosa"), object : WebSocketListener() {
+            override fun onMessage(webSocket: WebSocket, bytes: okio.ByteString) { if (primo == 0L) primo = System.currentTimeMillis() - da; n[bytes[0].toInt()]++; peso += bytes.size }
+            override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) = scrivi("diretta: ${response?.code} $t")
+        })
+        ui.postDelayed({ w.close(1000, null); scrivi("diretta $cosa: primo pezzo dopo $primo ms, immagini ${n[1]}+${n[2]}, suoni ${n[3]}, ${peso / 1024} kB")
+            Thread { try { val e = http.newCall(r("/api/bot_occhi/eventi/0")).execute().use { JSONObject(it.body!!.string()) }; val l = e.getJSONArray("eventi")
+                scrivi("eventi ${e.getInt("tutti")}: " + (0 until minOf(8, l.length())).joinToString { i -> l.getJSONObject(i).let { "${it.getInt("id")} ${it.getString("tipo")} ${it.getInt("importanza")} f${it.getInt("foto")} a${it.getInt("audio")} d${it.getString("testo").length}" } })
+                (0 until l.length()).map { l.getJSONObject(it) }.forEach { x -> for (c in listOf("foto", "audio")) if (x.getInt(c) == 1) http.newCall(r("/api/bot_occhi/evento/${x.getInt("id")}/$c")).execute().use { scrivi("${x.getInt("id")} $c ${it.code} ${it.header("Content-Type")} ${it.body!!.bytes().size}") } }
+            } catch (x: Exception) { scrivi("eventi: $x") } }.start() }, 9000)
+    }
+
+    /** [tipo] 1 immagine, 2 immagine capovolta, 3 suono. Se la rete è lenta le immagini si saltano. */
+    fun onda(tipo: Int, b: ByteArray, n: Int) { onda?.let { if (tipo == 3 || it.queueSize() < 200_000) it.send(ByteArray(n + 1).also { p -> p[0] = tipo.toByte(); b.copyInto(p, 1, 0, n) }.toByteString()) } }
+
     private fun parti() = chiedi(scorta != null && System.currentTimeMillis() < scortaFino)
 
     /** Cerca i ricordi per questa frase; se intanto il giro è finito o ne è cominciato un altro non fa niente. */
@@ -202,7 +329,7 @@ class Casa(private val pref: SharedPreferences, private val eventi: Eventi) {
         memoria.ricorda(di, testo, filo, iniziativa) { n ->
             if (n == null) filo = nuovoFilo()          // non ha risposto in tempo ma crede di averci già detto tutto: si ricomincia
             umore(n)
-            if (aperto && giro == turno) poi(listOf("carattere" to "carattere", "memoria" to "nota").joinToString("") { (nome, campo) -> n?.optString(campo).orEmpty().let { if (it.isEmpty()) "" else "\n[$nome] $it" } })
+            if (aperto && giro == turno) poi(listOf("carattere" to "carattere", "memoria" to "nota", "guardia" to "eventi").joinToString("") { (nome, campo) -> n?.optString(campo).orEmpty().let { if (it.isEmpty()) "" else "\n[$nome] $it" } })
         }
     }
     private fun umore(r: JSONObject?) { r?.optDouble("umore")?.takeIf { !it.isNaN() }?.let { eventi.umore(it.toFloat()) } }
@@ -282,9 +409,21 @@ class Casa(private val pref: SharedPreferences, private val eventi: Eventi) {
                 }
                 conversazione = it.optString("conversation_id").ifEmpty { null }
                 val parole = it.optJSONObject("response")?.optJSONObject("speech")?.optJSONObject("plain")?.optString("speech").orEmpty().let(Logica::senzaNote)
-                if (parole.isNotBlank()) eventi.risposta(parole, it.optBoolean("continue_conversation"))
+                // ha detto «fatto», o ha chiesto conferma, senza usare nessuno strumento (successo il 24/12/2026): non è partito niente, quindi si può richiedere
+                if (!agito && detto.isNotEmpty() && !d.optBoolean("processed_locally")) {
+                    val finto = Logica.promette(parole)
+                    if (!controllato && (finto || '?' in parole && Logica.ordine(detto))) {
+                        Diario.scrivi("risponde senza aver usato strumenti, glielo richiedo")
+                        controllato = true; domanda = Logica.CONTROLLO + detto; return parti()
+                    }
+                    if (finto) { eventi.risposta("Scusa, non ci sono riuscito. Me lo ripeti?", true); return }
+                }
+                val c = chiesto; chiesto = null
+                if (c != null && !eventi.sospeso(c)) { rinuncia(); eventi.risposta("Per questa cosa chiamami per nome, così sono sicuro che lo chiedi a me.", false) }
+                else if (c != null) { eventi.risposta(if ('?' in parole) parole else "Prima di farlo mi serve un sì. Confermi?", true) }
+                else if (parole.isNotBlank()) eventi.risposta(parole, it.optBoolean("continue_conversation"))
                 // quello che non era per lui non si ricorda, e neanche gli ordini alla casa e chi non è riconosciuto; [detto] vuoto = ha cominciato lui
-                if (di.isNotEmpty() && !Logica.zitto(parole) && !Logica.comando(detto) && !d.optBoolean("processed_locally")) memoria.scambio(di, filo, detto, parole)
+                if (di.isNotEmpty() && !Logica.zitto(parole) && !Logica.comando(detto) && !d.optBoolean("processed_locally")) if (!finta) memoria.scambio(di, filo, detto, parole)
             }
             "error" -> if (!altroModello()) { Diario.scrivi("pipeline: ${d.optString("code")}"); chiudiGiro(); eventi.finita(d.optString("code")) }
             "run-end" -> if (chiudiGiro()) eventi.finita(null)
@@ -305,7 +444,7 @@ class Casa(private val pref: SharedPreferences, private val eventi: Eventi) {
     @Synchronized fun inizia(spunto: String) {
         chiudiGiro()
         aperto = true; conversazione = null; ultima = System.currentTimeMillis()
-        detto = ""; ripetuta = false; agito = false; parlante()
+        detto = ""; ricomincia(); parlante()
         accanto(spunto, true) { domanda = (if ("in sospeso:" in it || "vuoi sapere:" in it) "[iniziativa]" else "[iniziativa] Spunto: $spunto") + "\n[corpo] ${eventi.corpo()}$it"; parti() }
     }
 
@@ -367,7 +506,9 @@ class Casa(private val pref: SharedPreferences, private val eventi: Eventi) {
         const val URL = BuildConfig.CASA
         const val RITORNO = "$URL/?auth_callback=1"
         const val PIPELINE = "Green Apple"
-        val ENTITA = listOf("input_select.bot_volto", "input_select.bot_colore", "input_select.bot_voce", "input_text.bot_parola", "input_number.bot_volume",
-            "input_number.bot_luminosita", "input_number.bot_riposo", "input_boolean.bot_microfono", "input_boolean.bot_telecamera", "input_boolean.bot_sottofondo")
+        private const val FOTO = "bot-foto.jpg"
+        private const val SOSPESO = "input_text.bot_sospeso"
+        val ENTITA = listOf(SOSPESO, "input_select.bot_volto", "input_select.bot_colore", "input_select.bot_voce", "input_text.bot_parola", "input_number.bot_volume",
+            "input_number.bot_luminosita", "input_number.bot_riposo", "input_boolean.bot_microfono", "input_boolean.bot_telecamera", "input_boolean.bot_sottofondo", "input_boolean.bot_foto", "input_boolean.bot_sorveglia", "zone.home")          // di zone.home solo quanti sono in casa, mai dove
     }
 }

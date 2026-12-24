@@ -27,6 +27,8 @@ class Orecchio(private val chiamato: () -> Unit, private val parlano: () -> Unit
     @Volatile var frasi: List<String> = emptyList()
     /** Banco di prova: registrazione da sentire al posto del microfono (16 kHz mono, senza intestazione). */
     @Volatile var finto: java.io.InputStream? = null
+    /** Ogni blocco com'è uscito dal microfono, anche mentre non cerca parole. Sul thread dell'orecchio. */
+    @Volatile var grezzo: ((ByteArray, Int) -> Unit)? = null
     @Volatile private var vivo = true
 
     fun chiudi() { vivo = false; interrupt() }
@@ -61,6 +63,7 @@ class Orecchio(private val chiamato: () -> Unit, private val parlano: () -> Unit
                 check(n >= 0) { "lettura fallita: $n" }
                 if (n == 0) { sleep(200); continue }
                 finto?.let { f -> blocco.fill(0); if (f.read(blocco, 0, n) <= 0) { f.close(); finto = null } }
+                grezzo?.invoke(blocco, n)
                 // mentre parla il bot non si regola: la sua voce lo lascerebbe mezzo sordo per una decina di secondi
                 val medio = if (modo == Modo.FERMO) 0.0 else guadagno.alza(blocco, n)
                 livello = (medio / 1200).toFloat().coerceIn(0f, 1f)

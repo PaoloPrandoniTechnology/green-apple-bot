@@ -20,7 +20,7 @@ import kotlin.math.abs
  * Le impronte stanno nella cartella privata dell'app: non vanno in rete, in Home Assistant o su GitHub.
  */
 class Volti(private val ctx: Context) {
-    private val lavoro = Executors.newSingleThreadExecutor()
+    private val lavoro = Executors.newSingleThreadExecutor { Thread(it, "volti") }
     private val ui = Handler(Looper.getMainLooper())
     private val archivio = Impronte(File(ctx.filesDir, "volti.json"))
     private var trova: FaceDetectorYN? = null
@@ -47,8 +47,8 @@ class Volti(private val ctx: Context) {
     private fun impronta(b: ByteArray, w: Int, h: Int, capovolto: Boolean): FloatArray? {
         if (trova == null) {
             check(OpenCVLoader.initLocal()) { "OpenCV assente" }
-            trova = FaceDetectorYN.create(modello("trova.onnx"), "", Size(w.toDouble(), h.toDouble()), .85f, .3f, 20)
-            riconosce = FaceRecognizerSF.create(modello("riconosce.onnx"), "")
+            trova = FaceDetectorYN.create(modello(ctx, "trova.onnx"), "", Size(w.toDouble(), h.toDouble()), .85f, .3f, 20)
+            riconosce = FaceRecognizerSF.create(modello(ctx, "riconosce.onnx"), "")
         }
         val nv = Mat(h * 3 / 2, w, CvType.CV_8UC1); val foto = Mat(); val visi = Mat(); val ritaglio = Mat(); val f = Mat()
         try {
@@ -66,11 +66,6 @@ class Volti(private val ctx: Context) {
         } finally { listOf(nv, foto, visi, ritaglio, f).forEach { it.release() } }
     }
 
-    /** OpenCV vuole un file vero, non una risorsa dell'app. */
-    private fun modello(nome: String) = File(ctx.noBackupFilesDir, nome).also { f ->
-        if (f.length() == 0L) { val t = File(f.path + ".tmp"); ctx.assets.open("volti/$nome").use { i -> t.outputStream().use { i.copyTo(it); it.fd.sync() } }; check(t.renameTo(f)) { "$nome non copiato" } }
-    }.path
-
     fun impara(nome: String, impronte: List<FloatArray>) = archivio.impara(nome, impronte)
     fun dimentica(nome: String) = archivio.dimentica(nome)
     fun ricomincia() { conto = IntArray(3) }
@@ -78,3 +73,8 @@ class Volti(private val ctx: Context) {
 
     private companion object { const val MINIMO = 60 }      // punti di larghezza del viso: a 640×480 è circa un metro e mezzo
 }
+
+/** OpenCV vuole un file vero, non una risorsa dell'app. */
+fun modello(ctx: Context, nome: String): String = synchronized(Volti::class.java) { File(ctx.noBackupFilesDir, nome).also { f ->
+    if (f.length() == 0L) { val t = File(f.path + ".tmp"); ctx.assets.open("volti/$nome").use { i -> t.outputStream().use { i.copyTo(it); it.fd.sync() } }; check(t.renameTo(f)) { "$nome non copiato" } }
+}.path }

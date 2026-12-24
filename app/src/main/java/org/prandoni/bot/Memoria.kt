@@ -39,6 +39,13 @@ class Memoria(private val pref: SharedPreferences, http: OkHttpClient) {
             Diario.scrivi(if (it == null) "memoria: risposta di Gemini non valida" else "memoria: ${it.optInt("nuovi")} ricordi nuovi")
         }
 
+    /** Un evento della guardia; [poi] riceve il suo numero, 0 se non è andata. */
+    fun guardia(e: Evento, poi: (Int) -> Unit) {
+        fun b(x: ByteArray?) = x?.let { android.util.Base64.encodeToString(it, android.util.Base64.NO_WRAP) }
+        chiama(calmo, "guardia", JSONObject().put("tipo", e.tipo).put("testo", e.testo).put("chi", e.chi).put("importanza", e.importanza).put("foto", b(e.foto)).put("audio", b(e.wav))) { poi(it?.optInt("id") ?: 0) }
+    }
+    fun descrivi(id: Int, testo: String) = chiama(calmo, "guardia", JSONObject().put("id", id).put("testo", testo)) {}
+
     /** Cancella tutto quello che sa di una persona. */
     fun dimentica(persona: String, poi: (Boolean) -> Unit) = chiama(calmo, "dimentica", JSONObject().put("persona", persona)) { poi(it != null) }
 

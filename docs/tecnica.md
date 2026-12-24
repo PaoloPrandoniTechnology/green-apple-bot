@@ -4,7 +4,7 @@ Per chi vuole capire o cambiare il codice. Per sapere cos'è e come installarlo 
 
 App Android in Kotlin, scritta da zero. L'idea viene da [Orbit](https://github.com/dinosaurmike/Orbit); il codice è tutto nostro.
 
-> Stato al 24/12/2026: versione 1.3 installata sul Note 8 e collegata a Home Assistant. **Da fare:** taratura con le voci di casa
+> Stato al 24/12/2026: versione 1.5 installata sul Note 8 e collegata a Home Assistant. **Da fare:** taratura con le voci di casa
 > sulla mensola vera (parola di attivazione e riconoscimento della voce), verso dello sguardo (destra/sinistra) da controllare.
 
 ## Come funziona
@@ -13,8 +13,8 @@ App Android in Kotlin, scritta da zero. L'idea viene da [Orbit](https://github.c
 2. Quando la sente, manda la frase a Home Assistant (pipeline Assist **Green Apple**): Gemini la trascrive e risponde,
    e se serve comanda la casa. Vede solo le entità esposte ad Assist.
 3. La risposta torna a voce, con occhi, bocca o lineette che si muovono a tempo. Se il bot fa una domanda, riascolta da solo.
-4. La telecamera frontale vede chi passa: il bot si sveglia e lo segue con lo sguardo. Le immagini non vengono salvate né
-   mandate fuori. Se non vede nessuno per 10 secondi si addormenta e, passato il tempo di spegnimento del telefono (10 secondi),
+4. La telecamera frontale vede chi passa: il bot si sveglia e lo segue con lo sguardo. Le immagini restano nel telefono, tranne le foto degli eventi
+   ([guardia](#la-guardia-e-la-diretta-dalla-15)) e quelle per Gemini ([vista](#la-vista-dalla-14)), ognuna col suo interruttore. Se non vede nessuno per 10 secondi si addormenta e, passato il tempo di spegnimento del telefono (10 secondi),
    lo schermo si spegne del tutto. Microfono e telecamera restano accesi: lo risveglia chi passa o chi lo chiama per nome.
 
 **Chi è?** (`Volti.kt`, dalla 0.7): appena sveglio guarda il viso due volte al secondo. Con due conferme saluta per nome; dopo cinque sguardi
@@ -126,11 +126,33 @@ Vive nel server della memoria, non nell'app. Scelte, numeri e prove: [progetto d
 - Quando non deve fare domande (chi parla va via, non vuole rispondere, il bot ne ha appena fatta una) lo scrive la nota: con le sole istruzioni Gemini le faceva lo stesso.
 - `Logica.senzaNote` toglie la nota se Gemini la copia nella risposta.
 
+## L'assistente di casa (dalla 1.4)
+
+Perché è fatto così: [assistente di casa](ricerche/assistente-di-casa.md). In Home Assistant: [`assistente.yaml`](../home-assistant/assistente.yaml) (timer, avvisi, conferme),
+[`regola.yaml`](../home-assistant/regola.yaml) (modalità, valori, orari), [`frasi.yaml`](../home-assistant/frasi.yaml). Le etichette **Delicato**, **Delicato da acceso** e **Regolabile** decidono che cosa si può fare e come.
+Un avviso arriva all'app con l'evento `bot_avviso`; se nessuno lo sente, l'app risponde con `bot_non_visto`.
+
+## La vista (dalla 1.4)
+
+`Cose.kt`: NanoDet con OpenCV, circa 200 ms per immagine, e impronta del mantello dei gatti (`gatti.json`, solo nel telefono). Le foto per Gemini passano da `copri` (visi coperti), poi
+`script.bot_guarda` ([`vista.yaml`](../home-assistant/vista.yaml)); Home Assistant le cancella appena arriva la risposta. Tutto spento se `input_boolean.bot_foto` è spento. Prove: [vista](ricerche/vista.md).
+
+## La guardia e la diretta (dalla 1.5)
+
+Scelte e misure: [la guardia](ricerche/guardia.md).
+
+- `Vedetta.kt` decide che cosa è un evento (senza Android, provata da `LogicaTest`). `Rumori.kt` ascolta: sei secondi in memoria, una finestra ogni mezzo secondo se c'è un po' di rumore, YAMNet con OpenCV; se c'è una voce butta l'audio.
+- L'evento va al server della memoria (`/guardia`), e a Home Assistant come evento `bot_evento` senza foto né suono, per gli avvisi. Il server risponde a `/ricorda` anche con gli eventi, se la domanda li riguarda.
+- [`bot_occhi`](../home-assistant/bot_occhi/) è un'integrazione di Home Assistant: porta eventi e diretta alla plancia, solo agli utenti collegati a una persona. Il bot trasmette con un utente amministratore collegato a una persona. La carta è `bot-occhi.js`.
+- Diretta: WebSocket, primo byte di ogni pezzo 1 immagine, 2 immagine capovolta, 3 suono (16 kHz, 16 bit). `bot_diretta` si ripete ogni 10 secondi: se per 25 non arriva, l'app chiude da sola.
+- Prove (versione debug): `--es prova RIPOSO --es rumori x` passa i WAV della cartella esterna `suoni/`; `--es diretta video|audio|tutto` guarda la propria diretta per 9 secondi e conta i pezzi.
+
 ## Come si configura
 
 - **A voce**: «metti la barra di Supercar», «diventa azzurro», «cambia voce», «parla più piano», «da oggi ti chiami…».
 - **Dalla plancia** Green Apple di Home Assistant (`/bot-casa`): volto (Occhi, Occhi e bocca, Bocca, Supercar), colore, nome,
   parola di attivazione, volume, luminosità, secondi prima di dormire, interruttori di microfono, telecamera e sottofondo.
+  Altre viste: Carattere, Assistente, Guardia.
 
 Le voci sono in [`home-assistant/bot.yaml`](../home-assistant/bot.yaml); a voce le cambia `script.bot_imposta`, esposto ad Assist.
 Il carattere del bot è in [`istruzioni.txt`](../home-assistant/istruzioni.txt), cioè nelle istruzioni degli agenti "Green Apple" e "Green Apple riserva", dentro l'integrazione Google Gemini di Home
@@ -144,7 +166,7 @@ Passo per passo nel [README](../README.md#-installalo-a-casa-tua). In breve, per
 1. `scarica-modelli.ps1` mette in `app/src/main/assets/` i modelli, che stanno fuori da git: `modello-it/`
    ([`vosk-model-small-it-0.22`](https://alphacephei.com/vosk/models), 48 MB) e `modello-voci/` (`vosk-model-spk-0.4`, 14 MB), ognuno con un file
    `uuid` che contiene la versione; in `volti/`, da [OpenCV Zoo](https://github.com/opencv/opencv_zoo/tree/main/models), `trova.onnx` (YuNet, MIT)
-   e `riconosce.onnx` (SFace, Apache 2.0). Quelli di Vosk sono Apache 2.0. Senza `modello-it` il bot si usa solo toccando lo schermo; senza gli altri non riconosce voci o visi.
+   `riconosce.onnx` (SFace, Apache 2.0) e `oggetti.onnx` (NanoDet, Apache 2.0); `suoni.onnx` nasce da YAMNet (Apache 2.0) con `strumenti/converti-suoni.py`. Quelli di Vosk sono Apache 2.0. Senza `modello-it` il bot si usa solo toccando lo schermo; senza gli altri non riconosce voci o visi.
 2. `local.properties` (fuori da git): `casa.url` obbligatorio, `memoria.url` facoltativo.
 3. `./gradlew testDebugUnitTest assembleRelease`, poi `adb install -r app/build/outputs/apk/release/app-release.apk`. Senza la chiave di firma
    in `../chiavi` si usa quella di prova di Android.
@@ -208,12 +230,15 @@ Con una lista di 170 parole comuni i falsi sparivano, ma si perdeva anche la chi
 | `Atmosfera.kt` | il sottofondo: un accordo per ogni emozione (`TINTE`) |
 | `Voce.kt` | dice la risposta con le voci del telefono e ne misura il volume |
 | `Casa.kt` | accesso, impostazioni dal vivo e conversazione con Home Assistant |
+| `Cose.kt` | persone, gatti e oggetti nelle immagini; copre i visi nelle foto |
+| `Rumori.kt` | riconosce i rumori della guardia e scarta quelli con delle voci |
+| `Vedetta.kt` | decide che cosa, fra quello che vede e sente, è un evento |
 | `Guardia.kt` | servizio che tiene acceso il bot, e diario su file |
 | `Logica.kt` | conti provati da `LogicaTest.kt` |
 
 ## Più avanti
 
-Collo motorizzato con ESP32, «cosa vedi?» con la telecamera.
+Collo motorizzato con ESP32.
 
 ## Le funzioni nel dettaglio
 

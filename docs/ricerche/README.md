@@ -7,6 +7,9 @@ Tutto quello che è stato studiato prima di costruire il robot, intero e con le 
 | [Come è fatto il carattere umano](carattere-umano.md) | temperamento, tratti, umore, emozioni, bisogni, corpo, relazioni, memoria emotiva, quanto si cambia nella vita | gli strati del carattere, ognuno con la sua velocità |
 | [Come costruire il carattere di un robot](architetture-del-carattere.md) | modelli delle emozioni, agenti con modelli linguistici, robot veri (Vector, AIBO, Paro…), rischi, come misurarlo | il carattere sta in un programma, non nel modello linguistico |
 | [Progetto del carattere e della memoria](progetto-carattere-e-memoria.md) | com'era la memoria, che cosa mancava, le scelte fatte, i numeri, le prove | la versione 1.3 |
+| [Da robot che chiacchiera ad assistente di casa](assistente-di-casa.md) | comandi, conferme, timer, avvisi, anomalie: che cosa mancava e perché si è scelto così | la versione 1.4 |
+| [Riconoscere cose, gatti e cibo](vista.md) | che cosa si può capire nel telefono e che cosa con Gemini, privacy delle foto, prove | la versione 1.4 |
+| [La guardia](guardia.md) | eventi con foto e rumori, quanto tenerli, riconoscere i suoni, diretta, limiti di legge | la versione 1.5 |
 | [Analisi dell'app 0.5](analisi-app-0.5.md) | bug, punti deboli e proposte per il volto (23/12/2026) | le correzioni fino alla 1.1 e il volto della 1.2 |
 | [Lo studio sulle espressioni](../espressioni.md) | come si muovono occhi, palpebre e sopracciglia | le 18 espressioni |
 

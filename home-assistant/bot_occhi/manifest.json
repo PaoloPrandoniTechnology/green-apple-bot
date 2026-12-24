@@ -1,0 +1,10 @@
+{
+  "domain": "bot_occhi",
+  "name": "Occhi e orecchie del bot",
+  "codeowners": [],
+  "dependencies": ["http", "person"],
+  "documentation": "https://github.com/PaoloPrandoniTechnology/green-apple-bot",
+  "iot_class": "local_push",
+  "requirements": [],
+  "version": "1.0.0"
+}

@@ -1,0 +1,322 @@
+# Il bot come assistente di casa: timer e promemoria, avvisi detti a voce, operazioni delicate con conferma.
+# Va in /config/packages/bot_assistente.yaml, accanto a bot.yaml. Come funziona e perché: docs/ricerche/assistente-di-casa.md
+
+input_text:
+  # nome di ogni timer in corso; vuoto = posto libero
+  bot_timer_1: &nome_timer {name: Nome del timer 1, icon: "mdi:timer-outline", max: 100}
+  bot_timer_2: {<<: *nome_timer, name: Nome del timer 2}
+  bot_timer_3: {<<: *nome_timer, name: Nome del timer 3}
+  bot_timer_4: {<<: *nome_timer, name: Nome del timer 4}
+  bot_timer_5: {<<: *nome_timer, name: Nome del timer 5}
+  bot_sospeso:
+    # operazione delicata che aspetta un sì: quando|entità|azione|da dove è stata chiesta
+    name: Operazione in attesa di conferma
+    icon: mdi:shield-key
+    max: 255
+
+timer:
+  bot_1: &timer {name: Timer 1 del bot, icon: "mdi:timer-outline", restore: true}
+  bot_2: {<<: *timer, name: Timer 2 del bot}
+  bot_3: {<<: *timer, name: Timer 3 del bot}
+  bot_4: {<<: *timer, name: Timer 4 del bot}
+  bot_5: {<<: *timer, name: Timer 5 del bot}
+
+template:
+  # l'app manda «sono vivo» ogni cinque minuti
+  - triggers:
+      - {trigger: event, event_type: bot_vivo}
+    binary_sensor:
+      - name: Bot acceso
+        unique_id: bot_acceso
+        device_class: running
+        state: "{{ true }}"
+        auto_off: "00:12:00"
+        attributes:
+          carica: "{{ trigger.event.data.carica }}"
+          in_carica: "{{ trigger.event.data.in_carica }}"
+  # gli ultimi avvisi, per «cos'è successo oggi?»
+  - triggers:
+      - {trigger: event, event_type: bot_avviso}
+    sensor:
+      - name: Bot ultimi avvisi
+        unique_id: bot_avvisi
+        icon: mdi:bell-outline
+        device_class: timestamp
+        state: "{{ now() }}"
+        attributes:
+          righe: >-
+            {{ ([{'quando': now().isoformat(timespec='seconds'), 'testo': trigger.event.data.messaggio[:250]}]
+                + (this.attributes.get('righe') or []))[:25] }}
+
+automation:
+  - id: bot_timer_scaduto
+    alias: "Bot: timer scaduto"
+    description: Lo dice il bot. Dopo un riavvio di Home Assistant recupera quelli scaduti nel frattempo.
+    mode: queued
+    max: 10
+    triggers:
+      - {trigger: event, event_type: timer.finished, id: scaduto}
+      - {trigger: homeassistant, event: start, id: avvio}
+    actions:
+      - if: "{{ trigger.id == 'avvio' }}"
+        then:
+          - delay: 30
+      - variables:
+          scaduti: >-
+            {% set ns = namespace(l=[]) %}{% for n in range(1, 6) %}
+            {% if states('input_text.bot_timer_' ~ n) not in ['', 'unknown', 'unavailable'] and (is_state('timer.bot_' ~ n, 'idle') if trigger.id == 'avvio'
+                else trigger.event.data.entity_id == 'timer.bot_' ~ n) %}{% set ns.l = ns.l + [n] %}{% endif %}{% endfor %}{{ ns.l }}
+      - repeat:
+          for_each: "{{ scaduti }}"
+          sequence:
+            - variables:
+                nome: "{{ states('input_text.bot_timer_' ~ repeat.item) }}"
+            - action: input_text.set_value
+              target: {entity_id: "input_text.bot_timer_{{ repeat.item }}"}
+              data: {value: ""}
+            - action: script.bot_avvisa
+              data:
+                urgente: true
+                messaggio: >-
+                  {{ 'Ti ricordo: ' ~ nome[12:] ~ '.' if nome.startswith('promemoria: ') else 'Tempo scaduto!' if nome == 'timer' else 'Tempo scaduto: ' ~ nome ~ '.' }}
+  - id: bot_sospeso_scade
+    alias: "Bot: la conferma scade"
+    mode: restart
+    triggers:
+      - {trigger: state, entity_id: input_text.bot_sospeso}
+    actions:
+      - delay: 90
+      - action: input_text.set_value
+        target: {entity_id: input_text.bot_sospeso}
+        data: {value: ""}
+
+script:
+  bot_avvisa:
+    alias: Bot, di' una cosa
+    description: >-
+      Fa dire un avviso al robot. Urgente = lo dice comunque, a qualunque ora; se no solo a chi ha davanti. Risponde se davanti c'era qualcuno (visto).
+      Se era urgente e non l'ha sentito nessuno parte l'evento bot_non_visto, da usare per telefono e altoparlanti.
+    icon: mdi:bullhorn
+    mode: parallel
+    max: 10
+    fields:
+      messaggio: {name: Messaggio, required: true, selector: {text: }}
+      urgente: {name: Urgente, selector: {boolean: }}
+      conserva: {name: Conserva, description: "Se non c'è nessuno, dillo alla prossima persona che torna", selector: {boolean: }}
+    sequence:
+      - variables:
+          avviso: "{{ context.id }}"
+      - event: bot_avviso
+        event_data: {id: "{{ avviso }}", messaggio: "{{ messaggio }}", urgente: "{{ urgente | default(false) }}", conserva: "{{ conserva | default(false) }}"}
+      - wait_for_trigger:
+          - trigger: event
+            event_type: bot_ricevuto
+            event_data: {id: "{{ avviso }}"}
+        timeout: 2
+      - variables:
+          esito:
+            acceso: "{{ wait.trigger is not none }}"
+            visto: "{{ wait.trigger is not none and wait.trigger.event.data.visto }}"
+      - if: "{{ urgente | default(false) and not esito.visto }}"
+        then:
+          - event: bot_non_visto
+            event_data: {messaggio: "{{ messaggio }}"}
+      - stop: detto
+        response_variable: esito
+
+  bot_novita:
+    alias: Bot, cos'è successo in casa
+    description: "Gli ultimi avvisi della casa (elettrodomestici finiti, anomalie, meteo, internet, timer). Usalo per «cos'è successo oggi?», «ci sono problemi?», «novità?»."
+    icon: mdi:bell-outline
+    mode: parallel
+    sequence:
+      - variables:
+          esito:
+            avvisi: >-
+              {% set ns = namespace(l=[]) %}{% for r in state_attr('sensor.bot_ultimi_avvisi', 'righe') or [] if now() - as_datetime(r.quando) < timedelta(hours=36) %}
+              {% set q = as_datetime(r.quando) %}{% set ns.l = ns.l + [('oggi' if q.date() == now().date() else 'ieri') ~ ' alle ' ~ q.strftime('%H:%M') ~ ': ' ~ r.testo] %}
+              {% endfor %}{{ ns.l or ['nessun avviso nelle ultime 36 ore'] }}
+      - stop: ecco
+        response_variable: esito
+
+  bot_timer:
+    alias: Bot, timer e promemoria
+    description: >-
+      Timer e promemoria: li mette, li allunga, li annulla, dice quanto manca. Usalo sempre quando chiedono un timer o di essere avvisati o svegliati a un'ora:
+      senza questo strumento non li avviserà nessuno. Per un timer passa la durata (ore, minuti, secondi); per un'ora precisa passa «alle».
+    icon: mdi:timer-outline
+    mode: queued
+    fields:
+      cosa:
+        name: Cosa fare
+        required: true
+        description: "metti = nuovo; allunga = aggiunge tempo a uno che corre; annulla; elenco = quali ci sono e quanto manca"
+        selector: {select: {options: [metti, allunga, annulla, elenco]}}
+      nome:
+        name: Nome
+        description: "Per che cos'è, in poche parole: «pasta», «chiamare il dentista». Per annullarli tutti: «tutti»."
+        selector: {text: }
+      ore: {name: Ore, selector: {number: {min: 0, max: 24}}}
+      minuti: {name: Minuti, selector: {number: {min: 0, max: 1440}}}
+      secondi: {name: Secondi, selector: {number: {min: 0, max: 3600}}}
+      alle: {name: Alle, description: "Ora precisa, HH:MM su 24 ore. Se oggi è già passata vale domani.", selector: {text: }}
+      giorni: {name: Tra quanti giorni, description: "Solo insieme ad «alle»: 1 = domani, 2 = dopodomani", selector: {number: {min: 0, max: 60}}}
+    sequence:
+      - variables:
+          quanto: >-
+            {% set a = alle | default('', true) | string | trim | replace('.', ':') %}
+            {% if a is match('([01]?[0-9]|2[0-3]):[0-5][0-9]') %}{% set q = today_at(a[:5]) + timedelta(days=giorni | default(0) | int(0)) %}
+            {{ ((q if q > now() else q + timedelta(days=1)) - now()).total_seconds() | round | int }}
+            {% else %}{{ (ore | default(0) | float(0) * 3600 + minuti | default(0) | float(0) * 60 + secondi | default(0) | float(0)) | round | int }}{% endif %}
+          vuole: "{{ nome | default('', true) | string | trim | lower }}"
+          attivi: "{{ range(1, 6) | select('in', states.timer | selectattr('entity_id', 'match', 'timer.bot_') | selectattr('state', 'eq', 'active') | map(attribute='entity_id') | map('replace', 'timer.bot_', '') | map('int') | list) | list }}"
+      - variables:
+          liberi: "{{ range(1, 6) | reject('in', attivi) | list }}"
+          trovati: >-
+            {% set ns = namespace(l=[]) %}{% for n in attivi if vuole in ['tutti', 'tutto'] or not vuole or vuole in states('input_text.bot_timer_' ~ n) | lower
+              or states('input_text.bot_timer_' ~ n) | lower | replace('promemoria: ', '') in vuole %}{% set ns.l = ns.l + [n] %}{% endfor %}{{ ns.l }}
+      - choose:
+          - conditions: "{{ cosa == 'metti' and quanto | int > 0 and liberi | length > 0 }}"
+            sequence:
+              - action: input_text.set_value
+                target: {entity_id: "input_text.bot_timer_{{ liberi[0] }}"}
+                data: {value: "{{ (('promemoria: ' if alle | default('', true) and vuole else '') ~ (nome | default('', true) | string | trim or 'timer'))[:100] }}"}
+              - action: timer.start
+                target: {entity_id: "timer.bot_{{ liberi[0] }}"}
+                data: {duration: "{{ quanto | int }}"}
+          - conditions: "{{ cosa == 'allunga' and quanto | int > 0 and trovati | length == 1 }}"
+            sequence:
+              - action: timer.start
+                target: {entity_id: "timer.bot_{{ trovati[0] }}"}
+                data: {duration: "{{ [(as_datetime(state_attr('timer.bot_' ~ trovati[0], 'finishes_at')) - now()).total_seconds(), 0] | max | int + quanto | int }}"}
+          - conditions: "{{ cosa == 'annulla' and (trovati | length == 1 or vuole in ['tutti', 'tutto']) }}"
+            sequence:
+              - repeat:
+                  for_each: "{{ trovati }}"
+                  sequence:
+                    - action: input_text.set_value
+                      target: {entity_id: "input_text.bot_timer_{{ repeat.item }}"}
+                      data: {value: ""}
+                    - action: timer.cancel
+                      target: {entity_id: "timer.bot_{{ repeat.item }}"}
+      - variables:
+          esito:
+            risultato: >-
+              {% if cosa == 'elenco' %}ecco i timer{% elif cosa == 'metti' %}{{ 'non fatto: serve una durata o un orario' if quanto | int <= 0 else 'non fatto: ci sono già cinque timer' if not liberi else 'fatto' }}
+              {% elif cosa == 'allunga' and quanto | int <= 0 %}non fatto: di quanto?{% elif not trovati %}non fatto: non c'è un timer così
+              {% elif trovati | length > 1 and vuole not in ['tutti', 'tutto'] %}non fatto: ce n'è più di uno, chiedi quale{% else %}fatto{% endif %}
+            in_corso: >-
+              {% set ns = namespace(l=[]) %}{% for n in range(1, 6) if is_state('timer.bot_' ~ n, 'active') %}{% set f = as_datetime(state_attr('timer.bot_' ~ n, 'finishes_at')) %}
+              {% set s = (f - now()).total_seconds() | round | int %}
+              {% set ns.l = ns.l + [states('input_text.bot_timer_' ~ n) ~ ': mancano ' ~ ((s // 3600) ~ ' ore ' if s >= 3600 else '') ~ (s % 3600 // 60) ~ ' minuti'
+                 ~ (' e ' ~ s % 60 ~ ' secondi' if s < 600 else '') ~ ', finisce ' ~ as_local(f + timedelta(seconds=30)).strftime('il %d/%m alle %H:%M')] %}{% endfor %}{{ ns.l or ['nessuno'] }}
+      - stop: ecco
+        response_variable: esito
+
+  # ---- operazioni delicate: le entità con l'etichetta «Delicato» (sempre) o «Delicato da acceso» (spegnerle è libero) non si espongono ad Assist.
+  # Gemini può solo chiederle; le esegue bot_esegui, che chiama l'app dopo un sì detto a voce. Così la conferma non dipende da lui.
+  bot_delicato:
+    alias: Bot, operazione delicata
+    description: >-
+      Per le operazioni che chiedono conferma (elencate nelle istruzioni come operazioni delicate): cancelli, irrigazione, riavvii e simili. Questo strumento non le esegue:
+      le prepara. Dopo averlo usato fai una sola domanda breve di conferma. Quando la persona risponde di sì ci pensa il sistema: non richiamarlo.
+    icon: mdi:shield-key
+    mode: queued
+    fields:
+      cosa: {name: Cosa, required: true, description: "Il nome dell'operazione o del dispositivo, come nell'elenco", selector: {text: }}
+      azione: {name: Azione, required: true, description: "accendi vale anche per aprire, avviare, eseguire, riavviare; spegni anche per chiudere e fermare", selector: {select: {options: [accendi, spegni]}}}
+    sequence:
+      - variables:
+          tutte: "{{ (label_entities('delicato') + label_entities('delicato_da_acceso')) | unique | list }}"
+          vuole: "{{ cosa | lower | trim }}"
+          esito: {}          # va definito qui: nato dentro una scelta, fuori non si vedrebbe
+      - variables:
+          trovate: >-
+            {% set ns = namespace(uguali=[], simili=[]) %}{% for e in tutte %}{% set n = (state_attr(e, 'friendly_name') or e) | lower | trim %}
+            {% if n == vuole %}{% set ns.uguali = ns.uguali + [e] %}{% elif vuole and (vuole in n or n in vuole) %}{% set ns.simili = ns.simili + [e] %}{% endif %}{% endfor %}{{ ns.uguali or ns.simili }}
+      - choose:
+          - conditions: "{{ trovate | length != 1 }}"
+            sequence:
+              - variables:
+                  esito: {risultato: "non fatto: non è chiaro quale", ci_sono: "{{ tutte | map('state_attr', 'friendly_name') | list }}"}
+          - conditions: "{{ states(trovate[0]) == 'unavailable' }}"
+            sequence:
+              - variables:
+                  esito: {risultato: "non fatto: {{ state_attr(trovate[0], 'friendly_name') }} non risponde, è scollegato"}
+          - conditions: "{{ azione == 'spegni' and trovate[0] in label_entities('delicato_da_acceso') }}"
+            sequence:
+              - action: script.bot_fai
+                data: {entita: "{{ trovate[0] }}", azione: spegni}
+                response_variable: esito
+        default:
+          - action: input_text.set_value
+            target: {entity_id: input_text.bot_sospeso}
+            data: {value: "{{ now().timestamp() | int }}|{{ trovate[0] }}|{{ azione }}|{{ 'persona' if context.user_id else 'automazione' }}"}
+          - variables:
+              esito: {risultato: "NON ancora fatto: aspetta un sì. Chiedi conferma con una sola domanda breve su «{{ state_attr(trovate[0], 'friendly_name') }}», non dire che è fatto e non richiamare lo strumento."}
+      - stop: ecco
+        response_variable: esito
+
+  bot_esegui:
+    alias: Bot, esegui dopo la conferma
+    description: Non esporre mai ad Assist. La chiama chi ha raccolto il sì (l'app, il pulsante della plancia).
+    icon: mdi:shield-check
+    mode: queued
+    fields:
+      quale: {name: Quale, description: "Il testo di input_text.bot_sospeso che è stato confermato; vuoto = quello di adesso", selector: {text: }}
+    sequence:
+      - variables:
+          attesa: "{{ states('input_text.bot_sospeso') }}"
+          chiesta: "{{ quale | default(states('input_text.bot_sospeso')) }}"
+          esito: {}
+      - variables:
+          pezzi: "{{ chiesta.split('|') }}"
+      - action: input_text.set_value
+        target: {entity_id: input_text.bot_sospeso}
+        data: {value: ""}
+      - if: "{{ chiesta != attesa or pezzi | length != 4 or now().timestamp() - pezzi[0] | int(0) > 90 }}"
+        then:
+          - variables:
+              esito: {risultato: "È passato troppo tempo, non ho fatto niente. Se serve ancora, chiedimelo di nuovo."}
+        else:
+          - action: script.bot_fai
+            data: {entita: "{{ pezzi[1] }}", azione: "{{ pezzi[2] }}"}
+            response_variable: esito
+      - stop: ecco
+        response_variable: esito
+
+  bot_fai:
+    alias: Bot, fai e controlla
+    description: Non esporre mai ad Assist. Agisce solo sulle entità con un'etichetta «Delicato» e dice se ha funzionato davvero.
+    icon: mdi:check-decagram
+    mode: queued
+    fields:
+      entita: {name: Entità, required: true, selector: {entity: }}
+      azione: {name: Azione, required: true, selector: {select: {options: [accendi, spegni]}}}
+    sequence:
+      - condition: "{{ entita in label_entities('delicato') + label_entities('delicato_da_acceso') }}"
+      - variables:
+          tipo: "{{ entita.split('.')[0] }}"
+          nome: "{{ state_attr(entita, 'friendly_name') }}"
+          vuole: "{{ 'on' if azione == 'accendi' else 'off' }}"
+          esito: {}
+      - if: "{{ tipo in ['button', 'input_button'] }}"
+        then:
+          - action: "{{ tipo }}.press"
+            target: {entity_id: "{{ entita }}"}
+            continue_on_error: true
+        else:
+          - action: "homeassistant.turn_{{ vuole }}"
+            target: {entity_id: "{{ entita }}"}
+            continue_on_error: true
+      - if: "{{ tipo in ['button', 'input_button', 'script', 'automation'] }}"
+        then:
+          - variables:
+              esito: {risultato: "Fatto: {{ nome }}."}
+        else:
+          - wait_template: "{{ is_state(entita, vuole) }}"
+            timeout: 8
+          - variables:
+              esito: {risultato: "{{ 'Fatto: ' ~ nome ~ (' è acceso.' if vuole == 'on' else ' è spento.') if is_state(entita, vuole) else 'Ho mandato il comando, ma ' ~ nome ~ ' non ha risposto. Controlla di persona.' }}"}
+      - stop: ecco
+        response_variable: esito

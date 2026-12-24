@@ -50,6 +50,8 @@ class Volto(ctx: Context) : View(ctx) {
     /** Chiamata quando cambia l'emozione che si vede. */
     var emozione: (Umore) -> Unit = {}
     private var sentito: Umore? = null
+    /** Chi è in casa deve sempre saperlo: 1 = fa la guardia, 2 = qualcuno guarda o ascolta in diretta. */
+    var segno = 0; set(v) { if (v != field) { field = v; postInvalidateOnAnimation() } }
     var scritta = ""; set(v) { field = v; postInvalidateOnAnimation() }
 
     private var guardaX = 0f; private var guardaY = 0f; private var guardaFino = 0L
@@ -297,6 +299,7 @@ class Volto(ctx: Context) : View(ctx) {
         }
         c.restore()
         if (ombra > .01f && tema != "Supercar") c.drawColor(Color.argb((ombra * 255).toInt(), 0, 0, 0))
+        if (segno > 0) insegna(c, u, ora)
         tieni.copyInto(e)
         // addormentato e fermo: un fotogramma al secondo basta
         if (dorme && abs(e[0]) < .01f && ombra > .6f) fra(1000) else {
@@ -305,6 +308,15 @@ class Volto(ctx: Context) : View(ctx) {
             // lo schermo aggiunge fino a 16 ms suoi: così vengono 30 disegni al secondo quando c'è da guardarlo e 20 a riposo, che pesano un terzo in meno
             fra(if (muove) max(1L, (if (scatto && stato == Stato.PARLO) 8 else if (stato == Stato.RIPOSO && scena == 0) 38 else 22) - (SystemClock.uptimeMillis() - ora)) else min(150L, max(10L, sbatti - ora)))
         }
+    }
+
+    /** Sopra l'ombra del sonno, così si vede anche mentre dorme; si sposta piano come il volto. */
+    private fun insegna(c: Canvas, u: Float, ora: Long) {
+        val diretta = segno == 2; val g = if (diretta) 7f * u else 4.2f * u; val x = width - 9 * u + sin(ora / 53000.0).toFloat() * 3 * u; val y = 12 * u + cos(ora / 71000.0).toFloat() * 3 * u
+        val testo = if (diretta) "IN DIRETTA" else "guardia"
+        p.shader = null; p.style = Paint.Style.FILL; p.textAlign = Paint.Align.RIGHT; p.textSize = g
+        p.color = if (diretta) Color.rgb(255, 72, 60) else Color.rgb(150, 112, 40)
+        c.drawText(testo, x, y, p); c.drawCircle(x - p.measureText(testo) - g * .75f, y - g * .35f, g * .32f, p)
     }
 
     private fun tinta(alfa: Int) = Color.argb(alfa, tinta[0].toInt(), tinta[1].toInt(), tinta[2].toInt())

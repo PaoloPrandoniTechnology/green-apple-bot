@@ -1,0 +1,17 @@
+# Frasi che Home Assistant capirebbe da solo, prima di Gemini, ma sbagliando: i timer del bot non sono i suoi.
+# Copia in packages/bot_frasi.yaml.
+
+automation:
+  - id: bot_annulla_tutti_i_timer
+    alias: Bot, annulla tutti i timer
+    mode: queued
+    triggers:
+      - trigger: conversation
+        command:
+          - "(annulla|cancella|elimina|togli|ferma|spegni) (tutti|tutti quanti) (i timer|i promemoria|i timer e i promemoria)"
+          - "(annulla|cancella|elimina|togli|ferma|spegni) (i timer|i promemoria)"
+    actions:
+      - action: script.bot_timer
+        data: {cosa: annulla, nome: tutti}
+        response_variable: fatto
+      - set_conversation_response: "{{ 'Fatto, ho annullato tutto.' if fatto.risultato == 'fatto' else 'Non c\u2019era nessun timer.' }}"

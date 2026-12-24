@@ -41,6 +41,9 @@ Ha 26 argomenti che vuole scoprire, in quattro gradini. I più personali si apro
 | da 45 | famiglia, che cosa lo preoccupa | dopo circa 20 giorni |
 | da 70 | paure, momenti difficili, sogni | dopo circa 40 giorni |
 
+**Conta anche di che cosa si parla** (dal 24/12/2026): un discorso personale avvicina più in fretta di uno leggero. In punti di confidenza, dallo scambio più
+leggero al più intimo: 0, 0,9, 2,7, 6,3 e 10,8 a conversazione. I giorni della tabella valgono per chi chiacchiera del più e del meno.
+
 - Se uno preferisce non dirlo **non si offende**: umore e confidenza non calano. Per tre battute non fa domande, poi passa ad altro. Ci riprova dopo almeno 60 giorni,
   e solo se la confidenza è salita di 25 punti.
 - Mai due domande di fila. Niente domande quando l'umore è basso o quando l'altro sta andando via.
