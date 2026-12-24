@@ -7,6 +7,111 @@ views:
   max_columns: 3
   sections:
   - type: grid
+    visibility:
+    - condition: state
+      entity: input_text.bot_sospeso
+      state_not:
+      - ''
+      - unknown
+      - unavailable
+    cards:
+    - type: heading
+      heading: Aspetta la tua conferma
+      icon: mdi:shield-key
+    - type: markdown
+      content: '{% set p = states(''input_text.bot_sospeso'').split(''|'') %}{% if p | length == 4 %}**{{ state_attr(p[1], ''friendly_name'') or p[1] }}**: {{ p[2]
+        }}? Scade dopo un minuto e mezzo.{% endif %}'
+    - type: button
+      name: Sì, fallo
+      icon: mdi:check-bold
+      grid_options:
+        columns: 6
+        rows: 2
+      tap_action:
+        action: perform-action
+        perform_action: script.bot_esegui
+    - type: button
+      name: Lascia stare
+      icon: mdi:close-thick
+      grid_options:
+        columns: 6
+        rows: 2
+      tap_action:
+        action: perform-action
+        perform_action: input_text.set_value
+        target:
+          entity_id: input_text.bot_sospeso
+        data:
+          value: ''
+  - type: grid
+    cards:
+    - type: heading
+      heading: Telecamera e audio in diretta
+      icon: mdi:broadcast
+    - type: custom:bot-occhi
+      mostra: diretta
+    - type: tile
+      entity: input_boolean.bot_telecamera
+      name: Telecamera
+      grid_options:
+        columns: 6
+      features:
+      - type: toggle
+    - type: tile
+      entity: input_boolean.bot_microfono
+      name: Microfono
+      grid_options:
+        columns: 6
+      features:
+      - type: toggle
+  - type: grid
+    cards:
+    - type: heading
+      heading: Che cosa ha notato
+      icon: mdi:shield-eye
+    - type: tile
+      entity: input_boolean.bot_sorveglia
+      name: Fa la guardia
+      features:
+      - type: toggle
+    - type: custom:bot-occhi
+      mostra: eventi
+      quanti: 4
+    - type: shortcut
+      label: Tutti gli eventi
+      icon: mdi:format-list-bulleted
+      tap_action:
+        action: navigate
+        navigation_path: /bot-casa/guardia
+  - type: grid
+    cards:
+    - type: heading
+      heading: Timer e promemoria
+      icon: mdi:timer-outline
+    - type: markdown
+      content: |-
+        {% set ns = namespace(l=[]) %}{% for n in range(1, 6) if is_state('timer.bot_' ~ n, 'active') %}{% set ns.l = ns.l + [{'nome': states('input_text.bot_timer_' ~ n), 'fine': as_local(as_datetime(state_attr('timer.bot_' ~ n, 'finishes_at')))}] %}{% endfor %}{% for t in ns.l | sort(attribute='fine') %}- **{{ t.nome }}** · {{ t.fine.strftime('%H:%M' if t.fine.date() == now().date() else '%d/%m alle %H:%M') }}
+        {% else %}Nessuno. Digli «metti un timer di dieci minuti per la pasta» oppure «ricordami alle sei di chiamare il dentista».{% endfor %}
+    - type: shortcut
+      label: Avvisi e timer
+      icon: mdi:home-heart
+      grid_options:
+        columns: 6
+      tap_action:
+        action: navigate
+        navigation_path: /bot-casa/assistente
+    - type: shortcut
+      label: Carattere
+      icon: mdi:heart-pulse
+      grid_options:
+        columns: 6
+      tap_action:
+        action: navigate
+        navigation_path: /bot-casa/carattere
+    - type: markdown
+      text_only: true
+      content: 'Puoi chiedergli anche: «che cosa è successo oggi?», «che cosa c''è nel piatto?», «che cosa posso cucinare?», «questo è il gatto …».'
+  - type: grid
     cards:
     - type: heading
       heading: Volto
@@ -63,21 +168,6 @@ views:
     - type: heading
       heading: Privacy
       icon: mdi:shield-lock
-    - type: tile
-      entity: input_boolean.bot_microfono
-      name: Microfono
-      features:
-      - type: toggle
-    - type: tile
-      entity: input_boolean.bot_telecamera
-      name: Telecamera
-      features:
-      - type: toggle
-    - type: tile
-      entity: input_boolean.bot_sorveglia
-      name: Guardia
-      features:
-      - type: toggle
     - type: tile
       entity: input_boolean.bot_foto
       name: Foto a Gemini

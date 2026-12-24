@@ -23,7 +23,7 @@ const STILE = `<style>
 </style>`;
 
 class BotOcchi extends HTMLElement {
-  setConfig(c) { this.cosa = c.mostra === "diretta" ? "diretta" : "eventi"; this.attachShadow({ mode: "open" }); }
+  setConfig(c) { this.cosa = c.mostra === "diretta" ? "diretta" : "eventi"; this.quanti = c.quanti || 0; this.attachShadow({ mode: "open" }); }
   getCardSize() { return 6; }
   getGridOptions() { return { columns: "full" }; }
   set hass(h) { const primo = !this._hass; this._hass = h; if (primo) this.cosa === "diretta" ? this.diretta() : this.eventi(); }
@@ -92,8 +92,8 @@ class BotOcchi extends HTMLElement {
     const l = this.$(".lista"); let r; try { r = await this._hass.callApi("GET", api + "eventi/" + this.ultimo); } catch (e) { this.$(".nota").textContent = e.status_code === 403 ? "Gli eventi li vedono solo gli adulti di casa." : "La memoria del bot non risponde."; return; }
     if (l !== this.$(".lista")) return;          // intanto è ricominciato da capo
     this.$(".nota").textContent = r.tutti ? `${r.tutti} event${r.tutti === 1 ? "o" : "i"}` : "Ancora nessun evento.";
-    for (const e of r.eventi) this.riga(e);
-    this.ultimo = r.eventi.at(-1)?.id ?? 0; this.$(".altri").hidden = r.eventi.length < 40; this.$(".tutti").hidden = !r.tutti;
+    for (const e of this.quanti ? r.eventi.slice(0, this.quanti) : r.eventi) this.riga(e);
+    this.ultimo = r.eventi.at(-1)?.id ?? 0; this.$(".altri").hidden = this.quanti || r.eventi.length < 40; this.$(".tutti").hidden = this.quanti || !r.tutti;
   }
   riga(e) {
     const q = new Date(e.quando * 1000), g = q.toLocaleDateString("it-IT", { weekday: "long", day: "numeric", month: "long" }), l = this.$(".lista");

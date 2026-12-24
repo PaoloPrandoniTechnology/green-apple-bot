@@ -152,7 +152,7 @@ Scelte e misure: [la guardia](ricerche/guardia.md).
 - **A voce**: «metti la barra di Supercar», «diventa azzurro», «cambia voce», «parla più piano», «da oggi ti chiami…».
 - **Dalla plancia** Green Apple di Home Assistant (`/bot-casa`): volto (Occhi, Occhi e bocca, Bocca, Supercar), colore, nome,
   parola di attivazione, volume, luminosità, secondi prima di dormire, interruttori di microfono, telecamera e sottofondo.
-  Altre viste: Carattere, Assistente, Guardia.
+  In cima alla prima vista: diretta, ultimi 4 eventi (`quanti: 4` nella carta `bot-occhi`) e timer. Altre viste: Carattere, Assistente, Guardia.
 
 Le voci sono in [`home-assistant/bot.yaml`](../home-assistant/bot.yaml); a voce le cambia `script.bot_imposta`, esposto ad Assist.
 Il carattere del bot è in [`istruzioni.txt`](../home-assistant/istruzioni.txt), cioè nelle istruzioni degli agenti "Green Apple" e "Green Apple riserva", dentro l'integrazione Google Gemini di Home

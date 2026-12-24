@@ -208,9 +208,10 @@ Tutte le impostazioni stanno in una pagina di Home Assistant, che si apre dal co
 | 🖼 | **Foto a Gemini** | Permette di mandare una foto a Google per capire che cosa c'è. All'inizio è spento |
 | 🎵 | **Sottofondo** | Un suono bassissimo che cambia con il suo umore |
 
+In cima alla prima pagina ci sono la telecamera e l'audio in diretta (**Guarda** e **Ascolta**), gli ultimi quattro eventi e i timer.
 Altre pagine della plancia: **Carattere** (umore, confidenza), **Assistente** (timer e avvisi) e **Guardia** (diretta ed eventi).
 
-*La foto è di una versione precedente: mancano gli ultimi due interruttori.* Volto, colore, voce, nome, volume e luminosità si cambiano anche **a voce**: «diventa azzurro»,
+*La foto è di una versione precedente: mancano la diretta, gli eventi, i timer e gli interruttori nuovi.* Volto, colore, voce, nome, volume e luminosità si cambiano anche **a voce**: «diventa azzurro»,
 «parla più piano», «da oggi ti chiami…».
 
 ## 🧠 Come funziona
