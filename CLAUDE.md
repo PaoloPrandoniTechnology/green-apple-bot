@@ -62,6 +62,14 @@ App Android (Kotlin, View/Canvas) per un Galaxy Note 8 su una mensola. Codice, p
 - Vedono e cancellano solo gli **adulti di casa**, mai il chiosco. Il segno sul volto («guardia», «IN DIRETTA») c'è sempre: senza segno non si guarda e non si ascolta.
 - Scelte e misure in `docs/ricerche/guardia.md`. Se cambi soglie o classi dei rumori rifai il banco; dopo ogni modifica misura il processore, che deve stare sotto un core.
 
+## Impara i suoni di casa (richiesta di Paolo, 24/12/2026)
+
+- In plancia (vista Suoni): elenco dei suoni riconosciuti, insegnamento, reazione precisa per ogni suono (per esempio: citofono → notifica a Paolo).
+- **Non deve sbagliarsi**, e deve affinarsi a ogni esempio: se è sicuro reagisce, se è in dubbio **chiede e non fa niente**. Ogni risposta diventa un esempio, giusto o sbagliato.
+- Una reazione non può mai toccare cose delicate: un suono si può imitare. Il controllo sta in `bot_occhi`, non nella plancia.
+- Se cambi note o soglie (`Campioni.kt`) rifai il banco di `CampioniTest`; `Note.NOTE` e `IMPRONTA` in `suoni.py` devono coincidere. Metodo e misure: `docs/ricerche/suoni.md`.
+- Le icone delle plance devono esistere in Home Assistant (`/static/mdi/iconMetadata.json`), se no Paolo riceve una segnalazione.
+
 ## Vincoli tecnici
 
 - **Memoria** (richiesta di Paolo): nel Proxmox (`04-proxmox/memoria-bot`), mai nel database di Home Assistant. Deve sembrare umana: usa i ricordi con naturalezza, senza

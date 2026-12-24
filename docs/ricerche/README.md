@@ -10,6 +10,8 @@ Tutto quello che è stato studiato prima di costruire il robot, intero e con le 
 | [Da robot che chiacchiera ad assistente di casa](assistente-di-casa.md) | comandi, conferme, timer, avvisi, anomalie: che cosa mancava e perché si è scelto così | la versione 1.4 |
 | [Riconoscere cose, gatti e cibo](vista.md) | che cosa si può capire nel telefono e che cosa con Gemini, privacy delle foto, prove | la versione 1.4 |
 | [La guardia](guardia.md) | eventi con foto e rumori, quanto tenerli, riconoscere i suoni, diretta, limiti di legge | la versione 1.5 |
+| [Insegnargli un suono](suoni.md) | due modi di riconoscere un suono preciso da tre esempi, misurati; quando essere sicuri e quando chiedere | la versione 1.6 |
+| [Analisi completa della 1.5](analisi-1.5.md) | i difetti trovati, i tempi veri di risposta, dodici proposte in ordine di importanza | le correzioni della 1.6 |
 | [Analisi dell'app 0.5](analisi-app-0.5.md) | bug, punti deboli e proposte per il volto (23/12/2026) | le correzioni fino alla 1.1 e il volto della 1.2 |
 | [Lo studio sulle espressioni](../espressioni.md) | come si muovono occhi, palpebre e sopracciglia | le 18 espressioni |
 

@@ -23,7 +23,7 @@ class Voci(private val ctx: Context) {
     val note get() = archivio.note
     private var timbro: SpeakerModel? = null
     private var vosk: Recognizer? = null
-    private var rotto = false
+    @Volatile private var rotto = false
     private val pezzi = ArrayList<Pair<FloatArray, Int>>()
     /** La voce di tutti e di nessuno: togliendola restano le differenze (misure nel README). */
     private val media by lazy { ctx.assets.open("voce-media.txt").bufferedReader().readText().trim().split(' ').map { it.toFloat() }.toFloatArray() }
@@ -45,7 +45,7 @@ class Voci(private val ctx: Context) {
     fun sente(b: ByteArray) = fai { vosk?.let { if (it.acceptWaveForm(b, b.size)) pezzo(it.result) } }
 
     /** Fine della frase: [fatto] arriva sul thread principale con l'impronta, null se ha parlato troppo poco. */
-    fun fine(fatto: (FloatArray?) -> Unit) = fai {
+    fun fine(fatto: (FloatArray?) -> Unit) = if (rotto) fatto(null) else fai {
         vosk?.let { pezzo(it.finalResult) }
         val i = if (pezzi.sumOf { it.second } < MINIMO) null else Logica.timbro(pezzi, media)
         pezzi.clear(); ui.post { fatto(i) }

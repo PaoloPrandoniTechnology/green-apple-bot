@@ -17,7 +17,7 @@ import kotlin.math.sqrt
  * I rumori di casa mentre è a riposo: vetri, allarmi, colpi, miagolii. Li riconosce il telefono da solo (YAMNet) e tiene solo gli ultimi secondi, in memoria.
  * Se nel pezzo si sente una voce, [fatto] riceve l'evento senza audio: quello che si dice in casa non si registra mai. Senza tipo = solo voci.
  */
-class Rumori(private val ctx: Context, private val fatto: (tipo: Rumore?, wav: ByteArray?, voci: Boolean) -> Unit) {
+class Rumori(private val ctx: Context, private val fatto: (tipo: Rumore?, wav: ByteArray?, voci: Boolean, impronta: ByteArray?) -> Unit) {
     private val lavoro = Executors.newSingleThreadExecutor { Thread(it, "rumori") }
     private val ui = Handler(Looper.getMainLooper())
     private var rete: Net? = null
@@ -25,6 +25,7 @@ class Rumori(private val ctx: Context, private val fatto: (tipo: Rumore?, wav: B
     @Volatile private var rotto = false
     private val giro = ShortArray(HZ * 6); private var scritti = 0L; private var esaminati = 0L
     private var trovato: Rumore? = null; private var quanto = 0f; private var chiude = 0L; private var parole = 0
+    private val insiste = Insiste()
 
     fun ricomincia() { scritti = 0; esaminati = 0; trovato = null }
     fun chiudi() { lavoro.shutdown() }
@@ -44,7 +45,8 @@ class Rumori(private val ctx: Context, private val fatto: (tipo: Rumore?, wav: B
         fai {
             val v = voti(w, 0)
             // parlano: due finestre di fila, e una volta sola ogni tanto
-            if (v[0] >= .5f) { if (++parole == 2) ui.post { fatto(null, null, true) } } else parole = 0
+            if (v[0] >= .5f) { if (++parole == 2) ui.post { fatto(null, null, true, null) } } else parole = 0
+            if (insiste.sente(v, SystemClock.elapsedRealtime())) ui.post { fatto(Rumore.INSISTE, null, false, null) }
             val (r, s) = Logica.rumore(v) ?: return@fai
             if (trovato == null) { trovato = r; quanto = s; chiude = fino + 2 * HZ } else if (s > quanto) { trovato = r; quanto = s }
         }
@@ -58,10 +60,14 @@ class Rumori(private val ctx: Context, private val fatto: (tipo: Rumore?, wav: B
 
     /** Si riascolta tutto il pezzo: basta un dubbio di voce e l'audio si butta. */
     private fun consegna(t: Rumore, pezzo: ShortArray) {
-        val voce = (0..pezzo.size - FINESTRA step HZ / 2).any { Logica.voce(voti(pezzo, it)) } || pezzo.size < FINESTRA
-        val wav = if (voce) null else Logica.wav(pezzo, HZ)
-        ui.post { fatto(t, wav, voce) }
+        val tutti = (0..pezzo.size - FINESTRA step HZ / 2).map { voti(pezzo, it) }
+        val r = Logica.davvero(t, tutti) ?: return
+        val voce = tutti.isEmpty() || tutti.any { Logica.voce(it) }
+        val wav = if (voce) null else Logica.wav(pezzo, HZ); val i = if (voce) null else Note.impronta(Note.righe(pezzo))
+        ui.post { fatto(r, wav, voce, i) }
     }
+    /** C'è una voce in questo pezzo? Nel dubbio sì. Aspetta la risposta: mai dal thread principale. */
+    fun voce(s: ShortArray): Boolean = rotto || try { lavoro.submit<Boolean> { (0..s.size - FINESTRA step HZ / 2).any { Logica.voce(voti(s, it)) } }.get() } catch (_: Exception) { true }
 
     private fun voti(s: ShortArray, da: Int): FloatArray {
         val n = rete ?: run { check(OpenCVLoader.initLocal()) { "OpenCV assente" }; Dnn.readNetFromONNX(modello(ctx, "suoni.onnx")).also { rete = it } }
@@ -77,7 +83,7 @@ class Rumori(private val ctx: Context, private val fatto: (tipo: Rumore?, wav: B
             val b = f.readBytes(); val s = ShortArray((b.size - 44) / 2) { ((b[44 + 2 * it].toInt() and 255) or (b[45 + 2 * it].toInt() shl 8)).toShort() }
             val da = SystemClock.elapsedRealtime(); val tutti = (0..s.size - FINESTRA step HZ / 2).filter { Logica.volume(s.copyOfRange(it, it + FINESTRA)) >= SILENZIO }.map { voti(s, it) }
             val alti = FloatArray(521) { k -> tutti.maxOfOrNull { it[k] } ?: 0f }
-            scrivi("${f.name} ${tutti.mapNotNull { Logica.rumore(it) }.maxByOrNull { it.second / it.first.soglia }?.let { "${it.first} %.2f".format(it.second) } ?: "-"} voce ${tutti.any { Logica.voce(it) }} | " +
+            scrivi("${f.name} ${tutti.mapNotNull { Logica.rumore(it) }.maxByOrNull { it.second / it.first.soglia }?.let { "${Logica.davvero(it.first, tutti) ?: "niente (${it.first})"} %.2f".format(it.second) } ?: "-"} voce ${tutti.any { Logica.voce(it) }} | " +
                 alti.indices.sortedByDescending { alti[it] }.take(6).joinToString(" ") { "$it:%.2f".format(alti[it]) } + " | ${(SystemClock.elapsedRealtime() - da) / maxOf(1, tutti.size)} ms")
         }
         scrivi("fine rumori")
@@ -88,9 +94,28 @@ class Rumori(private val ctx: Context, private val fatto: (tipo: Rumore?, wav: B
 
 /** [classi] sono i numeri di YAMNet; [soglia] dal banco di prova. [forte] = importante sempre, e l'avviso parte subito. */
 enum class Rumore(val detto: String, val soglia: Float, val importanza: Int, vararg val classi: Int) {
-    VETRO("un vetro che si rompe", .4f, 3, 437, 464), ALLARME("un allarme che suona", .4f, 3, 382, 389, 390, 391, 393, 394), URLO("un urlo", .4f, 3, 11),
+    VETRO("un vetro che si rompe", .4f, 3, 437, 464), ALLARME("una sirena o un allarme", .4f, 3, 390, 391, 393, 394),
+    /** Sveglie, forni, lavatrici: per il modello sono «allarmi» anche loro (banco del 24/12/2026: 14 su 14). Diventa importante solo se non smette. */
+    SEGNALE("una sveglia o un segnale acustico", .4f, 1, 382, 389, 392), INSISTE("un segnale acustico che non smette da un minuto", 1f, 3),
+    URLO("un urlo", .4f, 2, 11),
     GATTO("un gatto che miagola", .4f, 1, 76, 77, 78, 80), CANE("un cane che abbaia", .4f, 1, 69, 70, 71, 73), PIANTO("qualcuno che piange", .5f, 2, 19, 20),
     CAMPANELLO("il campanello", .4f, 1, 349, 350), TELEFONO("un telefono che squilla", .4f, 1, 384, 385), PORTA("una porta, o qualcuno che bussa", .4f, 1, 348, 352, 353),
     COLPO("un colpo forte", .4f, 2, 454, 460, 463, 420, 421, 430);
     val forte get() = importanza == 3
+    /** Il suo nome nell'elenco dei suoni in plancia: «gatto» è già quello visto. */
+    val chiave get() = if (this == GATTO) "gatto_voce" else name.lowercase()
+}
+
+/** Un segnale che continua: il rilevatore di fumo suona per minuti, la lavatrice no. Le pause fra un bip e l'altro non contano. */
+class Insiste {
+    private var da = -1L; private var ultimo = 0L; private var detto = false
+    /** Vero una volta sola, quando dura da un minuto. [ora] in millisecondi. */
+    fun sente(voti: FloatArray, ora: Long): Boolean {
+        // un rilevatore di fumo in un'altra stanza è appena un bip (475) o un allarme molto incerto
+        val suona = Rumore.SEGNALE.classi.any { voti[it] >= .3f } || Rumore.ALLARME.classi.any { voti[it] >= .25f } || voti[475] >= .6f
+        if (!suona || voti[132] >= .3f) return false
+        if (da < 0 || ora - ultimo > 8000) { da = ora; detto = false }
+        ultimo = ora
+        return (!detto && ora - da >= 60_000).also { if (it) detto = true }
+    }
 }

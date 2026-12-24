@@ -68,7 +68,7 @@ views:
     cards:
     - type: heading
       heading: Che cosa ha notato
-      icon: mdi:shield-eye
+      icon: mdi:shield-search
     - type: tile
       entity: input_boolean.bot_sorveglia
       name: Fa la guardia
@@ -80,9 +80,19 @@ views:
     - type: shortcut
       label: Tutti gli eventi
       icon: mdi:format-list-bulleted
+      grid_options:
+        columns: 6
       tap_action:
         action: navigate
         navigation_path: /bot-casa/guardia
+    - type: shortcut
+      label: Suoni
+      icon: mdi:ear-hearing
+      grid_options:
+        columns: 6
+      tap_action:
+        action: navigate
+        navigation_path: /bot-casa/suoni
   - type: grid
     cards:
     - type: heading
@@ -473,7 +483,7 @@ views:
         Impostazioni → Etichette.
 - title: Guardia
   path: guardia
-  icon: mdi:shield-eye
+  icon: mdi:shield-search
   type: sections
   max_columns: 2
   sections:
@@ -513,3 +523,37 @@ views:
     - type: markdown
       text_only: true
       content: 'La stella dice quanto conta: vuota resta 30 giorni, mezza un anno, piena per sempre. Toccala per cambiarla.'
+- title: Suoni
+  path: suoni
+  icon: mdi:ear-hearing
+  type: sections
+  max_columns: 2
+  sections:
+  - type: grid
+    cards:
+    - type: heading
+      heading: Suoni che riconosce
+      icon: mdi:ear-hearing
+    - type: custom:bot-suoni
+  - type: grid
+    cards:
+    - type: heading
+      heading: Come si insegna
+      icon: mdi:school
+    - type: markdown
+      content: |-
+        1. Tocca «Insegna un suono» e scrivi come si chiama, per esempio **Citofono**.
+        2. Fallo suonare tre volte, in silenzio, con un paio di secondi di pausa. Il bot deve stare al suo solito posto.
+        3. Scegli che cosa deve fare quando lo sente.
+
+        **Se non è sicuro non fa niente**: te lo chiede qui sotto, con «Sì, era lui» o «No». Ogni risposta lo rende più preciso.
+    - type: heading
+      heading: Gli ultimi eventi
+      heading_style: subtitle
+      icon: mdi:history
+    - type: custom:bot-occhi
+      mostra: eventi
+      quanti: 6
+    - type: markdown
+      text_only: true
+      content: 'Riconosce bene i suoni con delle note: citofono, campanello, lavatrice, forno. I rumori senza note, come un colpo o l''acqua che scorre, non si possono insegnare. Le voci non vengono mai salvate.'

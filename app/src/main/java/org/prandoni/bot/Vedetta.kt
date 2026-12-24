@@ -1,7 +1,9 @@
 package org.prandoni.bot
 
 /** Una cosa successa mentre faceva la guardia. [importanza]: 1 resta un mese, 2 un anno, 3 per sempre. */
-class Evento(val tipo: String, val testo: String, val importanza: Int, val chi: String = "", val foto: ByteArray? = null, val wav: ByteArray? = null)
+class Evento(val tipo: String, val testo: String, val importanza: Int, val chi: String = "", val foto: ByteArray? = null, val wav: ByteArray? = null,
+             /** Per i suoni: numero nell'elenco, se ne è certo, e l'impronta da cui può imparare. */
+             val suono: Int = 0, val sicuro: Boolean = true, val impronta: ByteArray? = null)
 
 /**
  * Decide che cosa, di quello che vede e sente, vale un ricordo. Chi resta davanti è un evento solo, non uno ogni due secondi.
@@ -52,9 +54,9 @@ class Vedetta(private val segnala: (Evento) -> Unit) {
         if (!gia) segnala(Evento("gatto", if (nome.isEmpty()) "è passato un gatto" else "è passato $nome", 1, nome, scatto))
     }
 
-    fun rumore(ora: Long, r: Rumore, wav: ByteArray?, voci: Boolean, scatto: ByteArray?) {
+    fun rumore(ora: Long, r: Rumore, wav: ByteArray?, voci: Boolean, scatto: ByteArray?, suono: Int = 0, impronta: ByteArray? = null) {
         val gia = fresco(sentiti, r.name, ora, 5); sentiti[r.name] = ora
-        if (!gia) segnala(Evento(r.name.lowercase(), "ho sentito ${r.detto}" + if (voci) " (c'erano anche voci, quindi niente audio)" else "", if (r.forte) 3 else peso(r.importanza), foto = scatto, wav = wav))
+        if (!gia) segnala(Evento(r.name.lowercase(), "ho sentito ${r.detto}" + if (voci) " (c'erano anche voci, quindi niente audio)" else "", if (r.forte) 3 else peso(r.importanza), foto = scatto, wav = wav, suono = suono, impronta = impronta))
     }
 
     /** Voci senza aver visto nessuno: solo il fatto, mai l'audio. */

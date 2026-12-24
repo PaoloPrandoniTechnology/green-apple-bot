@@ -89,7 +89,7 @@ volta e riusate.
 - **Bocca**: un solo disegno di labbra, aperto, largo, storto o tremante secondo l'espressione, che segue il volume della voce.
 
 Il disegno va tenuto **leggero**: quando occupava più di un core il telefono sentiva 1 chiamata su 3. Per questo si disegna a
-metà risoluzione e solo quando qualcosa si muove: 30 volte al secondo mentre parla, ascolta o pensa, 20 a riposo. Fino alla 1.1 ogni ritocco da fuori
+metà risoluzione e solo quando qualcosa si muove: 30 volte al secondo mentre parla, ascolta o pensa, 20 a riposo, 10-13 se il movimento è lentissimo (dalla 1.6). Fino alla 1.1 ogni ritocco da fuori
 aggiungeva un ridisegno che non finiva più: ora l'appuntamento è uno solo (`fra`). Percentuale di un core, app in prova sul Note 8, 24/12/2026:
 
 | | 1.1 | 1.2 |
@@ -146,6 +146,15 @@ Scelte e misure: [la guardia](ricerche/guardia.md).
 - [`bot_occhi`](../home-assistant/bot_occhi/) è un'integrazione di Home Assistant: porta eventi e diretta alla plancia, solo agli utenti collegati a una persona. Il bot trasmette con un utente amministratore collegato a una persona. La carta è `bot-occhi.js`.
 - Diretta: WebSocket, primo byte di ogni pezzo 1 immagine, 2 immagine capovolta, 3 suono (16 kHz, 16 bit). `bot_diretta` si ripete ogni 10 secondi: se per 25 non arriva, l'app chiude da sola.
 - Prove (versione debug): `--es prova RIPOSO --es rumori x` passa i WAV della cartella esterna `suoni/`; `--es diretta video|audio|tutto` guarda la propria diretta per 9 secondi e conta i pezzi.
+
+## I suoni insegnati (dalla 1.6)
+
+Metodo e misure: [insegnargli un suono](ricerche/suoni.md).
+
+- `Campioni.kt`: `Note` trasforma due secondi in 62×117 numeri e li confronta; `Udito` decide (sicuro da 0,75, forse da 0,55) e prende gli esempi. Lavora solo con la guardia accesa (o mentre impara), e tace mentre il bot parla. Gli esempi stanno nel server della memoria, una copia delle impronte nel telefono.
+- Il server (`suoni.py`, `62 * 117` anche lì) tiene elenco, esempi, correzioni e reazioni. L'app manda `bot_suono` solo se è sicura; la reazione la esegue `bot_occhi`, che ricontrolla tutto: solo luci, scene e script senza etichette delicate.
+- Eventi di Home Assistant: `bot_impara` (id, 0 = smetti), `bot_imparo` (a che punto è), `bot_suoni` (rileggi l'elenco), `bot_suono` (riconosciuto). La carta è `custom:bot-suoni`, nello stesso `bot-occhi.js`.
+- Prove (versione debug): `--es impara <id>` e poi `--es senti file.wav` con `file.wav` in `files/frasi`. Se cambi le note o le soglie rifai il banco: `BANCO=cartella ./gradlew testDebugUnitTest --tests '*CampioniTest*'`.
 
 ## Come si configura
 
@@ -232,6 +241,7 @@ Con una lista di 170 parole comuni i falsi sparivano, ma si perdeva anche la chi
 | `Casa.kt` | accesso, impostazioni dal vivo e conversazione con Home Assistant |
 | `Cose.kt` | persone, gatti e oggetti nelle immagini; copre i visi nelle foto |
 | `Rumori.kt` | riconosce i rumori della guardia e scarta quelli con delle voci |
+| `Campioni.kt` | riconosce i suoni insegnati, confrontando le note |
 | `Vedetta.kt` | decide che cosa, fra quello che vede e sente, è un evento |
 | `Guardia.kt` | servizio che tiene acceso il bot, e diario su file |
 | `Logica.kt` | conti provati da `LogicaTest.kt` |

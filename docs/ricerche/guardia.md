@@ -39,13 +39,16 @@ Banco di prova sul Note 8, 33 registrazioni di ESC-50 e voci sintetiche, usate s
 | Suono | Risultato |
 |---|---|
 | Gatti che miagolano | 4 su 4 |
-| Allarmi e sirene | 6 su 6 |
+| Allarmi e sirene | 6 su 6 (nella 1.6, su un banco più grande: 12 su 14) |
 | Cani che abbaiano | 3 su 3 |
 | Bussare | 3 su 3 |
 | Vetri che si rompono | **2 su 4** |
 | Pianti | 1 su 3 |
 | Parlato e risate | sempre riconosciuti come voce, quindi audio scartato (5 su 5) |
 | Aspirapolvere, lavatrice, tastiera | nessun falso evento (5 su 5) |
+
+**Rifatto per la 1.6 con 170 registrazioni:** le sveglie davano tutte un falso allarme; ora 14 su 14 sono solo un «segnale». Un bip che va avanti da più di un minuto diventa importante: così si
+prende anche un rilevatore di fumo lontano, che da solo YAMNet non riconosce. Vetri 9 su 16.
 
 Ogni finestra di un secondo costa circa 20 ms. Limiti: un vetro su due sfugge, e la televisione può far nascere eventi falsi. **Non è un antifurto.**
 
@@ -61,6 +64,8 @@ La diretta: primo pezzo dopo 0,1-0,2 secondi, 5 immagini al secondo da 640×480,
 - «Che **cos**a hai visto oggi?» veniva preso per una domanda sugli oggetti, e rispondeva «niente». Corretto, con la prova automatica.
 - Il miagolio «somiglia» al pianto: si buttava l'audio del gatto credendolo una voce.
 - Le descrizioni di Gemini elencavano mobili e quadri: ora gli si chiede solo chi c'è e che cosa fa.
+
+Per insegnargli un suono preciso, come il citofono: [Insegnargli un suono](suoni.md).
 
 ## Fonti
 

@@ -9,7 +9,7 @@
 ![Android 9 o più nuovo](https://img.shields.io/badge/Android-9%20o%20pi%C3%B9%20nuovo-3DDC84?logo=android&logoColor=white)
 ![Home Assistant](https://img.shields.io/badge/Home%20Assistant-necessario-18BCF2?logo=homeassistant&logoColor=white)
 ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-piano%20gratuito-8E75B2?logo=googlegemini&logoColor=white)
-![Versione 1.5](https://img.shields.io/badge/versione-1.5-6cc04a)
+![Versione 1.6](https://img.shields.io/badge/versione-1.6-6cc04a)
 
 **[Che cos'è](#-che-cosè)** · **[Che cosa fa](#-che-cosa-sa-fare)** · **[Le chicche](#-le-chicche)** · **[Come si usa](#-come-si-usa)** · **[I comandi](#-i-comandi)** · **[Privacy](#-la-tua-privacy)** · **[Installalo a casa tua](#-installalo-a-casa-tua)** · **[Problemi](#-se-qualcosa-non-va)**
 
@@ -44,6 +44,7 @@ Quando non c'è più nessuno sbadiglia, chiude gli occhi e spegne lo schermo. Ap
 | 🔐 **Chiede prima** | Per le cose delicate, come aprire un cancello, aspetta il tuo sì |
 | 🐈 **Riconosce le cose** | I tuoi gatti, che cosa c'è nel piatto, che cosa c'è nel frigorifero |
 | 🛡 **Fa la guardia** | Ricorda chi è passato e i rumori strani, con la foto o il suono |
+| 🔔 **Impara i suoni di casa** | Il citofono, la lavatrice, il forno: quando li sente ti avvisa |
 | 💬 **Chiacchiera** | Risponde di solito in 2-5 secondi, e se ti fa una domanda aspetta la risposta |
 | 🙂 **Ti riconosce** | Gli dici il tuo nome una volta e poi ti saluta per nome |
 | 🎭 **Ha delle emozioni** | Diciotto espressioni: ride, si commuove, si preoccupa, arrossisce, è fiero, è confuso… |
@@ -128,9 +129,23 @@ sconosciuto, il gatto, un vetro che si rompe, un allarme. Poi puoi chiedergli «
 - **Dimentica.** Le cose da poco restano 30 giorni, quelle medie un anno, quelle importanti per sempre. Decidi tu, toccando la stella.
 - **In diretta.** Dalla plancia puoi aprire telecamera e microfono. Sul volto compare «IN DIRETTA» in rosso e resta scritto chi ha guardato.
 
-Non è un antifurto: nelle prove ha riconosciuto due vetri rotti su quattro, e la televisione può ingannarlo.
+Non è un antifurto: nelle prove ha riconosciuto 9 vetri rotti su 16, e la televisione può ingannarlo.
 
 *Gli eventi stanno insieme alla memoria, nel pezzo a parte. Senza, la guardia non può salvarli.*
+
+### Impara i suoni di casa
+
+Il citofono suona e tu sei in giardino? Insegnaglielo, e ti arriva una notifica sul telefono.
+
+1. Nella plancia apri **Suoni** e tocca **Insegna un suono**. Scrivi come si chiama, per esempio «Citofono».
+2. Fallo suonare tre volte, senza parlare. Sul volto compare «IMPARO».
+3. Scegli che cosa fare quando lo sente: una **notifica** a chi vuoi, una **frase** detta da lui o dagli altoparlanti, una **luce** o una scena da accendere.
+
+**Se non è sicuro non fa niente**: te lo chiede nella plancia. Rispondi «Sì, era lui» o «No», e la volta dopo sbaglia meno.
+
+Impara i suoni che hanno delle note, come un campanello o un bip. Un colpo o l'acqua che scorre no. Una serratura o un cancello non li apre mai per un suono: chiunque potrebbe imitarlo.
+
+*Serve la guardia accesa, e il pezzo della memoria.*
 
 ### Riconosce i gatti e quello che mangi
 
@@ -209,7 +224,7 @@ Tutte le impostazioni stanno in una pagina di Home Assistant, che si apre dal co
 | 🎵 | **Sottofondo** | Un suono bassissimo che cambia con il suo umore |
 
 In cima alla prima pagina ci sono la telecamera e l'audio in diretta (**Guarda** e **Ascolta**), gli ultimi quattro eventi e i timer.
-Altre pagine della plancia: **Carattere** (umore, confidenza), **Assistente** (timer e avvisi) e **Guardia** (diretta ed eventi).
+Altre pagine della plancia: **Carattere** (umore, confidenza), **Assistente** (timer e avvisi), **Guardia** (diretta ed eventi) e **Suoni** (quelli che riconosce, e come insegnarne).
 
 *La foto è di una versione precedente: mancano la diretta, gli eventi, i timer e gli interruttori nuovi.* Volto, colore, voce, nome, volume e luminosità si cambiano anche **a voce**: «diventa azzurro»,
 «parla più piano», «da oggi ti chiami…».
@@ -349,6 +364,7 @@ qualche ora. Se non hai mai usato Home Assistant, fatti aiutare da chi lo conosc
 | **Non conosco «…»** | La parola scelta non è nel suo vocabolario: provane un'altra, meglio due parole italiane comuni |
 | Dice che **non riesce a collegarsi alla casa** | Come sopra: Wi-Fi o Home Assistant spento. Ci riprova da solo |
 | Chiede la carica **anche se è attaccato** | Il caricatore o il cavo non ce la fanno: cambiali |
+| Non riconosce un suono insegnato | Fagli sentire altri esempi dal posto dove sta di solito, e rispondi quando chiede «era lui?» |
 | Non sente il suo nome | Avvicinati e parla a voce normale. Con la TV alta fa fatica |
 | Risponde ma non comanda la casa | Il dispositivo non è esposto: passo 2, punto 3 |
 | A un certo punto smette di rispondere | Forse sono finite le richieste gratuite di Gemini per oggi. Tornano il giorno dopo |
@@ -372,6 +388,8 @@ Prima di costruire ogni pezzo si è studiato come farlo. Per il carattere sono s
 - [Da robot che chiacchiera ad assistente di casa](docs/ricerche/assistente-di-casa.md): conferme, timer, avvisi, e perché il sì a un'operazione delicata non lo decide l'intelligenza artificiale.
 - [Riconoscere cose, gatti e cibo](docs/ricerche/vista.md): che cosa si capisce nel telefono, che cosa serve mandare a Google, le prove.
 - [La guardia](docs/ricerche/guardia.md): che cosa vale un ricordo, come si riconoscono i rumori, i limiti di legge e le misure, comprese quelle deludenti.
+- [Insegnargli un suono](docs/ricerche/suoni.md): come riconosce proprio il tuo citofono, i due metodi provati e quante volte sbaglia.
+- [L'analisi completa della 1.5](docs/ricerche/analisi-1.5.md): tutti i difetti trovati, i tempi veri di risposta e come può migliorare.
 - [L'analisi della prima app](docs/ricerche/analisi-app-0.5.md): i difetti trovati nella 0.5 e le proposte per il volto.
 
 **Progetti collegati:** l'app nasce nella repo privata [`domotica-casa`](https://github.com/PaoloPrandoniTechnology/domotica-casa), la casa che il bot comanda.

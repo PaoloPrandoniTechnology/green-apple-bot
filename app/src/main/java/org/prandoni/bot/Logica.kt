@@ -91,7 +91,7 @@ object Logica {
     fun parole(parziale: String): Boolean = JSONObject(parziale).optString("partial").isNotBlank()
 
     /** Un ordine alla casa non ha bisogno di ricordi, e senza note accanto Home Assistant lo capisce da solo, più in fretta. */
-    fun comando(testo: String): Boolean = Regex("(?:per favore |mi )?(?:accend|spegn|apri|chiud|alza|abbass|imposta|metti (?:la|il|le|i) |ferma|avvia)\\p{L}*.*|.*\\b(?:timer|promemoria)\\b.*|(?:ricordami|svegliami|avvisami) (?:tra|fra|alle|all'|domani|stasera|di ).*", RegexOption.DOT_MATCHES_ALL).matches(testo.trim().lowercase())
+    fun comando(testo: String): Boolean = Regex("(?:per favore |mi )?(?!aprile\\b|fermat|impostazion)(?:accend|spegn|apri|chiud|alza|abbass|imposta|metti (?:la|il|le|i) |ferma|avvia)\\p{L}*.*|.*\\b(?:timer|promemoria)\\b.*|(?:ricordami|svegliami|avvisami) (?:tra|fra|alle|all'|domani|stasera|di ).*", RegexOption.DOT_MATCHES_ALL).matches(testo.trim().lowercase())
 
     /** In fondo a quello che sente senza essere chiamato. */
     const val PER_ME = "\n[ascolto] Prima decidi se quella frase era detta a te. Se chi parla ti chiede qualcosa o racconta di sé, rispondi. " +
@@ -125,7 +125,7 @@ object Logica {
     fun presentaGatto(testo: String, visto: Boolean): String? {
         val t = testo.trim().trimEnd('.', '!')
         val gatto = "(?:il |la )?(?:mio |mia |nostro |nostra )?(?:gatt[oa]|gattin[oa]|mici[oa])"
-        val m = Regex("(?:guarda,? )?(?:ti presento|(?:quest[oa]|lui|lei) (?:è|si chiama)) ($gatto )?(?:che si chiama |di nome )?(\\p{Lu}\\p{L}+)", RegexOption.IGNORE_CASE).matchEntire(t)
+        val m = Regex("(?:guarda,? )?(?:ti presento|(?:quest[oa]|lui|lei) (?:è|si chiama)) ($gatto )?(?:che si chiama |di nome )?((?-i:\\p{Lu})\\p{L}+)", RegexOption.IGNORE_CASE).matchEntire(t)
         val n = if (m != null) m.groupValues[2].takeIf { visto || m.groupValues[1].isNotEmpty() } else Regex("(?:$gatto|quest[oa] (?:gatt|mic)\\p{L}+) (?:si chiama|è) (\\p{L}+)", RegexOption.IGNORE_CASE).matchEntire(t)?.groupValues?.get(1)
         return n?.lowercase()?.takeIf { it !in NON_NOMI && it !in setOf("bello", "bella", "gatto", "gatta", "micio", "micia", "fuori", "nero", "nera", "bianco", "bianca", "grigio", "grigia", "rosso", "rossa", "malato", "malata") }?.replaceFirstChar(Char::uppercase)
     }
@@ -157,7 +157,7 @@ object Logica {
         (avvisi.size - 3).let { if (it > 0) " E ${if (it == 1) "un'altra cosa" else "altre $it cose"}: chiedimi le novità." else "" }
 
     /** Ogni tanto Gemini imita le note che riceve e ne scrive una sua: non va letta ad alta voce. */
-    fun senzaNote(risposta: String): String = risposta.lines().filterNot { Regex("\\s*\\[(corpo|carattere|memoria|ascolto|iniziativa|controllo)].*", RegexOption.IGNORE_CASE).matches(it) }.joinToString("\n").trim()
+    fun senzaNote(risposta: String): String = risposta.lines().filterNot { Regex("\\s*\\[(corpo|carattere|memoria|guardia|ascolto|iniziativa|controllo)].*", RegexOption.IGNORE_CASE).matches(it) }.joinToString("\n").trim()
 
     /** Facce tra cui passa a riposo, secondo l'[umore] di oggi (-1..1). Da triste non piange: starebbe chiedendo attenzione. */
     fun facce(umore: Float): List<Umore> = when {
@@ -344,7 +344,7 @@ object Logica {
     fun nome(testo: String): String? {
         val t = testo.trim().trim('.', '!', '?', ',', ' ')
         val dopo = Regex("(?:mi chiamo|mio nome è|chiamami|^(?:ciao,? |piacere,? |io )*sono)\\s+(?:il |la |lo |l'|di nome )?(\\p{L}+)", RegexOption.IGNORE_CASE).find(t)?.groupValues?.get(1)
-        val n = dopo ?: Regex("[\\s,]+").split(t).let { p -> if (p.size == 1 || p.size == 2 && p.none { it.lowercase() in NON_NOMI }) p.joinToString(" ") else return null }
+        val n = dopo ?: Regex("[\\s,]+").split(t).let { p -> if (p.size == 1 || p.size == 2 && p.all { it.lowercase() !in NON_NOMI && it.first().isUpperCase() }) p.joinToString(" ") else return null }
         if (n.length < 2 || n.lowercase() in NON_NOMI || !n.all { it.isLetter() || it == ' ' }) return null
         return n.split(' ').joinToString(" ") { it.lowercase().replaceFirstChar(Char::uppercase) }
     }
@@ -355,7 +355,8 @@ object Logica {
     private val NON_NOMI = setOf("buongiorno", "buonasera", "buonanotte", "salve", "ehi", "adesso", "ancora", "tutto", "tutti", "spegni", "accendi", "apri", "chiudi", "alza", "abbassa", "metti",
         "dimmi", "aspetta", "fermo", "sono", "arrivato", "arrivata", "tornato", "tornata", "le", "gli", "due", "tre", "forse", "dopo", "ora", "certo", "va", "piacere",
         "no", "non", "sì", "si", "niente", "nessuno", "boh", "ciao", "scusa", "ok", "eh", "cosa", "chi", "come", "che", "perché", "grazie", "basta", "io",
-        "qui", "solo", "stanco", "stanca", "in", "un", "una", "a", "già", "sempre", "lascia", "stare", "zitto", "ho", "tu", "bene", "tranquillo", "tranquilla", "segreto")
+        "qui", "solo", "stanco", "stanca", "in", "un", "una", "a", "già", "sempre", "lascia", "stare", "zitto", "ho", "tu", "bene", "tranquillo", "tranquilla", "segreto",
+        "guarda", "senti", "ascolta", "vieni", "dai", "ecco", "allora", "pronto", "vabbè", "magari", "domani", "oggi", "davvero", "esatto", "indovina")
 
     /** Di cosa parlare quando comincia lui. */
     val SPUNTI = listOf("com'è andata la giornata", "cosa c'è di buono da mangiare", "la musica", "i manga e gli anime", "un film o una serie da vedere", "una curiosità sugli animali",
@@ -394,7 +395,15 @@ object Logica {
     // ---- rumori
 
     /** Il rumore più probabile fra quelli che contano, con quanto è sicuro. */
-    fun rumore(voti: FloatArray): Pair<Rumore, Float>? = Rumore.entries.map { r -> r to r.classi.maxOf { voti[it] } }.filter { it.second >= it.first.soglia }.maxByOrNull { it.second / it.first.soglia }
+    fun rumore(voti: FloatArray): Pair<Rumore, Float>? = Rumore.entries.filter { it.classi.isNotEmpty() }.map { r -> r to r.classi.maxOf { voti[it] } }.filter { it.second >= it.first.soglia }.maxByOrNull { it.second / it.first.soglia }
+
+    /** Riascoltando tutto il pezzo, è davvero [r]? Un allarme si ripete e non è musica: se no è una sveglia, un cicalino, o niente. */
+    fun davvero(r: Rumore, voti: List<FloatArray>): Rumore? {
+        if (r != Rumore.ALLARME && r != Rumore.SEGNALE) return r
+        fun volte(x: Rumore) = voti.count { v -> x.classi.any { v[it] >= x.soglia } }
+        val musica = voti.count { it[132] >= .3f } * 2 > voti.size
+        return if (musica) null else if (volte(Rumore.ALLARME) >= 2) Rumore.ALLARME else if (volte(Rumore.SEGNALE) >= 2) Rumore.SEGNALE else null
+    }
 
     /** Parole, urla, risate, canto, brusio. Soglia bassa apposta: nel dubbio è una voce. */
     fun voce(voti: FloatArray): Boolean {

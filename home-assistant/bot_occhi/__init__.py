@@ -2,12 +2,17 @@
 Chiosco, ospiti e altri utenti ricevono 403 anche chiedendo a mano. Niente viene registrato qui: la diretta passa e basta."""
 import asyncio
 import logging
+import time
 
 import voluptuous as vol
 from aiohttp import ClientError, ClientTimeout, WSMsgType, web
 
 from homeassistant.components.http import HomeAssistantView
+from homeassistant.core import callback
+from homeassistant.util import slugify
 from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import label_registry as lr
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 DOMAIN = "bot_occhi"
@@ -29,8 +34,19 @@ def adulto(hass, request):
 async def async_setup(hass, config):
     diretta = Diretta(hass)
     memoria = config[DOMAIN]["memoria"].rstrip("/")
-    for vista in (Elenco(hass, memoria), Pezzo(hass, memoria), Cancella(hass, memoria), Pesa(hass, memoria), Guarda(hass, diretta), Manda(hass, diretta)):
+    for vista in (Elenco(hass, memoria), Pezzo(hass, memoria), Cancella(hass, memoria), Pesa(hass, memoria), Guarda(hass, diretta), Manda(hass, diretta), Suoni(hass, memoria), Suono(hass, memoria), SuoniFai(hass, memoria)):
         hass.http.register_view(vista)
+    hass.data[DOMAIN] = {}
+
+    async def sentito(e):
+        await reagisci(hass, e.data)
+
+    @callback
+    def imparo(e):
+        hass.data[DOMAIN] = {**e.data, "quando": time.time()}
+
+    hass.bus.async_listen("bot_suono", sentito)
+    hass.bus.async_listen("bot_imparo", imparo)
     return True
 
 
@@ -88,6 +104,128 @@ class Pesa(_Memoria):
         if not numero.isdecimal() or quanto not in ("1", "2", "3"):
             raise web.HTTPNotFound
         return await self.chiedi("POST", "eventi/pesa", json={"id": int(numero), "importanza": int(quanto)})
+
+
+# ---- suoni insegnati: elenco, esempi e reazioni
+
+AZIONI = ("scene", "script", "light")
+
+
+def telefoni(hass, persona):
+    """I servizi di notifica dei telefoni di una persona: li sa l'app di Home Assistant, dall'utente con cui è entrata."""
+    s = hass.states.get(persona)
+    utente = s and persona.startswith("person.") and s.attributes.get("user_id")
+    nomi = [slugify(f"mobile_app_{e.data.get('device_name', '')}") for e in hass.config_entries.async_entries("mobile_app") if utente and e.data.get("user_id") == utente]
+    return [n for n in nomi if hass.services.has_service("notify", n)]
+
+
+def ammessa(hass, entita):
+    """Una luce, una scena, uno script. Mai le cose delicate: un suono si può imitare, anche dalla TV."""
+    if entita.split(".")[0] not in AZIONI or entita.startswith("script.bot_") or hass.states.get(entita) is None:
+        return False
+    voce = er.async_get(hass).async_get(entita)
+    delicate = {x.label_id for x in lr.async_get(hass).async_list_labels() if x.label_id in ("delicato", "delicato_da_acceso")}
+    return not (voce and voce.labels & delicate)
+
+
+def pulita(hass, r):
+    """La reazione com'è arrivata dalla plancia, solo con quello che conosciamo."""
+    if not isinstance(r, dict):
+        raise web.HTTPBadRequest
+    esito = {}
+    if persone := [p for p in r.get("avvisa") or [] if isinstance(p, str) and telefoni(hass, p)]:
+        esito["avvisa"] = persone
+    if frase := " ".join(str(r.get("frase") or "").split())[:200]:
+        esito["frase"] = frase
+        if r.get("casse") is True:
+            esito["casse"] = True
+    if isinstance(r.get("azione"), str) and ammessa(hass, r["azione"]):
+        esito["azione"] = r["azione"]
+    return esito
+
+
+async def reagisci(hass, d):
+    """Il bot ha riconosciuto un suono, ed è sicuro. Una parte che non riesce non ferma le altre."""
+    try:
+        r = pulita(hass, d.get("reazione"))
+    except web.HTTPBadRequest:
+        return
+    quando = d.get("quando") or time.time()
+    tardi = time.time() - quando > 120          # era scollegato: l'avviso serve ancora, accendere una luce no
+    nome = str(d.get("nome") or "un suono")[:40]
+    fai = [("notify", n, {"title": f"🔔 {nome}", "message": f"Il bot l'ha sentito alle {time.strftime('%H:%M', time.localtime(quando))}.",
+                          "data": {"ttl": 0, "priority": "high", "clickAction": "/bot-casa/guardia", "url": "/bot-casa/guardia"}}) for p in r.get("avvisa", []) for n in telefoni(hass, p)]
+    if not tardi:
+        if "frase" in r:
+            if r.get("casse") and hass.services.has_service("script", "annuncio"):
+                fai.append(("script", "annuncio", {"messaggio": r["frase"]}))
+            else:          # la dice il bot, anche se non vede nessuno
+                hass.bus.async_fire("bot_avviso", {"id": "suono", "messaggio": r["frase"], "urgente": True, "conserva": False})
+        if "azione" in r:
+            fai.append(("homeassistant", "turn_on", {"entity_id": r["azione"]}))
+    for dominio, servizio, dati in fai:
+        try:
+            await hass.services.async_call(dominio, servizio, dati, blocking=False)
+        except Exception:          # un telefono tolto, uno script cancellato
+            LOG.exception("reazione %s.%s non riuscita", dominio, servizio)
+
+
+class Suoni(_Memoria):
+    url = "/api/bot_occhi/suoni"
+    name = "api:bot_occhi:suoni"
+
+    async def get(self, request):
+        adulto(self.hass, request)
+        try:
+            async with async_get_clientsession(self.hass).get(f"{self.memoria}/suoni", timeout=ClientTimeout(total=15)) as r:
+                r.raise_for_status()
+                d = await r.json()
+        except (ClientError, asyncio.TimeoutError):
+            raise web.HTTPBadGateway from None
+        d["imparo"] = self.hass.data[DOMAIN]
+        d["persone"] = [{"id": s.entity_id, "nome": s.name} for s in self.hass.states.async_all("person") if telefoni(self.hass, s.entity_id)]
+        d["azioni"] = sorted(({"id": s.entity_id, "nome": s.name} for s in self.hass.states.async_all(AZIONI) if ammessa(self.hass, s.entity_id)), key=lambda x: (AZIONI.index(x["id"].split(".")[0]), x["nome"].lower()))
+        return self.json(d, headers={"Cache-Control": "private, no-store"})
+
+
+class Suono(_Memoria):
+    url = "/api/bot_occhi/suono/{numero}"
+    name = "api:bot_occhi:suono"
+
+    async def get(self, request, numero):
+        adulto(self.hass, request)
+        if not numero.isdecimal():
+            raise web.HTTPNotFound
+        return await self.chiedi("GET", f"suoni/{numero}")
+
+
+class SuoniFai(_Memoria):
+    url = "/api/bot_occhi/suoni/{cosa}"
+    name = "api:bot_occhi:suoni:fai"
+    DOVE = {"nuovo": "suoni/nuovo", "cambia": "suoni/cambia", "togli": "suoni/togli", "esempio": "suoni/esempio/togli", "etichetta": "eventi/etichetta"}
+
+    async def post(self, request, cosa):
+        adulto(self.hass, request)
+        try:
+            d = await request.json()
+        except ValueError:
+            raise web.HTTPBadRequest from None
+        if not isinstance(d, dict):
+            raise web.HTTPBadRequest
+        if cosa == "impara":          # 0 = smetti
+            self.hass.data[DOMAIN] = {}
+            self.hass.bus.async_fire("bot_impara", {"id": int(d.get("id") or 0)})
+            return self.json({})
+        if cosa == "prova":
+            await reagisci(self.hass, {"nome": d.get("nome"), "reazione": d.get("reazione")})
+            return self.json({})
+        if cosa not in self.DOVE:
+            raise web.HTTPNotFound
+        if "reazione" in d:
+            d["reazione"] = pulita(self.hass, d["reazione"])
+        r = await self.chiedi("POST", self.DOVE[cosa], json=d)
+        self.hass.bus.async_fire("bot_suoni")          # il telefono rilegge l'elenco
+        return r
 
 
 class Diretta:

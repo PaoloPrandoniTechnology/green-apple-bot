@@ -305,15 +305,19 @@ class Volto(ctx: Context) : View(ctx) {
         if (dorme && abs(e[0]) < .01f && ombra > .6f) fra(1000) else {
             // a riposo quasi sempre è fermo: si ridisegna in fretta solo se qualcosa si muove, così il processore resta libero per ascoltare
             val muove = stato != Stato.RIPOSO || preme || fl > 0 || abs(pupilla - iridePupilla) > .05f || abs(strizza - abbagliato) > .03f || abs(buio - alBuio) > .05f || scena != 0 || chiude > 0 || ora - occhiolino in -50..750 || vita > .02f || fusa || abs(e[LAC]) > .05f || abs(gx - x) + abs(gy - y) > .02f || abs(testaMeta - testa) > .1f || e.indices.any { abs(meta[it] - e[it]) > .015f }
-            // lo schermo aggiunge fino a 16 ms suoi: così vengono 30 disegni al secondo quando c'è da guardarlo e 20 a riposo, che pesano un terzo in meno
-            fra(if (muove) max(1L, (if (scatto && stato == Stato.PARLO) 8 else if (stato == Stato.RIPOSO && scena == 0) 38 else 22) - (SystemClock.uptimeMillis() - ora)) else min(150L, max(10L, sbatti - ora)))
+            // pupilla che si adatta, coda di un'espressione, sguardo che insegue di pochi punti: così piano che 13 disegni al secondo non si notano
+            val piano = stato == Stato.RIPOSO && scena == 0 && !preme && fl <= 0 && chiude <= 0 && ora - occhiolino !in -50..750 && vita <= .02f && abs(gx - x) + abs(gy - y) < .06f && abs(testaMeta - testa) < .4f && e.indices.none { abs(meta[it] - e[it]) > .08f }
+            // lo schermo aggiunge fino a 16 ms suoi: così vengono 30 disegni al secondo quando c'è da guardarlo, 20 a riposo e 13 se si muove piano
+            val resta = max(1L, (if (piano) 60 else if (scatto && stato == Stato.PARLO) 8 else if (stato == Stato.RIPOSO && scena == 0) 38 else 22) - (SystemClock.uptimeMillis() - ora))
+            val battera = max(1L, sbatti - ora)          // il battito delle palpebre non aspetta
+            fra(if (!muove) min(150L, max(10L, battera)) else if (piano) min(resta, battera) else resta)
         }
     }
 
     /** Sopra l'ombra del sonno, così si vede anche mentre dorme; si sposta piano come il volto. */
     private fun insegna(c: Canvas, u: Float, ora: Long) {
-        val diretta = segno == 2; val g = if (diretta) 7f * u else 4.2f * u; val x = width - 9 * u + sin(ora / 53000.0).toFloat() * 3 * u; val y = 12 * u + cos(ora / 71000.0).toFloat() * 3 * u
-        val testo = if (diretta) "IN DIRETTA" else "guardia"
+        val diretta = segno >= 2; val g = if (diretta) 7f * u else 4.2f * u; val x = width - 9 * u + sin(ora / 53000.0).toFloat() * 3 * u; val y = 12 * u + cos(ora / 71000.0).toFloat() * 3 * u
+        val testo = when (segno) { 3 -> "IMPARO"; 2 -> "IN DIRETTA"; else -> "guardia" }
         p.shader = null; p.style = Paint.Style.FILL; p.textAlign = Paint.Align.RIGHT; p.textSize = g
         p.color = if (diretta) Color.rgb(255, 72, 60) else Color.rgb(150, 112, 40)
         c.drawText(testo, x, y, p); c.drawCircle(x - p.measureText(testo) - g * .75f, y - g * .35f, g * .32f, p)

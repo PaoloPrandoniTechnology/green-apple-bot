@@ -41,7 +41,11 @@ object Diario {
     private var file: File? = null
     private val ora = SimpleDateFormat("dd/MM HH:mm:ss.SSS", Locale.ITALY)
 
-    fun apri(ctx: Context) { file = ctx.getExternalFilesDir(null)?.let { File(it, "diario.txt") } }
+    fun apri(ctx: Context) { file = ctx.getExternalFilesDir(null)?.let { File(it, "diario.txt") }
+        // se si blocca Android lo riavvia da solo (è la schermata Home), ma senza questa riga non se ne saprebbe niente
+        val prima = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { t, e -> scrivi("BLOCCATO in ${t.name}: ${e.javaClass.simpleName} ${e.stackTrace.firstOrNull { "prandoni" in it.className }}"); prima?.uncaughtException(t, e) }
+    }
 
     @Synchronized fun scrivi(testo: String, e: Throwable? = null) {
         Log.i("Bot", testo, e)

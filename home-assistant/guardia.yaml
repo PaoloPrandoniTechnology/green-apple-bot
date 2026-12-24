@@ -7,4 +7,4 @@ bot_occhi:
 input_boolean:
   bot_sorveglia:
     name: Guardia
-    icon: mdi:shield-eye
+    icon: mdi:shield-search

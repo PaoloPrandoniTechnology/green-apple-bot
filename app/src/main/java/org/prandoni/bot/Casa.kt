@@ -47,6 +47,10 @@ class Casa(private val pref: SharedPreferences, private val eventi: Eventi) {
         /** Un avviso della casa o un timer scaduto. Vero se c'è qualcuno davanti. */
         fun avviso(testo: String, urgente: Boolean, conserva: Boolean): Boolean
         fun finita(errore: String?)
+        /** Dalla plancia: impara questo suono, o 0 = smetti. */
+        fun impara(id: Int)
+        /** L'elenco dei suoni è cambiato. */
+        fun suoni()
         /** Qualcuno di casa ha aperto la diretta dalla plancia, o l'ha chiusa. Si ripete ogni dieci secondi finché è aperta. */
         fun diretta(video: Boolean, audio: Boolean, chi: String)
     }
@@ -60,11 +64,13 @@ class Casa(private val pref: SharedPreferences, private val eventi: Eventi) {
     private var idCapisce = -1; private var compito: JSONObject? = null
     @Volatile private var ws: WebSocket? = null
     private var chiusa = false
+    @Volatile private var pronta = false            // accesso riconosciuto: prima, qualunque altro messaggio farebbe chiudere il collegamento a Home Assistant
+    private val rimasti = ArrayDeque<Pair<String, JSONObject>>()  // eventi importanti successi mentre era scollegato
     private var numero = 0
     private var idStati = -1
     private var idPipeline = -1
     private var idAvvisi = -1
-    private var idDiretta = -1
+    private var idDiretta = -1; private var idImpara = -1; private var idSuoni = -1
     private var idFatto = -1; private var fatto: ((String) -> Unit)? = null      // operazione delicata mandata, si aspetta l'esito
     private var chiesto: String? = null             // operazione delicata nata in questo giro
     private var controllato = false                 // gli è già stato detto che non ha fatto niente
@@ -85,7 +91,7 @@ class Casa(private val pref: SharedPreferences, private val eventi: Eventi) {
     private var ultima = 0L
     private val frase = ArrayList<ByteArray>()      // audio di questo giro
     private var mandati = 0                         // blocchi di [frase] già mandati in diretta
-    private var tentativi = 0
+    private var tentativi = 0; private var fallite = 0
 
     val paginaAccesso = "$URL/auth/authorize?response_type=code&client_id=${Uri.encode("$URL/")}&redirect_uri=${Uri.encode(RITORNO)}"
 
@@ -110,7 +116,7 @@ class Casa(private val pref: SharedPreferences, private val eventi: Eventi) {
                     // solo 400 vuol dire accesso revocato: con 403 (indirizzo bloccato) o errori di passaggio l'accesso si tiene e si riprova
                     if (codice == 400) { pref.edit().remove("rinnovo").apply(); eventi.serveAccesso(); return@post }
                     if (codice != 200) return@post caduta()
-                    val j = JSONObject(testo)
+                    val j = try { JSONObject(testo) } catch (_: org.json.JSONException) { return@post caduta() }
                     if (j.has("refresh_token")) pref.edit().putString("rinnovo", j.getString("refresh_token")).apply()
                     apri(j.getString("access_token"))
                 }
@@ -120,9 +126,9 @@ class Casa(private val pref: SharedPreferences, private val eventi: Eventi) {
 
     private fun apri(accesso: String) {
         if (chiusa) return
-        ws?.cancel()
+        pronta = false; ws?.cancel()
         ws = http.newWebSocket(Request.Builder().url(URL.replaceFirst("http", "ws") + "/api/websocket").build(), object : WebSocketListener() {
-            override fun onMessage(webSocket: WebSocket, text: String) { ui.post { if (webSocket === ws) messaggio(JSONObject(text), accesso) } }
+            override fun onMessage(webSocket: WebSocket, text: String) { ui.post { if (webSocket === ws) try { messaggio(JSONObject(text), accesso) } catch (e: org.json.JSONException) { Diario.scrivi("messaggio non capito: ${e.message?.take(60)}") } } }
             override fun onClosed(webSocket: WebSocket, code: Int, reason: String) { ui.post { if (webSocket === ws) caduta() } }
             override fun onClosing(webSocket: WebSocket, code: Int, reason: String) { webSocket.close(1000, null) }
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) { ui.post { if (webSocket === ws) caduta() } }
@@ -130,7 +136,7 @@ class Casa(private val pref: SharedPreferences, private val eventi: Eventi) {
     }
 
     private fun caduta() {
-        ws = null
+        ws = null; pronta = false
         eventi.collegata(false)
         esito(Logica.scusa("senza conferma"))
         attese.values.toList().also { attese.clear() }.forEach { it(null) }
@@ -142,7 +148,7 @@ class Casa(private val pref: SharedPreferences, private val eventi: Eventi) {
     @Synchronized private fun invia(tipo: String, vararg campi: Pair<String, Any?>): Int {
         val j = JSONObject().put("id", ++numero).put("type", tipo)
         campi.forEach { (k, v) -> if (v != null) j.put(k, v) }
-        ws?.send(j.toString())
+        if (pronta) ws?.send(j.toString())
         return numero
     }
 
@@ -151,13 +157,15 @@ class Casa(private val pref: SharedPreferences, private val eventi: Eventi) {
             "auth_required" -> ws?.send(JSONObject().put("type", "auth").put("access_token", accesso).toString())
             "auth_invalid" -> caduta()
             "auth_ok" -> {
-                numero = 0; idCapisce = -1; compito = null
+                numero = 0; pronta = true; idCapisce = -1; compito = null
                 idStati = invia("subscribe_entities", "entity_ids" to JSONArray(ENTITA))
                 idPipeline = invia("assist_pipeline/pipeline/list")
                 idAvvisi = invia("subscribe_events", "event_type" to "bot_avviso")
                 idDiretta = invia("subscribe_events", "event_type" to "bot_diretta")
+                idImpara = invia("subscribe_events", "event_type" to "bot_impara"); idSuoni = invia("subscribe_events", "event_type" to "bot_suoni")
                 // se si è spento a metà, una foto può essere rimasta in Home Assistant
                 aspetta("image/list") { r -> r?.optJSONArray("result")?.let { l -> for (i in 0 until l.length()) l.getJSONObject(i).let { if (it.optString("name") == FOTO) invia("image/delete", "image_id" to it.getString("id")) } } }
+                while (rimasti.isNotEmpty()) rimasti.removeFirst().let { evento(it.first, it.second) }
                 eventi.collegata(true)
             }
             "result" -> when {
@@ -172,7 +180,7 @@ class Casa(private val pref: SharedPreferences, private val eventi: Eventi) {
                 !m.optBoolean("success") -> {
                     Diario.scrivi("richiesta rifiutata: ${m.optJSONObject("error")?.optString("code")}")
                     // Home Assistant si sta ancora avviando: senza elenco userebbe la pipeline sbagliata, senza riserva né memoria
-                    if (m.getInt("id") == idPipeline) ui.postDelayed({ if (ws != null) idPipeline = invia("assist_pipeline/pipeline/list") }, 5000)
+                    if (m.getInt("id") == idPipeline) ui.postDelayed({ if (pronta) idPipeline = invia("assist_pipeline/pipeline/list") }, 5000)
                     if (m.getInt("id") == idGiro || m.getInt("id") in gara) { chiudiGiro(); eventi.finita("rifiutata") }
                 }
             }
@@ -187,6 +195,8 @@ class Casa(private val pref: SharedPreferences, private val eventi: Eventi) {
                     evento("bot_ricevuto", JSONObject().put("id", d.optString("id")).put("visto", visto))
                 }
                 idDiretta -> m.getJSONObject("event").getJSONObject("data").let { d -> eventi.diretta(d.optBoolean("video"), d.optBoolean("audio"), d.optString("chi")) }
+                idImpara -> eventi.impara(m.getJSONObject("event").getJSONObject("data").optInt("id"))
+                idSuoni -> eventi.suoni()
                 idGiro -> giro(m.getJSONObject("event"))
                 idCapisce -> imparato(m.getJSONObject("event"))
                 in gara -> trascrizione(m.getInt("id"), m.getJSONObject("event"))
@@ -203,9 +213,9 @@ class Casa(private val pref: SharedPreferences, private val eventi: Eventi) {
             "stt-end" -> sentito(d.getJSONObject("stt_output").optString("text"))
             "error" -> {
                 Diario.scrivi("trascrizione: ${d.optString("code")}")
-                gara.remove(id)
+                gara.remove(id); fallite++
                 val silenzio = d.optString("code") == "stt-no-text-recognized"
-                if (silenzio || gara.isEmpty() && tentativi >= RISERVE) { chiudiGiro(); eventi.finita(d.optString("code")) }
+                if (silenzio || gara.isEmpty() && (tentativi >= RISERVE || fallite >= 2)) { chiudiGiro(); eventi.finita(d.optString("code")) }
                 else if (gara.isEmpty()) { basta(); ui.removeCallbacks(riserva); riserva.run() }
             }
         }
@@ -232,7 +242,7 @@ class Casa(private val pref: SharedPreferences, private val eventi: Eventi) {
 
     private fun evento(tipo: String, dati: JSONObject) { invia("fire_event", "event_type" to tipo, "event_data" to dati) }
     /** «Sono acceso»: se smette di dirlo Home Assistant avvisa sul telefono. */
-    fun vivo(carica: Int, inCarica: Boolean) { if (ws != null) evento("bot_vivo", JSONObject().put("carica", carica).put("in_carica", inCarica)) }
+    fun vivo(carica: Int, inCarica: Boolean) { if (pronta) evento("bot_vivo", JSONObject().put("carica", carica).put("in_carica", inCarica)) }
 
     /** Dopo un sì. Parte una volta sola: Home Assistant toglie la richiesta prima di eseguirla, e qui non si ripete mai. */
     fun esegui(quale: String, poi: (String) -> Unit) {
@@ -245,7 +255,11 @@ class Casa(private val pref: SharedPreferences, private val eventi: Eventi) {
     fun rinuncia() { invia("call_service", "domain" to "input_text", "service" to "set_value", "service_data" to JSONObject().put("entity_id", SOSPESO).put("value", "")) }
 
     private val attese = HashMap<Int, (JSONObject?) -> Unit>()          // richiesta → chi aspetta la risposta; null se cade il collegamento
-    private fun aspetta(tipo: String, vararg campi: Pair<String, Any?>, poi: (JSONObject?) -> Unit) { if (ws == null) poi(null) else attese[invia(tipo, *campi)] = poi }
+    private fun aspetta(tipo: String, vararg campi: Pair<String, Any?>, poi: (JSONObject?) -> Unit) {
+        if (!pronta) return poi(null)
+        val n = invia(tipo, *campi); attese[n] = poi
+        ui.postDelayed({ if (attese[n] === poi) { attese.remove(n); poi(null) } }, 60_000)          // se no la foto resterebbe là e nessuno saprebbe niente
+    }
 
     /** Un accesso fresco per una richiesta sola: quello del collegamento dura mezz'ora. null se non si riesce. */
     private fun pass(poi: (String?) -> Unit) {
@@ -282,21 +296,32 @@ class Casa(private val pref: SharedPreferences, private val eventi: Eventi) {
 
     /** Un evento della guardia: il ricordo va nel Proxmox, a Home Assistant solo la notizia, per gli avvisi. */
     fun guardia(e: Evento, vuota: Boolean, poi: (Int) -> Unit) {
-        if (ws != null) evento("bot_evento", JSONObject().put("tipo", e.tipo).put("testo", e.testo).put("importanza", e.importanza).put("vuota", vuota))
+        val notizia = JSONObject().put("tipo", e.tipo).put("testo", e.testo).put("importanza", e.importanza).put("vuota", vuota)
+        if (pronta) evento("bot_evento", notizia) else if (e.importanza >= 3) piuTardi("bot_evento", notizia)
         memoria.guardia(e, poi)
     }
+    /** Un vetro rotto o il citofono si dicono anche in ritardo, appena torna il collegamento. */
+    private fun piuTardi(tipo: String, d: JSONObject) { rimasti.add(tipo to d.put("quando", System.currentTimeMillis() / 1000)); if (rimasti.size > 5) rimasti.removeFirst() }
+
+    // ---- suoni insegnati: gli esempi stanno nel Proxmox, la reazione la esegue Home Assistant (bot_occhi)
+    fun suono(s: Suono) { val d = JSONObject().put("id", s.id).put("nome", s.nome).put("reazione", JSONObject(s.reazione)); if (pronta) evento("bot_suono", d) else piuTardi("bot_suono", d) }
+    /** A che punto è mentre impara: «ascolto», «preso», «voce», «vuoto», «finito». */
+    fun imparo(id: Int, come: String, quanti: Int) { if (pronta) evento("bot_imparo", JSONObject().put("id", id).put("come", come).put("quanti", quanti)) }
+    fun suoni(poi: (JSONObject?) -> Unit) = memoria.suoni(poi)
+    fun esempio(suono: Int, impronta: ByteArray, wav: ByteArray?, simile: Float, poi: (Boolean) -> Unit) = memoria.esempio(suono, impronta, wav, simile, poi)
     fun descrivi(id: Int, testo: String) = memoria.descrivi(id, testo)
 
     // ---- diretta: passa da Home Assistant, che la dà solo agli adulti di casa. Non viene registrata.
     @Volatile private var onda: WebSocket? = null
-    private var apro = false
+    private var apro = false; private var serve = false
     fun trasmetti(si: Boolean) {
+        serve = si
         if (!si) { onda?.close(1000, null); onda = null; return }
         if (onda != null || apro) return
         apro = true
         pass { accesso ->
             apro = false
-            if (accesso == null || onda != null) return@pass
+            if (accesso == null || onda != null || !serve) return@pass          // intanto hanno chiuso
             onda = http.newWebSocket(Request.Builder().url(URL.replaceFirst("http", "ws") + "/api/bot_occhi/manda").header("Authorization", "Bearer $accesso").build(), object : WebSocketListener() {
                 override fun onClosing(webSocket: WebSocket, code: Int, reason: String) { webSocket.close(1000, null); if (onda === webSocket) onda = null }
                 override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) { Diario.scrivi("diretta caduta: ${response?.code ?: t.javaClass.simpleName}"); if (onda === webSocket) onda = null }
@@ -347,7 +372,7 @@ class Casa(private val pref: SharedPreferences, private val eventi: Eventi) {
 
     /** Ogni tanto, a riposo: fa leggere a Gemini una conversazione finita e tiene quello che vale la pena ricordare. */
     fun impara() {
-        if (ws == null || capisce == null || compito != null && System.currentTimeMillis() - imparaDa < 120_000) return
+        if (!pronta || capisce == null || compito != null && System.currentTimeMillis() - imparaDa < 120_000) return
         imparaDa = System.currentTimeMillis()
         memoria.compito { c ->
             compito = c ?: return@compito
@@ -433,7 +458,7 @@ class Casa(private val pref: SharedPreferences, private val eventi: Eventi) {
     /** Fa partire un giro ascolto → Gemini. L'audio che arriva prima della conferma di HA viene tenuto da parte. */
     @Synchronized fun ascolta() {
         chiudiGiro()
-        frase.clear(); mandati = 0; tentativi = 0; aperto = true
+        frase.clear(); mandati = 0; tentativi = 0; fallite = 0; aperto = true
         val ora = System.currentTimeMillis()
         if (ora - ultima > 5 * 60_000) conversazione = null       // dopo 5 minuti si ricomincia da capo
         ultima = ora
@@ -470,7 +495,7 @@ class Casa(private val pref: SharedPreferences, private val eventi: Eventi) {
     @Synchronized fun basta() {
         if (canale >= 0) manda(canale, ByteArray(0))
         canale = -1
-        ui.removeCallbacks(riserva); ui.postDelayed(riserva, 2000)
+        ui.removeCallbacks(riserva); ui.postDelayed(riserva, 1600)          // nove volte su dieci arriva prima (diario del 23 e 24/12/2026)
     }
 
     /**

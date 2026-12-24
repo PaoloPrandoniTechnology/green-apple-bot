@@ -39,10 +39,15 @@ class Memoria(private val pref: SharedPreferences, http: OkHttpClient) {
             Diario.scrivi(if (it == null) "memoria: risposta di Gemini non valida" else "memoria: ${it.optInt("nuovi")} ricordi nuovi")
         }
 
+    private fun b(x: ByteArray?) = x?.let { android.util.Base64.encodeToString(it, android.util.Base64.NO_WRAP) }
+    /** L'elenco dei suoni con gli esempi. */
+    fun suoni(poi: (JSONObject?) -> Unit) = chiama(calmo, "suoni", JSONObject(), poi)
+    fun esempio(suono: Int, impronta: ByteArray, wav: ByteArray?, simile: Float, poi: (Boolean) -> Unit) =
+        chiama(calmo, "suoni/esempio", JSONObject().put("suono", suono).put("impronta", b(impronta)).put("audio", b(wav)).put("simile", simile.toDouble())) { poi(it != null) }
+
     /** Un evento della guardia; [poi] riceve il suo numero, 0 se non è andata. */
     fun guardia(e: Evento, poi: (Int) -> Unit) {
-        fun b(x: ByteArray?) = x?.let { android.util.Base64.encodeToString(it, android.util.Base64.NO_WRAP) }
-        chiama(calmo, "guardia", JSONObject().put("tipo", e.tipo).put("testo", e.testo).put("chi", e.chi).put("importanza", e.importanza).put("foto", b(e.foto)).put("audio", b(e.wav))) { poi(it?.optInt("id") ?: 0) }
+        chiama(calmo, "guardia", JSONObject().put("tipo", e.tipo).put("testo", e.testo).put("chi", e.chi).put("importanza", e.importanza).put("foto", b(e.foto)).put("audio", b(e.wav)).put("suono", e.suono).put("sicuro", e.sicuro).put("impronta", b(e.impronta))) { poi(it?.optInt("id") ?: 0) }
     }
     fun descrivi(id: Int, testo: String) = chiama(calmo, "guardia", JSONObject().put("id", id).put("testo", testo)) {}
 
