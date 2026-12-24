@@ -339,7 +339,7 @@ class Volto(ctx: Context) : View(ctx) {
         }
     }
 
-    /** Il viso c'è solo con occhi e bocca insieme; gli altri volti stanno sul nero (scelta di Paolo, 24/12/2026). */
+    /** Il viso c'è solo con occhi e bocca insieme; gli altri volti stanno sul nero (dal 24/12/2026). */
     private val viso get() = tema == "Occhi e bocca"
     private fun misure() = if (viso) VISO else OCCHI
 

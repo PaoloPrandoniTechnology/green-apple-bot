@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 800" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif" role="img" aria-label="Schema a blocchi: telefono, Home Assistant, memoria e casa stanno in casa; Gemini e la voce di Google stanno su internet">
+<defs>
+<marker id="v" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10Z" fill="#7ed957"/></marker>
+<marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10Z" fill="#4fc3f7"/></marker>
+<marker id="m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10Z" fill="#c79bf2"/></marker>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10Z" fill="#ffb74d"/></marker>
+<marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10Z" fill="#ff8a80"/></marker>
+</defs><rect width="1280" height="800" rx="22" fill="#0f1419"/>
+<rect x="18" y="18" width="852" height="700" rx="18" fill="#7ed957" fill-opacity=".07" stroke="#7ed957" stroke-opacity=".55" stroke-dasharray="7 6"/><text x="40" y="50" fill="#7ed957" font-size="19" font-weight="700" letter-spacing="1">🏠 IN CASA TUA</text>
+<rect x="890" y="18" width="372" height="700" rx="18" fill="#ff8a80" fill-opacity=".07" stroke="#ff8a80" stroke-opacity=".55" stroke-dasharray="7 6"/><text x="912" y="50" fill="#ff8a80" font-size="19" font-weight="700" letter-spacing="1">☁️ SU INTERNET</text>
+<rect x="44" y="98" width="316" height="290" rx="16" fill="#1b232c" stroke="#7ed957" stroke-width="2" /><text x="64" y="140" font-size="28">📱</text><text x="108" y="132" fill="#fff" font-size="21" font-weight="700">Il telefono</text><text x="108" y="153" fill="#7ed957" font-size="14">occhi, orecchie, voce e faccia</text>
+<text x="66" y="184" fill="#cfd8dc" font-size="16">• sente il suo nome</text>
+<text x="66" y="209" fill="#cfd8dc" font-size="16">• riconosce visi e timbro di voce</text>
+<text x="66" y="234" fill="#cfd8dc" font-size="16">• vede persone, gatti e oggetti</text>
+<text x="66" y="259" fill="#cfd8dc" font-size="16">• riconosce rumori e suoni insegnati</text>
+<text x="66" y="284" fill="#cfd8dc" font-size="16">• copre i visi nelle foto</text>
+<text x="66" y="309" fill="#cfd8dc" font-size="16">• disegna il volto</text>
+<text x="66" y="334" fill="#cfd8dc" font-size="16"><tspan fill='#7ed957'>Tutto questo resta nel telefono</tspan></text>
+<rect x="530" y="98" width="316" height="290" rx="16" fill="#1b232c" stroke="#4fc3f7" stroke-width="2" /><text x="550" y="140" font-size="28">🏠</text><text x="594" y="132" fill="#fff" font-size="21" font-weight="700">Home Assistant</text><text x="594" y="153" fill="#4fc3f7" font-size="14">il centralino di casa</text>
+<text x="552" y="184" fill="#cfd8dc" font-size="16">• porta le frasi a Gemini</text>
+<text x="552" y="209" fill="#cfd8dc" font-size="16">• comanda i dispositivi</text>
+<text x="552" y="234" fill="#cfd8dc" font-size="16">• timer, promemoria e avvisi</text>
+<text x="552" y="259" fill="#cfd8dc" font-size="16">• chiede il sì per le cose delicate</text>
+<text x="552" y="284" fill="#cfd8dc" font-size="16">• la plancia con tutti i comandi</text>
+<text x="552" y="309" fill="#cfd8dc" font-size="16">• controlla chi può vedere gli eventi</text>
+<rect x="44" y="480" width="316" height="216" rx="16" fill="#1b232c" stroke="#c79bf2" stroke-width="2" stroke-dasharray="9 5"/><text x="64" y="522" font-size="28">🧩</text><text x="108" y="514" fill="#fff" font-size="21" font-weight="700">La memoria</text><text x="108" y="535" fill="#c79bf2" font-size="14">facoltativa: Proxmox, Raspberry…</text>
+<text x="66" y="566" fill="#cfd8dc" font-size="16">• ricordi, separati per persona</text>
+<text x="66" y="591" fill="#cfd8dc" font-size="16">• carattere, umore, confidenza</text>
+<text x="66" y="616" fill="#cfd8dc" font-size="16">• eventi della guardia, con le foto</text>
+<text x="66" y="641" fill="#cfd8dc" font-size="16">• suoni insegnati e reazioni</text>
+<text x="66" y="666" fill="#cfd8dc" font-size="16">• una copia dei ricordi ogni notte</text>
+<rect x="530" y="480" width="316" height="216" rx="16" fill="#1b232c" stroke="#ffb74d" stroke-width="2" /><text x="550" y="522" font-size="28">💡</text><text x="594" y="514" fill="#fff" font-size="21" font-weight="700">La casa e voi</text><text x="594" y="535" fill="#ffb74d" font-size="14">quello che si muove davvero</text>
+<text x="552" y="566" fill="#cfd8dc" font-size="16">• luci, prese, TV, riscaldamento</text>
+<text x="552" y="591" fill="#cfd8dc" font-size="16">• cancello, solo dopo il tuo sì</text>
+<text x="552" y="616" fill="#cfd8dc" font-size="16">• notifiche sui vostri telefoni</text>
+<text x="552" y="641" fill="#cfd8dc" font-size="16">• altoparlanti di casa</text>
+<rect x="1010" y="98" width="222" height="290" rx="16" fill="#1b232c" stroke="#ff8a80" stroke-width="2" /><text x="1030" y="140" font-size="28">✨</text><text x="1074" y="132" fill="#fff" font-size="21" font-weight="700">Gemini</text><text x="1074" y="153" fill="#ff8a80" font-size="14">piano gratuito</text>
+<text x="1032" y="184" fill="#cfd8dc" font-size="16">• trascrive la voce</text>
+<text x="1032" y="209" fill="#cfd8dc" font-size="16">• capisce e risponde</text>
+<text x="1032" y="234" fill="#cfd8dc" font-size="16">• decide che cosa</text>
+<text x="1032" y="259" fill="#cfd8dc" font-size="16">&#160;&#160;&#160;ricordare</text>
+<text x="1032" y="284" fill="#cfd8dc" font-size="16">• guarda una foto,</text>
+<text x="1032" y="309" fill="#cfd8dc" font-size="16">&#160;&#160;&#160;se lo permetti</text>
+<rect x="1010" y="480" width="222" height="216" rx="16" fill="#1b232c" stroke="#ff8a80" stroke-width="2" /><text x="1030" y="522" font-size="28">🔊</text><text x="1074" y="514" fill="#fff" font-size="21" font-weight="700">Voce Google</text><text x="1074" y="535" fill="#ff8a80" font-size="14">legge la risposta</text>
+<text x="1032" y="566" fill="#cfd8dc" font-size="16">• riceve solo il</text>
+<text x="1032" y="591" fill="#cfd8dc" font-size="16">&#160;&#160;&#160;testo da dire</text>
+<text x="1032" y="616" fill="#cfd8dc" font-size="16">• se manca, parla la</text>
+<text x="1032" y="641" fill="#cfd8dc" font-size="16">&#160;&#160;&#160;voce del telefono</text>
+<path d="M364 170 H524" fill="none" stroke="#7ed957" stroke-width="3" stroke-linejoin="round" marker-end="url(#v)"/>
+<text x="444" y="160" fill="#7ed957" font-size="15" font-weight="600" text-anchor="middle">la tua frase</text>
+<path d="M526 235 H366" fill="none" stroke="#4fc3f7" stroke-width="3" stroke-linejoin="round" marker-end="url(#b)"/>
+<text x="444" y="225" fill="#4fc3f7" font-size="15" font-weight="600" text-anchor="middle">la risposta</text>
+<path d="M364 300 H524" fill="none" stroke="#7ed957" stroke-width="3" stroke-linejoin="round" marker-end="url(#v)"/>
+<text x="444" y="290" fill="#7ed957" font-size="15" font-weight="600" text-anchor="middle">eventi e diretta</text>
+<path d="M850 170 H1004" fill="none" stroke="#4fc3f7" stroke-width="3" stroke-linejoin="round" marker-end="url(#b)"/>
+<text x="945" y="160" fill="#4fc3f7" font-size="15" font-weight="600" text-anchor="middle">domanda</text>
+<path d="M1006 235 H852" fill="none" stroke="#ff8a80" stroke-width="3" stroke-linejoin="round" marker-end="url(#g)"/>
+<text x="945" y="225" fill="#ff8a80" font-size="15" font-weight="600" text-anchor="middle">risposta</text>
+<path d="M688 392 V474" fill="none" stroke="#ffb74d" stroke-width="3" stroke-linejoin="round" marker-end="url(#a)"/>
+<text x="700" y="440" fill="#ffb74d" font-size="15" font-weight="600" text-anchor="start">comandi e notifiche</text>
+<path d="M150 392 V474" fill="none" stroke="#c79bf2" stroke-width="3" stroke-linejoin="round" marker-end="url(#m)" marker-start="url(#m)"/>
+<text x="164" y="428" fill="#c79bf2" font-size="15" font-weight="600" text-anchor="start">ricordi, umore,</text>
+<text x="164" y="448" fill="#c79bf2" font-size="15" font-weight="600" text-anchor="start">eventi, suoni</text>
+<path d="M570 392 V430 H444 V588 H366" fill="none" stroke="#c79bf2" stroke-width="3" stroke-linejoin="round" marker-end="url(#m)" marker-start="url(#m)"/>
+<text x="452" y="520" fill="#c79bf2" font-size="15" font-weight="600" text-anchor="start">per la</text>
+<text x="452" y="540" fill="#c79bf2" font-size="15" font-weight="600" text-anchor="start">plancia</text>
+<path d="M202 94 V74 H1247 V588 H1238" fill="none" stroke="#ff8a80" stroke-width="3" stroke-linejoin="round" marker-end="url(#g)"/>
+<text x="640" y="66" fill="#ff8a80" font-size="15" font-weight="600" text-anchor="middle">solo il testo da leggere ad alta voce</text>
+<text x="640" y="752" fill="#90a4ae" font-size="16" text-anchor="middle">Visi, timbri di voce e foto degli eventi restano a sinistra. A destra vanno le frasi dette mentre è sveglio, con i ricordi che c’entrano,</text>
+<text x="640" y="776" fill="#90a4ae" font-size="16" text-anchor="middle">e una foto coi visi coperti solo se accendi «Foto a Gemini».</text></svg>

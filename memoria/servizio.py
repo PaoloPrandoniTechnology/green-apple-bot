@@ -1,0 +1,209 @@
+"""Servizio HTTP della memoria (porta 8098). L'app riceve la chiave una volta sola, al primo collegamento; poi serve sempre."""
+import base64, glob, json, os, secrets, sqlite3, threading, time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from eventi import Eventi
+from memoria import Memoria
+from suoni import Suoni
+
+DATI = os.environ.get("MEMORIA", "/opt/memoria/dati")
+COPIE = os.environ.get("COPIE", "/copie")
+CHIAVE = os.path.join(DATI, "chiave")
+USATA = CHIAVE + ".usata"
+blocco = threading.Lock()
+ultima = ["mai"]          # ultima copia riuscita da quando è acceso
+mem = Memoria(os.path.join(DATI, "memoria.db"))
+eventi = Eventi(mem.db, os.path.join(COPIE, "eventi"))          # foto e rumori sul disco grande
+suoni = Suoni(mem.db, os.path.join(COPIE, "suoni"), eventi)
+PLANCIA = ("/calma", "/indietro", "/eventi/cancella", "/eventi/pesa", "/eventi/etichetta", "/suoni/nuovo", "/suoni/cambia", "/suoni/togli", "/suoni/esempio/togli")
+CASA = os.environ.get("CASA", "")          # indirizzo di Home Assistant: solo da lì, senza chiave, si vede e si rimette a posto il carattere
+
+
+def chiave():
+    try:
+        with open(CHIAVE) as f:
+            return f.read()
+    except FileNotFoundError:
+        return ""
+
+
+class Servizio(BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+    timeout = 60
+    disable_nagle_algorithm = True
+
+    def da_casa(self):
+        return bool(CASA) and self.client_address[0] == CASA
+
+    def do_GET(self):
+        """Per la plancia: numeri e motivi generici, mai i ricordi né le parole di qualcuno. Gli eventi della guardia solo a Home Assistant, che controlla chi li chiede."""
+        if not self.da_casa():
+            return self.manda(404, {})
+        pezzi = self.path.strip("/").split("/")
+        if pezzi[0] == "eventi" and all(p.isdecimal() for p in pezzi[1:2]):
+            with blocco:          # si spedisce fuori dal blocco: uno scaricamento lento non deve far aspettare il bot
+                f = eventi.file(pezzi[1], pezzi[2]) if len(pezzi) == 3 else None
+                l = eventi.lista(int(pezzi[1]) if len(pezzi) == 2 else 0) if len(pezzi) < 3 else None
+            return self.manda(200, l) if l else self.manda(200, f[1], f[0]) if f else self.manda(404, {})
+        if pezzi[0] == "suoni" and len(pezzi) in (1, 2) and all(p.isdecimal() for p in pezzi[1:]):
+            with blocco:
+                f = suoni.audio(pezzi[1]) if len(pezzi) == 2 else None
+                l = suoni.lista() if len(pezzi) == 1 else None
+            return self.manda(200, l) if l else self.manda(200, f[1], f[0]) if f else self.manda(404, {})
+        if self.path != "/plancia":
+            return self.manda(404, {})
+        with blocco:
+            d = mem.carattere.plancia()
+        self.manda(200, d)
+
+    def do_POST(self):
+        lunga = self.headers.get("Content-Length") or "0"
+        if not lunga.isdecimal() or int(lunga) > (3_000_000 if self.path in ("/guardia", "/suoni/esempio") else 200_000):
+            self.close_connection = True
+            return self.manda(413, {})
+        with blocco:
+            abbina, buona = self.path == "/abbina", chiave()
+            plancia = self.path in PLANCIA and self.da_casa()
+            if not abbina and not plancia and not (buona and secrets.compare_digest(self.headers.get("Authorization", "").encode(), b"Bearer " + buona.encode())):
+                self.close_connection = True          # prima la chiave, poi si legge il resto
+                return self.manda(401, {})
+        corpo = self.rfile.read(int(lunga))
+        try:
+            with blocco:
+                if abbina:
+                    # si ridà finché nessuno l'ha usata: la prima risposta può perdersi per strada
+                    if os.path.exists(USATA):
+                        return self.manda(403, {})
+                    if not buona:
+                        buona = secrets.token_urlsafe(32)
+                        with open(os.open(CHIAVE, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f:
+                            f.write(buona)
+                    return self.manda(200, {"chiave": buona})
+                if not plancia and not os.path.exists(USATA):
+                    open(USATA, "w").close()
+                esito = self.fai(json.loads(corpo or b"{}"))
+            self.manda(200, esito)
+        except (ValueError, KeyError, TypeError, AttributeError, OverflowError, RecursionError) as e:
+            self.manda(400, {"errore": type(e).__name__})
+        except (sqlite3.Error, OSError) as e:
+            print("errore:", type(e).__name__, flush=True)
+            self.manda(500, {})
+
+    def fai(self, d):
+        if self.path == "/ricorda":
+            chi, conv, vuole = d["persona"], d["conv"], bool(d.get("iniziativa"))
+            nota = mem.ricorda(chi, d["domanda"], conv, vuole)
+            return {"nota": nota, "carattere": mem.carattere.nota(chi, conv, d["domanda"], vuole and "in sospeso:" not in nota), "eventi": eventi.ricordo(d["domanda"]) if chi and not vuole else "", "umore": round(mem.carattere.umore()[0], 2)}
+        if self.path == "/scambio":
+            mem.scambio(d["persona"], d["conv"], d["detto"], d["risposta"])
+            return {}
+        if self.path == "/compito":
+            return mem.compito()
+        if self.path == "/esito":
+            return {"nuovi": mem.esito(d["conv"], d["fino"], d["testo"], d["persona"])}
+        if self.path == "/evento":
+            if d.get("tipo"):
+                mem.carattere.evento(d["tipo"], d.get("persona") or "")
+            return {"umore": round(mem.carattere.umore()[0], 2)}
+        if self.path == "/guardia":
+            if d.get("id") and d.get("chi"):
+                eventi.identifica(d["id"], d["chi"])
+                return {}
+            if d.get("id"):
+                eventi.descrivi(d["id"], d["testo"])
+                return {}
+            d["suono"] = int(d.get("suono") or 0)
+            if d["suono"] and d.get("sicuro", True):
+                suoni.sentito(d["suono"])
+            return {"id": eventi.aggiungi(d)}
+        if self.path == "/mattino":
+            return {"testo": eventi.mattino(str(d.get("persona") or ""))}
+        if self.path == "/suoni":
+            return suoni.lista(impronte=True)
+        if self.path == "/suoni/esempio":
+            return {"id": suoni.esempio(d["suono"], base64.b64decode(d["impronta"], validate=True), True, base64.b64decode(d["audio"], validate=True) if d.get("audio") else None, d.get("simile") or 0)}
+        if self.path == "/suoni/nuovo":
+            return {"id": suoni.nuovo(d["nome"])}
+        if self.path == "/suoni/cambia":
+            suoni.cambia(d["id"], d.get("nome"), d.get("reazione"), d.get("frase"))
+            return {}
+        if self.path == "/suoni/togli":
+            suoni.togli(d["id"])
+            return {}
+        if self.path == "/suoni/esempio/togli":
+            suoni.togli_esempio(d["id"])
+            return {}
+        if self.path == "/eventi/etichetta":
+            return {"impara": suoni.etichetta(d["evento"], d["suono"])}
+        if self.path == "/eventi/pesa":
+            eventi.pesa(d["id"], d["importanza"])
+            return {}
+        if self.path == "/eventi/cancella":
+            if not d.get("tutti"):
+                int(d["id"])
+            return {"tolti": eventi.cancella(None if d.get("tutti") else d["id"])}
+        if self.path == "/dimentica":
+            eventi.dimentica(d["persona"])
+            mem.dimentica(d["persona"])
+            threading.Thread(target=dimentica_copie, args=(d["persona"],), daemon=True).start()
+            return {}
+        if self.path == "/calma":
+            mem.carattere.calma()
+            return {}
+        if self.path == "/indietro":
+            giorni = float(d["giorni"])
+            if not 1 <= giorni <= 90:
+                raise ValueError("giorni")
+            copia = sqlite3.connect(os.path.join(COPIE, "prima-di-tornare.db"))          # se ci si ripensa
+            mem.db.backup(copia)
+            copia.close()
+            mem.carattere.torna(time.time() - giorni * 86400)
+            return {}
+        if self.path == "/conta":
+            return mem.conta() | {"copia": ultima[0]}
+        raise KeyError(self.path)
+
+    def manda(self, codice, d, tipo="application/json; charset=utf-8"):
+        b = d if isinstance(d, bytes) else json.dumps(d, ensure_ascii=False).encode()
+        self.send_response(codice)
+        self.send_header("Content-Type", tipo)
+        self.send_header("Content-Length", str(len(b)))
+        self.end_headers()
+        self.wfile.write(b)
+
+    def log_message(self, *a):
+        pass          # quello che si dice in casa non finisce nei registri
+
+
+def dimentica_copie(persona):
+    """«Per sempre» vale anche per le copie di sicurezza, se no tornerebbe tutto col primo ripristino."""
+    for f in glob.glob(os.path.join(COPIE, "*.db")):
+        try:
+            m = Memoria(f)
+            Eventi(m.db, os.path.join(COPIE, "eventi")).dimentica(persona)
+            m.dimentica(persona)
+            m.db.close()
+        except (sqlite3.Error, OSError) as e:
+            print("copia non ripulita:", os.path.basename(f), type(e).__name__, flush=True)
+
+
+def ogni_notte():
+    """Toglie gli scambi vecchi e fa la copia del database (una per giorno della settimana)."""
+    while True:
+        time.sleep((27 - time.localtime().tm_hour) % 24 * 3600 or 86400)
+        try:
+            with blocco:
+                mem.pulizia()
+                eventi.pulizia()
+                mem.carattere.notte()
+                copia = sqlite3.connect(os.path.join(COPIE, f"memoria-{time.localtime().tm_wday}.db"))
+                mem.db.backup(copia)
+                copia.close()
+                ultima[0] = time.strftime("%d/%m/%Y %H:%M")
+        except Exception as e:          # qualunque cosa sia, domani notte si riprova: se il filo si ferma non si fanno più copie
+            print("notte non riuscita:", type(e).__name__, e, flush=True)
+
+
+if __name__ == "__main__":
+    os.umask(0o077)
+    threading.Thread(target=ogni_notte, daemon=True).start()
+    ThreadingHTTPServer(("", 8098), Servizio).serve_forever()

@@ -128,12 +128,12 @@ class LogicaTest {
     }
 
     @Test fun nomi() {
-        for ((detto, atteso) in listOf("Mi chiamo Marco." to "Marco", "Paolo" to "Paolo", "sono la Giulia" to "Giulia", "Anna Maria" to "Anna Maria", "il mio nome è luca" to "Luca",
+        for ((detto, atteso) in listOf("Mi chiamo Marco." to "Marco", "Luca" to "Luca", "sono la Giulia" to "Giulia", "Anna Maria" to "Anna Maria", "il mio nome è luca" to "Luca",
             "No." to null, "non te lo dico" to null, "sono stanco" to null, "Boh" to null, "" to null, "che ore sono?" to null, "accendi la luce in sala" to null, "Buonasera" to null, "che ore sono adesso" to null,
             "Ciao, io sono Marco" to "Marco", "sono tornato" to null, "Guarda qua" to null, "Ecco fatto" to null, "Bella giornata" to null))
             assertEquals(detto, atteso, Logica.nome(detto))
-        for ((detto, atteso) in listOf("Io sono Paolo, mi riconosci?" to "Paolo", "Mi chiamo Marco." to "Marco", "Ciao, sono Anna!" to "Anna", "Sono arrivato, accendi la luce" to null,
-            "Sono Paolo e vorrei la luce accesa" to null, "Che ore sono?" to null))
+        for ((detto, atteso) in listOf("Io sono Luca, mi riconosci?" to "Luca", "Mi chiamo Marco." to "Marco", "Ciao, sono Anna!" to "Anna", "Sono arrivato, accendi la luce" to null,
+            "Sono Luca e vorrei la luce accesa" to null, "Che ore sono?" to null))
             assertEquals(detto, atteso, Logica.presenta(detto))
         for ((detto, atteso) in listOf("Dimenticami." to "", "dimentica il mio viso" to "", "Dimentica Marco" to "marco", "dimentica il volto di Marco" to "marco", "dimentica Anna Maria" to "anna maria",
             "non dimenticare il latte" to null, "accendi la luce" to null))

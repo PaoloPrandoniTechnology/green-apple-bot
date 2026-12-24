@@ -1,0 +1,18 @@
+[Unit]
+Description=Memoria del bot Green Apple
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=memoria
+# l'indirizzo di Home Assistant lo mette installa.sh
+Environment=CASA=
+ExecStart=/usr/bin/python3 /opt/memoria/servizio.py
+Restart=on-failure
+ProtectSystem=strict
+ReadWritePaths=/opt/memoria/dati /copie
+NoNewPrivileges=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

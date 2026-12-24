@@ -1,5 +1,5 @@
 # Il carattere del bot nella plancia (/bot-casa, vista Carattere). Va in /config/packages/bot_carattere.yaml.
-# I numeri vivono nel server della memoria (04-proxmox/memoria-bot), che risponde senza chiave solo a Home Assistant
+# I numeri vivono nel server della memoria (cartella memoria/), che risponde senza chiave solo a Home Assistant
 # e non manda mai ricordi né parole di qualcuno: la plancia la vedono tutti.
 
 rest_command:

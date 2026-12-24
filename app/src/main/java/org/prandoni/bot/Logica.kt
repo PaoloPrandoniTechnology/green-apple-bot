@@ -373,7 +373,7 @@ object Logica {
         if (n.length < 2 || n.lowercase() in NON_NOMI || !n.all { it.isLetter() || it == ' ' }) return null
         return n.split(' ').joinToString(" ") { it.lowercase().replaceFirstChar(Char::uppercase) }
     }
-    /** «Io sono Paolo, mi riconosci?» detto di sua iniziativa. La maiuscola la mette chi trascrive, e solo ai nomi: «sono arrivato» non è un nome. */
+    /** «Io sono Anna, mi riconosci?» detto di sua iniziativa. La maiuscola la mette chi trascrive, e solo ai nomi: «sono arrivato» non è un nome. */
     fun presenta(testo: String): String? = Regex("(?:ciao,? )?(?:io )?(?:mi chiamo|sono|il mio nome è) (\\p{Lu}\\p{Ll}+)(?:[.,!?].*)?", RegexOption.DOT_MATCHES_ALL)
         .matchEntire(testo.trim().replaceFirstChar(Char::lowercase))?.groupValues?.get(1)?.takeIf { it.lowercase() !in NON_NOMI }
 

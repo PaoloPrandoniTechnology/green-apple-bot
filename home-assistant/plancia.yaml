@@ -1,5 +1,6 @@
 # Plancia del bot. In Home Assistant: Impostazioni → Plance → Aggiungi plancia → Nuova da zero, poi matita →
-# tre puntini → Editor di configurazione testuale, e incolla tutto. Se non usi la memoria togli le viste Carattere e Guardia.
+# tre puntini → Editor di configurazione testuale, e incolla tutto. Se non usi la memoria togli le viste Carattere, Guardia e Suoni
+# e, nella prima, le sezioni con le carte custom:bot-occhi.
 views:
 - title: Green Apple
   path: bot
@@ -203,7 +204,7 @@ views:
       content: |-
         Quando dorme, l'audio esce dal telefono solo dopo la parola di attivazione. Quando è sveglio, quello che si dice nella stanza va a Google per essere capito.
 
-        **Guardia**: le foto e i rumori degli eventi restano in casa, sul Proxmox. Le voci non vengono mai salvate.
+        **Guardia**: le foto e i rumori degli eventi restano in casa, sul computer della memoria. Le voci non vengono mai salvate.
 
         **Foto a Gemini**: solo se è acceso una foto può andare a Google, coi visi coperti, quando gli chiedi che cosa vede o per descrivere un evento.
   icon: mdi:robot-happy
@@ -223,7 +224,7 @@ views:
         {% set u = 'sensor.umore_del_bot' %}{% if has_value(u) %}## {{ state_attr(u, 'come') | capitalize }}
         {% if state_attr(u, 'perche') %}Perché {{ state_attr(u, 'perche') }}.{% else %}Senza un motivo particolare.{% endif %}
 
-        {% set g = state_attr(u, 'giorni') | int(0) %}Il suo carattere si forma da {{ 'un giorno' if g == 1 else 'oggi' if g == 0 else g ~ ' giorni' }}.{% else %}La memoria del bot non risponde: controlla il CT 107 sul Proxmox.{% endif %}
+        {% set g = state_attr(u, 'giorni') | int(0) %}Il suo carattere si forma da {{ 'un giorno' if g == 1 else 'oggi' if g == 0 else g ~ ' giorni' }}.{% else %}La memoria del bot non risponde: controlla che il suo computer sia acceso.{% endif %}
     - type: history-graph
       title: Umore negli ultimi due giorni
       hours_to_show: 48

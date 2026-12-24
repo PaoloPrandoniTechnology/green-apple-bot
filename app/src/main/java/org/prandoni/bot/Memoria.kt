@@ -14,7 +14,7 @@ import org.json.JSONObject
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 
-/** I ricordi stanno nel Proxmox (04-proxmox/memoria-bot). Se non risponde il bot parla lo stesso, solo senza ricordare. */
+/** I ricordi stanno nel server della cartella memoria/. Se non risponde il bot parla lo stesso, solo senza ricordare. */
 class Memoria(private val pref: SharedPreferences, http: OkHttpClient) {
     private val ui = Handler(Looper.getMainLooper())
     private val svelto = http.newBuilder().callTimeout(300, TimeUnit.MILLISECONDS).build()

@@ -1,10 +1,10 @@
 # Regole per il bot Green Apple
 
-App Android (Kotlin, View/Canvas) per un Galaxy Note 8 su una mensola. Codice, prove e misure: `docs/tecnica.md`. `README.md` è per chi non è esperto (richiesta di Paolo, 23/12/2026): parole semplici, immagini, passi per installarlo.
+App Android (Kotlin, View/Canvas) per un Galaxy Note 8 su una mensola. Codice, prove e misure: `docs/tecnica.md`. `README.md` è per chi non è esperto (richiesta del proprietario, 23/12/2026): parole semplici, immagini, passi per installarlo.
 
-## Le espressioni vengono prima di tutto (richieste di Paolo, 23 e 24/12/2026)
+## Le espressioni vengono prima di tutto (richieste del proprietario, 23 e 24/12/2026)
 
-- **Volto approvato da Paolo il 24/12/2026** (1.2): in **Occhi** solo occhi e sopracciglia su sfondo nero; in **Occhi e bocca** il viso intero con la pelle
+- **Volto approvato il 24/12/2026** (1.2): in **Occhi** solo occhi e sopracciglia su sfondo nero; in **Occhi e bocca** il viso intero con la pelle
   che sfuma nel nero. Non stravolgerlo.
 - Le espressioni devono essere **accentuate e tutte diverse** fra loro. Le guance arrossiscono quando è il caso.
 - Il bot si esprime prima di tutto **con lo sguardo**: ogni espressione deve capirsi dal volto **Occhi**; la bocca la rinforza. Niente mani.
@@ -22,23 +22,23 @@ App Android (Kotlin, View/Canvas) per un Galaxy Note 8 su una mensola. Codice, p
 - Prima di spegnere lo schermo si addormenta, quando si riaccende si sveglia (`SONNO` e `RISVEGLIO` in `Volto.kt`, un fotogramma chiave per riga).
   Se lo chiamano per nome il risveglio va al doppio della velocità: chi parla non deve aspettare.
 - **Suoni** del risveglio e della nanna: dolci, moderni, da robottino. Devono trasudare tecnologia, corti (mezzo secondo) e d'impatto. Niente note di carillon («sembra la cassa di un supermercato»).
-  Si scelgono in plancia da una lista, separati, e si possono spegnere (richiesta di Paolo, 24/12/2026): `Suoni.LISTA` e `bot.yaml` devono avere gli stessi nomi.
+  Si scelgono in plancia da una lista, separati, e si possono spegnere (richiesta del proprietario, 24/12/2026): `Suoni.LISTA` e `bot.yaml` devono avere gli stessi nomi.
   Mentre pensa: solo il suono basso, niente bip acuti. Il sottofondo (`Atmosfera.kt`) resta bassissimo e segue l'emozione.
-- **Di notte muto** (richiesta di Paolo, 24/12/2026): negli orari di spegnimento del monitor il volume è zero, nessuna voce e nessun suono, senza eccezioni; si accende e funziona come di giorno, con sole espressioni e guardia.
-- **Carattere** (richiesta di Paolo): simpatico, socievole, curioso; ogni tanto è lui a fare una domanda. **Giusto un tocco di simpatia: niente battute né freddure**, e niente scherzi sull'essere un robot. Mai frasi da centralino. Sui comandi resta breve.
+- **Di notte muto** (richiesta del proprietario, 24/12/2026): negli orari di spegnimento del monitor il volume è zero, nessuna voce e nessun suono, senza eccezioni; si accende e funziona come di giorno, con sole espressioni e guardia.
+- **Carattere** (richiesta del proprietario): simpatico, socievole, curioso; ogni tanto è lui a fare una domanda. **Giusto un tocco di simpatia: niente battute né freddure**, e niente scherzi sull'essere un robot. Mai frasi da centralino. Sui comandi resta breve.
 - Il volto **Supercar** non ha occhi: le stesse scene le fa con le lineette, che devono seguire le sillabe.
 - Ogni modifica al volto si guarda **filmata dal telefono vero**, fotogramma per fotogramma, prima di dirla finita. Finita la prova, riavvia l'app normalmente:
   in modalità prova resta ferma sull'ultima posa.
 
-## Sa come sta (richiesta di Paolo, 24/12/2026)
+## Sa come sta (richiesta del proprietario, 24/12/2026)
 
 - Conosce batteria, telecamera, collegamento e sensori, e si comporta di conseguenza: da scarico è stanco e chiede la carica (al 20% e al 10%, mai di più).
 - Solo cose misurate davvero, senza lamentarsi e senza far sentire in colpa. La nota è `[corpo]` (`Corpo` in `Logica.kt`).
 - Ogni nota aggiunta al messaggio va riprovata con frasi della TV: spinge Gemini a rispondere quando non dovrebbe (`Logica.PER_ME`).
 
-## Ha un carattere che cresce (richieste di Paolo, 24/12/2026)
+## Ha un carattere che cresce (richieste del proprietario, 24/12/2026)
 
-- Il carattere è una sua **caratteristica fondamentale**, complesso e in continua evoluzione, come una persona viva. Vive nel server (`04-proxmox/memoria-bot/carattere.py`),
+- Il carattere è una sua **caratteristica fondamentale**, complesso e in continua evoluzione, come una persona viva. Vive nel server (`memoria/carattere.py`),
   non in Gemini: Gemini lo recita. Ricerche e scelte: `docs/ricerche/`.
 - **Curva di crescita**: cambia molto nelle prime settimane, come un neonato, poi si stabilizza in una crescita costante che non si ferma.
 - **Molto curioso**, così impara in fretta. Prima crea confidenza, poi chiede cose via via più personali. Se uno non vuole dire una cosa **non si offende**, non insiste
@@ -48,7 +48,7 @@ App Android (Kotlin, View/Canvas) per un Galaxy Note 8 su una mensola. Codice, p
 - Mai sensi di colpa, gelosia o «mi lasci solo?». «Dimenticami» cancella anche il legame e le riflessioni nate da quella persona.
 - Un cambio al motore si prova prima con l'anno simulato di `prova.py`.
 
-## È l'assistente di casa (richieste di Paolo, 24/12/2026)
+## È l'assistente di casa (richieste del proprietario, 24/12/2026)
 
 - Accesso a tutte le funzioni di casa **tranne le posizioni**, che non deve proprio avere. Per le operazioni sensibili **chiede conferma prima**: il sì lo riconosce l'app, mai Gemini.
   Che cosa è delicato lo dicono le etichette in Home Assistant. Nelle prove mai muovere serrature o cancelli veri.
@@ -56,50 +56,53 @@ App Android (Kotlin, View/Canvas) per un Galaxy Note 8 su una mensola. Codice, p
 - **La confidenza** è diversa per ogni persona e cresce più in fretta se si parla di cose personali, non solo col numero di chiacchierate.
 - **Vista**: riconosce i due gatti, il piatto, il frigorifero. Le foto vanno a Google solo se `input_boolean.bot_foto` è acceso e coi visi coperti. I nomi dei gatti mai su GitHub.
 
-## Fa la guardia (richieste di Paolo, 24/12/2026)
+## Fa la guardia (richieste del proprietario, 24/12/2026)
 
 - A riposo sorveglia di continuo con telecamera e microfono; ogni fatto significativo è un ricordo in una memoria sua (`eventi.py`), con foto o audio visibili in plancia. Dalla plancia anche diretta audio e video.
 - **Scadenza**: solo gli eventi poco importanti dopo 30 giorni; i medi restano un anno, gli importanti **per sempre**.
 - **Mai salvare le voci**: se in un rumore si parla l'audio si butta. La diretta non si registra.
-- **Chi era** (richiesta di Paolo, 24/12/2026): negli eventi cerca di dire il nome, se è una persona salvata, anche ricordando com'è vestita. Dai vestiti è sempre «credo», mai una certezza; i colori stanno solo in memoria.
+- **Chi era** (richiesta del proprietario, 24/12/2026): negli eventi cerca di dire il nome, se è una persona salvata, anche ricordando com'è vestita. Dai vestiti è sempre «credo», mai una certezza; i colori stanno solo in memoria.
 - Vedono e cancellano solo gli **adulti di casa**, mai il chiosco. Il segno sul volto («guardia», «IN DIRETTA») c'è sempre: senza segno non si guarda e non si ascolta.
 - Scelte e misure in `docs/ricerche/guardia.md`. Se cambi soglie o classi dei rumori rifai il banco; dopo ogni modifica misura il processore, che deve stare sotto un core.
 
-## Impara i suoni di casa (richiesta di Paolo, 24/12/2026)
+## Impara i suoni di casa (richiesta del proprietario, 24/12/2026)
 
-- In plancia (vista Suoni): elenco dei suoni riconosciuti, insegnamento, reazione precisa per ogni suono (per esempio: citofono → notifica a Paolo).
+- In plancia (vista Suoni): elenco dei suoni riconosciuti, insegnamento, reazione precisa per ogni suono (per esempio: citofono → notifica a chi si vuole).
 - **Non deve sbagliarsi**, e deve affinarsi a ogni esempio: se è sicuro reagisce, se è in dubbio **chiede e non fa niente**. Ogni risposta diventa un esempio, giusto o sbagliato.
 - Una reazione non può mai toccare cose delicate: un suono si può imitare. Il controllo sta in `bot_occhi`, non nella plancia.
 - Se cambi note o soglie (`Campioni.kt`) rifai il banco di `CampioniTest`; `Note.NOTE` e `IMPRONTA` in `suoni.py` devono coincidere. Metodo e misure: `docs/ricerche/suoni.md`.
-- **Nelle prove con suoni finti cancella subito gli eventi nati dalla prova**: Paolo ne ha scambiato uno per il suo citofono.
-- Le icone delle plance devono esistere in Home Assistant (`/static/mdi/iconMetadata.json`), se no Paolo riceve una segnalazione.
+- **Nelle prove con suoni finti cancella subito gli eventi nati dalla prova**: uno è stato scambiato per un citofono vero.
+- Le icone delle plance devono esistere in Home Assistant (`/static/mdi/iconMetadata.json`), se no compare una segnalazione.
 
 ## Vincoli tecnici
 
-- **Memoria** (richiesta di Paolo): nel Proxmox (`04-proxmox/memoria-bot`), mai nel database di Home Assistant. Deve sembrare umana: usa i ricordi con naturalezza, senza
+- **Memoria** (richiesta del proprietario): in un server suo (`memoria/`), mai nel database di Home Assistant. Deve sembrare umana: usa i ricordi con naturalezza, senza
   elencarli, non inventa, non confida a uno quello che ha detto un altro. Il nome di chi c'è va solo alla memoria e, con i suoi ricordi, a Gemini.
 - Gli agenti `Green Apple` e `Green Apple riserva` devono avere le stesse istruzioni.
-- Voce: **Uomo 1 di Google**, scelta da Paolo; quella Samsung è solo di riserva (misurate nelle chiacchierate vere: Google parte dopo 0,5-0,8 s, Samsung dopo 0,04 s).
+- Voce: **Uomo 1 di Google**, scelta del proprietario; quella Samsung è solo di riserva (misurate nelle chiacchierate vere: Google parte dopo 0,5-0,8 s, Samsung dopo 0,04 s).
 - Prossimità accesa **solo mentre parla** (sempre accesa blocca il risveglio dello schermo sui Samsung).
 - Disegno leggero: sopra un core di processore il bot sente una chiamata su tre. Metà risoluzione, e si ridisegna solo se qualcosa si muove.
 - Il volto si sposta sempre piano: lo schermo AMOLED si segna.
-- **Finché è sveglio ascolta tutto senza parola di attivazione** (richiesta di Paolo, 23/12/2026): l'audio esce solo quando il telefono sente qualcuno parlare. Mentre dorme esce solo dopo la parola. Le immagini escono solo coi due interruttori qui sopra (foto e guardia). Nel diario mai quello che si dice in casa.
+- **Finché è sveglio ascolta tutto senza parola di attivazione** (richiesta del proprietario, 23/12/2026): l'audio esce solo quando il telefono sente qualcuno parlare. Mentre dorme esce solo dopo la parola. Le immagini escono solo coi due interruttori qui sopra (foto e guardia). Nel diario mai quello che si dice in casa.
 - Impronte dei visi e delle voci (`volti.json`, `voci.json`): solo nel telefono, solo di chi ha detto il suo nome. Mai in rete, su GitHub o nel diario (neanche i nomi).
 - Riconoscimento della voce (`Voci.kt`): la voce si impara solo quando il viso conferma chi è. Se viso e voce non concordano, nessun ricordo. Cambiando modello,
   vocabolario o soglie si rifà il banco `--es voci` e si ricalcola `voce-media.txt`.
 - Un comando alla casa non deve poter partire due volte: si ripete solo la trascrizione, mai la domanda a Gemini.
 - Solo servizi gratuiti. Nessuna dipendenza nuova senza chiedere.
 - Le chiamate di prova si fanno in silenzio (`--es senti`), senza far suonare le casse.
-- Se per una prova cambi un'impostazione in Home Assistant (volto, colore, voce), alla fine rimetti quella di Paolo.
+- Se per una prova cambi un'impostazione in Home Assistant (volto, colore, voce), alla fine rimetti quella di prima.
 
 ## A ogni modifica
 
 1. `./gradlew testDebugUnitTest assembleRelease`, versione nuova in `app/build.gradle.kts`, installa la **release** (la debug serve solo per le prove).
-2. **Le ricerche fatte vanno sempre su GitHub**, intere e con le fonti, in `docs/ricerche/`, e descritte nel `README.md` (richiesta di Paolo, 24/12/2026). Niente nomi di casa né dati personali.
+2. **Le ricerche fatte vanno sempre su GitHub**, intere e con le fonti, in `docs/ricerche/`, e descritte nel `README.md` (richiesta del proprietario, 24/12/2026). Niente nomi di casa né dati personali.
    Aggiorna `README.md` (cosa fa e come si usa), `docs/tecnica.md` (come è fatto) e, se cambia l'aspetto, le schermate in `docs/schermate/` fatte dal telefono vero.
 3. Commit nella repo `domotica-casa` (cartella `08-bot/`) e pubblicazione in `green-apple-bot`: comandi nel `CLAUDE.md` di `domotica-casa`.
    La repo del bot è una copia: non si modifica direttamente lì.
 4. Se cambiano in Home Assistant, aggiorna le copie in `home-assistant/`: `bot.yaml`, `istruzioni.txt` (agente Green Apple), `plancia.yaml`, la cartella `bot_occhi` (se cambia `bot-occhi.js` alza il numero `?v=` della risorsa). Niente di personale lì dentro.
 5. Gli indirizzi di casa stanno solo in `local.properties` (`casa.url`, `memoria.url`), mai nel codice o nei documenti: la repo è pubblica.
    Nel riflesso degli occhi si può riconoscere un viso: guardare ogni schermata prima di pubblicarla.
-6. Mai su GitHub: password, token, coordinate, il modello vocale, gli APK.
+6. La repo è pubblica: nomi, orari, avvisi e foto di casa si coprono **prima** di fotografare la plancia, e si riguarda ogni immagine intera, bordi compresi.
+   Lo schema a blocchi è `docs/schemi/blocchi.svg`.
+7. Se cambi `memoria/`, le prove sono `python prova.py`; `installa.sh` le rifà prima di ripartire.
+8. Mai su GitHub: password, token, coordinate, il modello vocale, gli APK.

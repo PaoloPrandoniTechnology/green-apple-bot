@@ -1,6 +1,6 @@
 # Green Apple, la parte tecnica
 
-Per chi vuole capire o cambiare il codice. Per sapere cos'è e come installarlo c'è il [README](../README.md).
+Per chi vuole cambiare il codice: file, prove e misure. Gli schemi e le formule sono in [come è costruito](architettura.md); che cos'è e come si installa nel [README](../README.md).
 
 App Android in Kotlin, scritta da zero. L'idea viene da [Orbit](https://github.com/dinosaurmike/Orbit); il codice è tutto nostro.
 
@@ -118,7 +118,7 @@ Prove: `--es carica 18` finge la batteria staccata al 18% (con l'app già aperta
 
 ## Il carattere (dalla 1.3)
 
-Vive nel server della memoria, non nell'app. Scelte, numeri e prove: [progetto del carattere e della memoria](ricerche/progetto-carattere-e-memoria.md).
+Vive nel [server della memoria](../memoria/README.md), non nell'app. Scelte, numeri e prove: [progetto del carattere e della memoria](ricerche/progetto-carattere-e-memoria.md).
 
 - `/ricorda` restituisce, oltre ai ricordi, la nota `[carattere]` (tratti in parole, umore, confidenza, una curiosità) e l'umore da −1 a 1. L'app la mette accanto alla frase.
 - `/evento` riceve quello che gli succede: carezza, dito nell'occhio, urto, scossone, batteria scarica, caricatore attaccato. Senza evento restituisce solo l'umore, che l'app chiede ogni 10 minuti a riposo.
@@ -242,7 +242,7 @@ Con una lista di 170 parole comuni i falsi sparivano, ma si perdeva anche la chi
 |---|---|
 | `MainActivity.kt` | mette insieme i pezzi e tiene lo stato (dorme, riposo, ascolta, pensa, parla) |
 | `Volto.kt` | disegna i volti; si sposta piano per non segnare lo schermo AMOLED |
-| `Memoria.kt` | collegamento alla memoria sul Proxmox |
+| `Memoria.kt` | collegamento alla [memoria](../memoria/README.md) |
 | `Scossa.kt` | urto, sollevato, scosso dall'accelerometro |
 | `Orecchio.kt` | microfono, voci nella stanza e parola di attivazione (soglia `SOGLIA`, da tarare) |
 | `Vista.kt` | telecamera: movimento e visi |
@@ -269,7 +269,7 @@ Collo motorizzato con ESP32.
 - **Ti ascolta e risponde a voce**, di solito in 2-5 secondi. Se ti fa una domanda, aspetta la risposta senza farsi richiamare.
 - **Comanda la casa**: luci, prese, TV, clima e tutto quello che scegli di mostrargli in Home Assistant.
 - **Ti vede arrivare**: si sveglia quando passi e ti segue con lo sguardo.
-- **Ti riconosce e ti saluta per nome**: «Ciao Paolo!». Se non ti ha mai visto ti chiede come ti chiami, e se glielo dici si ricorda di te.
+- **Ti riconosce e ti saluta per nome**: «Ciao Anna!». Se non ti ha mai visto ti chiede come ti chiami, e se glielo dici si ricorda di te.
 - **Riconosce la voce** (dalla 1.1): dopo qualche frase detta davanti a lui impara anche il timbro di chi gli ha detto il nome, e lo riconosce quando
   il viso non si vede. Se viso e voce non vanno d'accordo non usa i ricordi di nessuno.
 - **Ha un carattere**: è contento, curioso, sorpreso, pensoso, dispiaciuto, furbo, assonnato. La faccia segue quello che dice, con
@@ -277,7 +277,7 @@ Collo motorizzato con ESP32.
 - **Ha un'atmosfera**: un sottofondo bassissimo che cambia accordo con l'emozione, e un suono basso che pulsa mentre pensa. Il sottofondo si
   spegne dalla plancia, e tace sempre mentre ti ascolta e di notte.
 - **Si ricorda di te** (dalla 1.0): impara cose nuove a ogni chiacchierata, tiene bene quelle importanti, le piccole sbiadiscono col tempo, e riprende
-  le cose rimaste in sospeso. I ricordi stanno in un container del Proxmox, separati per persona: è un servizio a parte, facoltativo, che non sta in questa repo. Se il Proxmox è spento il bot parla lo stesso, senza ricordare.
+  le cose rimaste in sospeso. I ricordi stanno in un servizio a parte, facoltativo, separati per persona: [`memoria/`](../memoria/README.md). Se è spento il bot parla lo stesso, senza ricordare.
 - **Ascolta finché è sveglio** (dalla 0.9): con gli occhi aperti non serve la parola di attivazione. Il telefono si accorge da solo che qualcuno
   parla (Vosk, in locale) e manda la frase; se era la TV o una chiacchiera fra persone, Gemini risponde con tre puntini e il bot resta zitto, senza
   restare sveglio per questo. Dopo cinque frasi a vuoto di fila per un minuto serve il nome: con la TV accesa finirebbe le richieste gratuite del giorno.

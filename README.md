@@ -11,7 +11,7 @@
 ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-piano%20gratuito-8E75B2?logo=googlegemini&logoColor=white)
 ![Versione 1.7](https://img.shields.io/badge/versione-1.7-6cc04a)
 
-**[Perché è speciale](#-perché-è-speciale)** · **[Una giornata con lui](#-una-giornata-con-lui)** · **[È vivo](#-è-vivo)** · **[Ti conosce](#-ti-conosce)** · **[Lavora per te](#-lavora-per-te)** · **[I volti](#-i-suoi-volti)** · **[Come si usa](#-come-si-usa)** · **[I comandi](#-i-comandi)** · **[Privacy](#-la-tua-privacy)** · **[Installalo](#-installalo-a-casa-tua)** · **[Problemi](#-se-qualcosa-non-va)**
+**[Perché è speciale](#-perché-è-speciale)** · **[Una giornata con lui](#-una-giornata-con-lui)** · **[È vivo](#-è-vivo)** · **[Ti conosce](#-ti-conosce)** · **[Lavora per te](#-lavora-per-te)** · **[I volti](#-i-suoi-volti)** · **[Come si usa](#-come-si-usa)** · **[I comandi](#-i-comandi)** · **[Come funziona](#-come-funziona)** · **[Per gli smanettoni](#-per-gli-smanettoni)** · **[Privacy](#-la-tua-privacy)** · **[Installalo](#-installalo-a-casa-tua)** · **[Problemi](#-se-qualcosa-non-va)**
 
 </div>
 
@@ -35,7 +35,7 @@ Lo appoggi su una mensola, collegato alla corrente, e sullo schermo si aprono **
 | 🐈 **Capisce che cosa vede** | Riconosce i tuoi gatti, il piatto che hai davanti, che cosa c'è nel frigorifero |
 | 🌙 **Di notte non disturba** | Resta attento e fa tutto, ma in silenzio: risponde solo con la faccia |
 
-🧩 = serve anche il pezzo della memoria, che oggi [non è compreso in questa pagina](#passo-4-il-telefono). Tutto il resto funziona senza.
+🧩 = serve anche **la memoria**, un piccolo programma da mettere su un computer sempre acceso, per esempio un Proxmox o un Raspberry Pi. È compresa qui e si installa [per ultima](#passo-5-la-memoria-la-guardia-e-i-suoni-). Tutto il resto funziona senza.
 
 Quando non c'è più nessuno sbadiglia, chiude gli occhi e spegne lo schermo. Appena torni, si sveglia così:
 
@@ -232,9 +232,14 @@ Con **Occhi e bocca** ha un viso intero, con le guance che arrossiscono. Con **O
 
 ## 🎛 I comandi
 
-Tutte le impostazioni stanno in una pagina di Home Assistant, che si apre dal computer o dal telefono. Le modifiche arrivano subito al bot.
+Tutte le impostazioni stanno in una plancia di Home Assistant, che si apre dal computer o dal telefono. Le modifiche arrivano subito al bot. Ha cinque pagine.
 
-<p align="center"><img src="docs/schermate/plancia.png" width="900" alt="La plancia di Home Assistant con i comandi del bot, divisi in Volto, Voce e Privacy"></p>
+<p align="center"><img src="docs/schermate/plancia.png" width="900" alt="La prima pagina della plancia: telecamera in diretta, ultimi eventi della guardia, timer"></p>
+<p align="center"><i>La prima pagina: diretta, ultimi eventi, timer. In queste immagini nomi, orari e foto degli eventi sono inventati.</i></p>
+
+Più in basso ci sono i comandi:
+
+<p align="center"><img src="docs/schermate/plancia-volto.png" width="900" alt="I comandi del bot divisi in Volto, Voce e Privacy"></p>
 
 | | Comando | Che cosa cambia |
 |---|---|---|
@@ -245,36 +250,114 @@ Tutte le impostazioni stanno in una pagina di Home Assistant, che si apre dal co
 | 🗣 | **Con che voce parla** | Due voci da donna e due da uomo |
 | 🔊 | **Volume** | Quanto parla forte. Di notte è sempre zero, al mattino torna com'era |
 | 🔔 | **Quando si sveglia**, **Quando si addormenta** | Il suono che fa: Energia, Goccia, Scia, Battito, Sonar, Cinguettio, oppure Nessuno. Appena lo cambi te lo fa sentire |
-| 🏷 | **Nome** e **Parola di attivazione** | Come si chiama e come lo svegli. Qui si chiama «Cippi»: puoi dargli il nome che vuoi |
+| 🏷 | **Nome** e **Parola di attivazione** | Come si chiama e come lo svegli: puoi dargli il nome che vuoi |
 | 🎙 | **Microfono** | Spento, non sente più niente: se lo tocchi si sveglia, ma non ti ascolta |
 | 📷 | **Telecamera** | Spenta, non vede più niente: niente saluti, sguardo che ti segue e riflesso negli occhi |
-| 🛡 | **Guardia** | A riposo segna che cosa succede. Tiene acceso lo schermo, così si vede |
+| 🛡 | **Guardia** 🧩 | A riposo segna che cosa succede. Tiene acceso lo schermo, così si vede |
 | 🖼 | **Foto a Gemini** | Permette di mandare una foto a Google per capire che cosa c'è. All'inizio è spento |
 | 🎵 | **Sottofondo** | Un suono bassissimo che cambia con il suo umore |
 
-In cima alla prima pagina ci sono la telecamera e l'audio in diretta (**Guarda** e **Ascolta**), gli ultimi quattro eventi e i timer.
-Altre pagine della plancia: **Carattere** (umore, confidenza), **Assistente** (timer e avvisi), **Guardia** (diretta ed eventi) e **Suoni** (quelli che riconosce, e come insegnarne).
+Volto, colore, voce, nome, volume e luminosità si cambiano anche **a voce**: «diventa azzurro», «parla più piano», «da oggi ti chiami…».
 
-*La foto è di una versione precedente: mancano la diretta, gli eventi, i timer, i suoni e gli interruttori nuovi.* Volto, colore, voce, nome, volume e luminosità si cambiano anche **a voce**: «diventa azzurro»,
-«parla più piano», «da oggi ti chiami…».
+### Le altre pagine
+
+**Carattere** 🧩: come sta oggi e perché, i suoi cinque tratti, quanta confidenza ha con ognuno. Se ha avuto una brutta giornata puoi calmarlo; se non ti piace com'è cambiato, torni indietro di qualche giorno.
+
+<p align="center"><img src="docs/schermate/plancia-carattere.png" width="860" alt="La pagina Carattere: umore, cinque tratti, crescita, confidenza con due persone"></p>
+
+**Guardia** 🧩: la diretta e tutti gli eventi. Con la stella decidi quanto conservarli, con il cestino li cancelli.
+
+<p align="center"><img src="docs/schermate/plancia-guardia.png" width="820" alt="La pagina Guardia: diretta chiusa a sinistra, elenco degli eventi a destra"></p>
+
+**Suoni** 🧩: quelli che riconosce da solo, quelli che gli hai insegnato, e che cosa fare quando li sente.
+
+<p align="center"><img src="docs/schermate/plancia-suoni.png" width="820" alt="La pagina Suoni: elenco dei suoni riconosciuti e istruzioni per insegnarne uno"></p>
+
+**Assistente**: timer, promemoria e gli ultimi avvisi della casa.
+
+<p align="center"><img src="docs/schermate/plancia-assistente.png" width="860" alt="La pagina Assistente: timer, che cosa è successo, stato del telefono"></p>
 
 ## 🧠 Come funziona
 
-Il telefono fa gli occhi, le orecchie e la bocca. A capire e a rispondere ci pensano altri due pezzi:
+<p align="center"><img src="docs/schemi/blocchi.svg" width="960" alt="Schema a blocchi. In casa: il telefono, Home Assistant, la memoria e i dispositivi. Su internet: Gemini e la voce di Google"></p>
+
+- **Il telefono** fa gli occhi, le orecchie, la bocca e la faccia. Riconosce da solo visi, voci, gatti e rumori.
+- **[Home Assistant](https://www.home-assistant.io/)** è un programma gratuito che comanda i dispositivi di casa di marche diverse. Gira su un piccolo computer sempre acceso.
+- **La memoria** 🧩 è un programma piccolissimo, compreso in questa pagina ([`memoria/`](memoria/README.md)). Tiene ricordi, carattere, eventi e suoni. È facoltativa.
+- **Google Gemini** è l'intelligenza artificiale di Google. Il piano gratuito ha un limite di richieste al giorno.
+
+### 🔧 Per gli smanettoni
+
+Apri quello che ti incuriosisce. Il racconto completo, con gli altri schemi, è in **[Come è costruito](docs/architettura.md)**.
+
+<details>
+<summary><b>Che cosa succede in quei 2-5 secondi</b></summary>
+<br>
 
 ```mermaid
 flowchart LR
-    TU(["🧑 Tu"]) -- "parli" --> TEL["📱 Telefono<br/>occhi, orecchie, voce"]
-    TEL -- "la tua frase" --> HA["🏠 Home Assistant<br/>il centralino di casa"]
-    HA -- "domanda" --> G["☁️ Google Gemini<br/>capisce e risponde"]
-    G -- "risposta" --> HA
-    HA -- "comandi" --> CASA["💡 Luci, prese, TV"]
-    HA -- "risposta" --> TEL
-    TEL -- "ti risponde" --> TU
+    A["🗣 Finisci<br/>di parlare"] --> B["Gemini<br/>trascrive"]
+    B --> C["La memoria trova<br/>i ricordi giusti<br/>(massimo 0,3 s)"]
+    C --> D["Gemini risponde<br/>e comanda la casa"]
+    D --> E["🗣 Lui parla,<br/>con la faccia giusta"]
 ```
 
-- **Home Assistant** è un programma gratuito che comanda i dispositivi di casa di marche diverse. Gira su un piccolo computer sempre acceso.
-- **Google Gemini** è l'intelligenza artificiale di Google. Il piano gratuito ha un limite di richieste al giorno.
+La trascrizione gratuita ogni tanto si blocca: se in 1,4 secondi non arriva ne parte una seconda, e vince la prima. La domanda invece parte **una volta sola**, così un comando non viene mai eseguito due volte.
+«Accendi la luce della camera» lo capisce Home Assistant da solo, in circa 0,2 secondi.
+</details>
+
+<details>
+<summary><b>Come fa a dimenticare come una persona</b></summary>
+<br>
+
+Ogni ricordo ha un'importanza da 1 a 10 e una **facilità**, calcolata con un modello preso dalla psicologia (ACT-R): scende con i giorni, più piano se la cosa è importante, e risale ogni volta che il ricordo serve.
+Una cosa da poco sparisce in 3-7 mesi, un compleanno mai. Con «ti ricordi…?» fa uno sforzo e ripesca anche i ricordi sbiaditi. Di notte rilegge quelli nuovi e unisce i doppioni.
+
+[Le formule](docs/architettura.md#la-memoria-la-matematica) · [Il codice](memoria/memoria.py)
+</details>
+
+<details>
+<summary><b>Dove sta il carattere, se a parlare è Gemini</b></summary>
+<br>
+
+Non sta in Gemini. È un programma con dei numeri: cinque tratti, un umore, una confidenza per ogni persona. A ogni frase li traduce in parole («molto curioso, piuttosto calmo, oggi un po' giù») e Gemini li recita.
+Così resta lui anche se un giorno cambi intelligenza artificiale, e puoi rimetterlo com'era ieri.
+
+[Le quattro velocità del carattere](docs/architettura.md#il-carattere-quattro-velocità) · [Il codice](memoria/carattere.py)
+</details>
+
+<details>
+<summary><b>Come riconosce proprio il tuo citofono</b></summary>
+<br>
+
+Trasforma due secondi di suono in una tabella di 62 note per 117 istanti e la confronta con i tre esempi. Sopra 0,75 è sicuro e reagisce; fra 0,55 e 0,75 non fa niente e ti chiede «era lui?». Ogni risposta diventa un esempio nuovo.
+
+[Metodo e misure](docs/ricerche/suoni.md)
+</details>
+
+<details>
+<summary><b>Perché non può aprire il cancello per sbaglio</b></summary>
+<br>
+
+Gemini i dispositivi delicati non li vede nemmeno: può solo preparare la richiesta. Il «sì» lo riconosce l'app, e prima di agire Home Assistant ricontrolla l'etichetta. Un suono non apre mai niente, e di notte la risposta è sempre no.
+
+[Lo schema](docs/architettura.md#il-sì-non-lo-decide-lintelligenza-artificiale)
+</details>
+
+<details>
+<summary><b>Quanto pesa tutto questo</b></summary>
+<br>
+
+| | |
+|---|---|
+| Memoria sul Proxmox | circa 30 MB di RAM, 5 ms a risposta; 133 ms con 100.000 ricordi finti |
+| Volto sul Note 8 | circa un core del processore mentre parla, tre quarti a riposo |
+| Ripescaggio dei ricordi | 37 domande giuste su 39 |
+| Voci sintetiche nel telefono | 56 riconosciute su 56, 0 estranei scambiati su 168 prove |
+| Vetri rotti riconosciuti | 31 su 39 |
+
+Come sono state misurate: [parte tecnica](docs/tecnica.md) e [ricerche](docs/ricerche/README.md).
+</details>
 
 ## 🔒 La tua privacy
 
@@ -288,7 +371,7 @@ Un robot con microfono e telecamera merita risposte chiare.
 | 🖼 **Foto a Gemini** (se lo accendi) | **Va a Google** una foto, coi visi coperti, quando gli chiedi che cosa vede o per descrivere un evento. Le foto mandate da Telegram non hanno i visi coperti |
 | 😴 **Quello che dici mentre dorme** | Resta nel telefono finché non dici il suo nome |
 | 👀 **Quello che dici mentre è sveglio** | **Va a Google**, per essere capito, anche se non stavi parlando con lui |
-| 💭 **Ricordi, umore e confidenza** (se hai il pezzo della memoria) | Stanno su un computer di casa. A ogni frase vanno a Google quelli che c'entrano, e a fine chiacchierata Google rilegge la conversazione per capire che cosa ricordare |
+| 💭 **Ricordi, umore e confidenza** (se installi la memoria) | Stanno su un computer di casa. A ogni frase vanno a Google quelli che c'entrano, e a fine chiacchierata Google rilegge la conversazione per capire che cosa ricordare |
 | 🙂 **Viso e voce di chi conosce** | Restano nel telefono, come una fila di numeri: mai foto né registrazioni. Solo di chi gli ha detto il nome |
 
 > [!IMPORTANT]
@@ -307,6 +390,7 @@ qualche ora. Se non hai mai usato Home Assistant, fatti aiutare da chi lo conosc
 - [ ] Un **telefono Android** da tenere sempre in carica, con **Android 9 o più nuovo**. È provato solo sul Galaxy Note 8: su altri dovrebbe andare, ma non è garantito.
 - [ ] **[Home Assistant](https://www.home-assistant.io/installation/)** già funzionante, sulla stessa rete Wi-Fi del telefono.
 - [ ] Un **account Google**, per la chiave gratuita di Gemini.
+- [ ] *Facoltativo*, per le cose con 🧩: un **Proxmox**, un **Raspberry Pi** o un altro computer Linux sempre acceso.
 - [ ] Un **computer Windows** con [Android Studio](https://developer.android.com/studio) (gratuito) e un cavo USB. Con Mac e Linux si può, ma i modelli vanno messi [a mano](docs/tecnica.md#compilare-e-installare).
 
 ### Passo 1: il cervello (Google Gemini)
@@ -322,6 +406,7 @@ qualche ora. Se non hai mai usato Home Assistant, fatti aiutare da chi lo conosc
    - nome: `Green Apple STT`
    - istruzioni: `Trascrivi l'audio, in italiano. Rispondi solo con le parole dette, senza commenti.`
    - stesso modello e stesso ragionamento.
+5. *Consigliato:* aggiungi un secondo agente, `Green Apple riserva`, con le stesse istruzioni e gli stessi strumenti ma modello `gemini-3.5-flash-lite`. Il limite gratuito è separato: se il primo finisce, continua lui.
 
 ### Passo 2: Home Assistant
 
@@ -335,12 +420,12 @@ qualche ora. Se non hai mai usato Home Assistant, fatti aiutare da chi lo conosc
 
    Poi riavvia Home Assistant. Nella stessa cartella puoi aggiungere i pezzi che ti interessano: [`assistente.yaml`](home-assistant/assistente.yaml) (timer, avvisi, conferme),
    [`regola.yaml`](home-assistant/regola.yaml), [`frasi.yaml`](home-assistant/frasi.yaml), [`vista.yaml`](home-assistant/vista.yaml) (foto a Gemini). [`carattere.yaml`](home-assistant/carattere.yaml) e
-   [`guardia.yaml`](home-assistant/guardia.yaml) servono solo con la memoria. Le spiegazioni sono nelle prime righe di ogni file.
+   [`guardia.yaml`](home-assistant/guardia.yaml) servono solo con la memoria: li metti al passo 5. Le spiegazioni sono nelle prime righe di ogni file.
 2. **L'assistente.** In **Impostazioni → Assistenti vocali** aggiungine uno in italiano, con agente `Green Apple` e riconoscimento vocale `Green Apple STT`.
-   Deve chiamarsi esattamente **`Green Apple`**: l'app lo cerca con questo nome.
+   Deve chiamarsi esattamente **`Green Apple`**: l'app lo cerca con questo nome. Se hai fatto l'agente di riserva, crea allo stesso modo l'assistente `Green Apple riserva`.
 3. **Che cosa può comandare.** Sempre in **Assistenti vocali**, nella scheda **Esponi**, scegli i dispositivi. Aggiungi anche lo script **Bot, cambia aspetto e voce**, che gli
    permette di cambiare volto quando glielo chiedi. Serrature, cancelli e allarmi: lasciali fuori, oppure dai loro l'etichetta **Delicato**, così chiede sempre conferma.
-4. **La plancia.** Crea una plancia nuova e incolla [`plancia.yaml`](home-assistant/plancia.yaml) (le istruzioni sono nelle prime righe del file). Poi imposta:
+4. **La plancia.** Crea una plancia nuova e incolla [`plancia.yaml`](home-assistant/plancia.yaml) (le istruzioni sono nelle prime righe del file). Senza la memoria, le parti con 🧩 danno errore: puoi toglierle. Poi imposta:
 
    | Voce | Per cominciare |
    |---|---|
@@ -349,7 +434,7 @@ qualche ora. Se non hai mai usato Home Assistant, fatti aiutare da chi lo conosc
    | Si addormenta dopo | 10 secondi |
    | **Microfono, Telecamera** | **accesi** (all'inizio sono spenti) |
 
-5. **Un utente per il bot.** In **Impostazioni → Persone → Utenti** creane uno **non amministratore**: è quello con cui entrerà il telefono. Solo per la diretta deve essere amministratore e collegato a una persona.
+5. **Un utente per il bot.** In **Impostazioni → Persone → Utenti** creane uno **non amministratore**: è quello con cui entrerà il telefono. Per la diretta della guardia serve qualcosa in più: è al passo 5.
 
 ### Passo 3: preparare l'app
 
@@ -379,9 +464,51 @@ qualche ora. Se non hai mai usato Home Assistant, fatti aiutare da chi lo conosc
 5. Imposta lo **spegnimento dello schermo** del telefono a 10-15 secondi e scegli Green Apple come **app Home**, così riparte da solo dopo un riavvio.
 6. Appoggialo sulla mensola, in carica, e di' «**Green Apple**». 🍏
 
-> [!NOTE]
-> **Le funzioni con 🧩 hanno bisogno di un pezzo in più.** Ricordi, carattere, eventi della guardia e suoni insegnati stanno in un servizio a parte, che gira su un
-> computer di casa e per ora non è in questa pagina. Senza, funziona tutto il resto: ti riconosce, chiacchiera e comanda la casa, ma non ricorda i discorsi dei giorni prima.
+A questo punto funziona già: ti riconosce, chiacchiera e comanda la casa. Con il passo 5 comincia anche a ricordare.
+
+### Passo 5: la memoria, la guardia e i suoni 🧩
+
+*Facoltativo.* Serve un computer sempre acceso sulla stessa rete. Negli esempi Home Assistant è `192.168.1.10` e la memoria `192.168.1.20`: metti i tuoi. Tutti e due devono avere un **indirizzo fisso** (si blocca nel router).
+
+1. **Installa la memoria.** Con Proxmox apri la **Shell** del nodo e incolla:
+
+   ```sh
+   wget -qO- https://github.com/PaoloPrandoniTechnology/green-apple-bot/archive/refs/heads/main.tar.gz | tar xz
+   cd green-apple-bot-main/memoria
+   bash proxmox.sh 192.168.1.10
+   ```
+
+   Crea da solo un piccolo container e in meno di un minuto è pronto. Su un Raspberry Pi o un altro Debian l'ultima riga diventa `sudo bash installa.sh 192.168.1.10`.
+   Alla fine scrive la riga `memoria.url=…`: ti serve al punto 5.
+2. **L'agente che legge le conversazioni.** Nell'integrazione Google Gemini aggiungi un agente di conversazione:
+   - nome: `Green Apple memoria`
+   - istruzioni: `Sei la memoria di un robot di casa. Rispondi solo con l'oggetto JSON richiesto, in italiano, senza altro testo.`
+   - strumenti: **nessuno**, così non vede e non comanda la casa
+   - modello `gemini-3.5-flash-lite`, ragionamento **Basso**.
+
+   Poi, in **Assistenti vocali**, crea un assistente con lo stesso nome, `Green Apple memoria`, che usa questo agente.
+3. **I file di Home Assistant.** Copia:
+
+   | Da qui | In Home Assistant |
+   |---|---|
+   | [`carattere.yaml`](home-assistant/carattere.yaml) | `packages/bot_carattere.yaml` |
+   | [`guardia.yaml`](home-assistant/guardia.yaml) | `packages/bot_guardia.yaml` |
+   | la cartella [`bot_occhi`](home-assistant/bot_occhi/) | `custom_components/bot_occhi` |
+   | [`bot-occhi.js`](home-assistant/bot_occhi/bot-occhi.js) | `www/bot-occhi.js` |
+
+   Nei primi due metti l'indirizzo della memoria al posto di `INDIRIZZO` e `INDIRIZZO-DELLA-MEMORIA`. In **Impostazioni → Plance → ⋮ → Risorse** aggiungi `/local/bot-occhi.js` come **modulo JavaScript** (se non vedi Risorse,
+   attiva la modalità avanzata nel tuo profilo). Poi riavvia Home Assistant.
+4. **Chi può vedere gli eventi.** Solo gli utenti collegati a una **persona** di Home Assistant. Per la diretta anche l'utente del bot deve essere collegato a una persona, e amministratore.
+5. **Dillo all'app.** In `local.properties` aggiungi la riga che ti ha dato l'installazione, poi premi di nuovo **Run**:
+
+   ```properties
+   memoria.url=http://192.168.1.20:8098
+   ```
+
+   Fallo subito: la chiave della memoria va al primo telefono che si collega.
+6. Accendi la **Guardia** dalla plancia, e insegnagli il primo suono. 🍏
+
+Comandi, copie di sicurezza e come cambiare telefono: [guida della memoria](memoria/README.md).
 
 ## 🩹 Se qualcosa non va
 
@@ -397,6 +524,8 @@ qualche ora. Se non hai mai usato Home Assistant, fatti aiutare da chi lo conosc
 | Non sente il suo nome | Avvicinati e parla a voce normale. Con la TV alta fa fatica |
 | Risponde ma non comanda la casa | Il dispositivo non è esposto: passo 2, punto 3 |
 | A un certo punto smette di rispondere | Forse sono finite le richieste gratuite di Gemini per oggi. Tornano il giorno dopo |
+| Non ricorda niente, o la plancia dice che **la memoria non risponde** | Controlla che il suo computer sia acceso e che gli indirizzi siano giusti in `local.properties` e nei due file. Ricorda solo le persone che riconosce |
+| Le carte degli eventi o dei suoni danno errore | Manca la risorsa `/local/bot-occhi.js`: passo 5, punto 3. Poi ricarica la pagina |
 | Risponde solo con la faccia, senza voce | È negli orari di silenzio della notte: guarda «Di notte è muto» |
 
 **I suoi limiti:** funziona solo in casa, sul Wi-Fi. Parla solo italiano. Le risposte dipendono dai server gratuiti di Google, che ogni tanto sono lenti.
@@ -404,7 +533,9 @@ Le novità della 1.7 (il nome negli eventi, il riassunto del mattino, i suoni in
 
 ## 📚 Per i più curiosi
 
-- [Come è fatto dentro](docs/tecnica.md): il codice, le prove, le misure.
+- [Come è costruito](docs/architettura.md): gli schemi, le formule, da dove cominciare per cambiarlo.
+- [La parte tecnica](docs/tecnica.md): i file, le prove, le misure.
+- [La memoria](memoria/README.md): installarla, usarla, come ricorda.
 - [Lo studio sulle espressioni](docs/espressioni.md): come si muovono davvero occhi e sopracciglia.
 
 ### Le ricerche
