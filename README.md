@@ -11,59 +11,51 @@
 ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-piano%20gratuito-8E75B2?logo=googlegemini&logoColor=white)
 ![Versione 1.7](https://img.shields.io/badge/versione-1.7-6cc04a)
 
-**[Che cos'è](#-che-cosè)** · **[Che cosa fa](#-che-cosa-sa-fare)** · **[Le chicche](#-le-chicche)** · **[Come si usa](#-come-si-usa)** · **[I comandi](#-i-comandi)** · **[Privacy](#-la-tua-privacy)** · **[Installalo a casa tua](#-installalo-a-casa-tua)** · **[Problemi](#-se-qualcosa-non-va)**
+**[Perché è speciale](#-perché-è-speciale)** · **[Una giornata con lui](#-una-giornata-con-lui)** · **[È vivo](#-è-vivo)** · **[Ti conosce](#-ti-conosce)** · **[Lavora per te](#-lavora-per-te)** · **[I volti](#-i-suoi-volti)** · **[Come si usa](#-come-si-usa)** · **[I comandi](#-i-comandi)** · **[Privacy](#-la-tua-privacy)** · **[Installalo](#-installalo-a-casa-tua)** · **[Problemi](#-se-qualcosa-non-va)**
 
 </div>
 
 ---
 
-## 👀 Che cos'è
+Lo appoggi su una mensola, collegato alla corrente, e sullo schermo si aprono **due occhi**. Da quel momento non è più un telefono:
+è un piccolo robot che vive con te. Ti vede, ti ascolta, ti risponde a voce, comanda la casa e ha un carattere tutto suo.
 
-È un'app per un vecchio telefono Android. Lo appoggi su una mensola, collegato alla corrente, e sullo schermo compaiono **due occhi**.
-Da quel momento non è più un telefono: è un piccolo robot di casa.
+## 🤩 Perché è speciale
 
-- **Ti vede**: quando entri nella stanza si sveglia e ti segue con lo sguardo.
-- **Ti ascolta**: gli parli normalmente, in italiano, come a una persona.
-- **Ti risponde a voce**, con la faccia giusta per quello che sta dicendo.
-- **Comanda la casa**: luci, prese, televisione, riscaldamento.
-- **Fa la guardia**, se vuoi: quando è a riposo segna che cosa succede.
+| | |
+|---|---|
+| 👁 **La tua stanza si riflette nei suoi occhi** | Non è un disegno: è quello che vede davvero in quel momento, te compreso |
+| 🗣 **Gli parli e basta** | Finché ha gli occhi aperti non serve chiamarlo per nome. Risponde di solito in 2-5 secondi |
+| 🎭 **Ha 18 espressioni** | Ride, si commuove, arrossisce, si preoccupa. E se gli metti un dito nell'occhio protesta |
+| 🌱 **Ha un carattere che cresce** 🧩 | È curioso, ha giornate sì e giornate no, e cambia vivendo con te |
+| 🙂 **Sa chi sei** | Ti riconosce dal viso e dalla voce, ti saluta per nome e si ricorda che cosa gli hai raccontato 🧩 |
+| 💡 **Comanda la casa** | Luci, prese, televisione, riscaldamento. Per le cose delicate, come un cancello, aspetta il tuo sì |
+| 🔔 **Impara i suoni di casa** 🧩 | Gli insegni il citofono o il forno: quando li sente ti avvisa sul telefono |
+| 🛡 **Fa la guardia** 🧩 | Segna chi è passato, dice chi era se lo conosce, e al mattino ti racconta la notte |
+| 🐈 **Capisce che cosa vede** | Riconosce i tuoi gatti, il piatto che hai davanti, che cosa c'è nel frigorifero |
+| 🌙 **Di notte non disturba** | Resta attento e fa tutto, ma in silenzio: risponde solo con la faccia |
+
+🧩 = serve anche il pezzo della memoria, che oggi [non è compreso in questa pagina](#passo-4-il-telefono). Tutto il resto funziona senza.
 
 Quando non c'è più nessuno sbadiglia, chiude gli occhi e spegne lo schermo. Appena torni, si sveglia così:
 
 <p align="center"><img src="docs/animazioni/risveglio.gif" width="560" alt="Green Apple si sveglia: strizza gli occhi, li apre piano e mette a fuoco"></p>
 
-> Le animazioni e le immagini di questa pagina sono riprese dallo schermo del telefono vero, un Galaxy Note 8 del 2017.
+> Le animazioni e le immagini di questa pagina sono riprese dallo schermo del telefono vero, un Galaxy Note 8 del 2017. Usa solo servizi gratuiti.
 
-## ✨ Che cosa sa fare
+## 🕗 Una giornata con lui
 
 | | |
 |---|---|
-| 💡 **Comanda la casa** | «Accendi la luce della camera», «quanti gradi ci sono in sala?» |
-| ⏲ **Timer e promemoria** | «Metti un timer di dieci minuti per la pasta», «ricordami alle sei di chiamare il dentista» |
-| 🔔 **Avvisa** | Dice a voce che cosa succede in casa e se qualcosa non va |
-| 🔐 **Chiede prima** | Per le cose delicate, come aprire un cancello, aspetta il tuo sì |
-| 🐈 **Riconosce le cose** | I tuoi gatti, che cosa c'è nel piatto, che cosa c'è nel frigorifero |
-| 🛡 **Fa la guardia** | Ricorda chi è passato e i rumori strani, con la foto o il suono |
-| 🔔 **Impara i suoni di casa** | Il citofono, la lavatrice, il forno: quando li sente ti avvisa |
-| 💬 **Chiacchiera** | Risponde di solito in 2-5 secondi, e se ti fa una domanda aspetta la risposta |
-| 🙂 **Ti riconosce** | Gli dici il tuo nome una volta e poi ti saluta per nome |
-| 🎭 **Ha delle emozioni** | Diciotto espressioni: ride, si commuove, si preoccupa, arrossisce, è fiero, è confuso… |
-| 🔋 **Sa come sta** | Conosce la sua batteria, se vede, se scotta, se è collegato. Quando è scarico chiede di essere messo in carica |
-| 🌱 **Ha un carattere che cresce** | È curioso, ha giornate sì e giornate no, e cambia vivendo con te |
-| 👆 **Sente il tocco** | Una carezza gli piace, un dito nell'occhio no. Se lo scuoti gli gira la testa |
-| 🤚 **Sta zitto a un gesto** | Mano davanti allo schermo mentre parla, e smette |
-| 🎨 **Cambia aspetto** | Quattro volti, sei colori, quattro voci, e il nome che vuoi tu |
+| ☀️ **Mattina** | Passi davanti alla mensola: apre gli occhi, ti dà il buongiorno per nome e in due frasi ti racconta che cosa è successo di notte 🧩 |
+| 🍝 **Pranzo** | «Metti un timer di dieci minuti per la pasta.» Intanto gli mostri il frigorifero: «che cosa posso cucinare?» |
+| 🚪 **Pomeriggio** | Suona il citofono e tu sei in giardino: ti arriva una notifica 🧩 |
+| 🛋 **Sera** | «Spegni la luce della sala.» Poi ti chiede com'è andato quel colloquio di cui gli avevi parlato ieri 🧩 |
+| 🌙 **Notte** | Gli occhi si chiudono e la voce si spegne. Se passa qualcuno lo segna, con una foto 🧩 |
 
-## 🤩 Le chicche
+---
 
-Sono i dettagli che lo fanno sembrare vivo.
-
-### Ti segue con gli occhi
-
-La telecamera davanti cerca un viso o qualcosa che si muove, e gli occhi si girano da quella parte. Se cammini nella stanza, lo sguardo ti
-accompagna. Quando non vede nessuno si guarda un po' intorno, come farebbe chiunque.
-
-<p align="center"><img src="docs/schermate/sguardo.png" width="760" alt="Gli occhi guardano prima da una parte e poi dall'altra"></p>
+## 💚 È vivo
 
 ### Nei suoi occhi si riflette la tua stanza
 
@@ -71,13 +63,49 @@ Guardalo da vicino: il riflesso negli occhi **non è disegnato**. È quello che 
 lampada, **anche te** se gli stai davanti.
 
 Un occhio vero è una pallina lucida, e una pallina riflette le cose curve. Per questo l'immagine viene incurvata come da un obiettivo
-**fisheye**, il grandangolo che piega le linee dritte. Poi viene resa appena trasparente, così sotto si vede ancora il colore dell'occhio. Più la
-stanza è luminosa, più il riflesso è vivo; al buio sparisce.
+**fisheye**, il grandangolo che piega le linee dritte. Più la stanza è luminosa, più il riflesso è vivo; al buio sparisce.
 
 <p align="center"><img src="docs/schermate/riflesso.png" width="860" alt="Ingrandimento dell'iride: le zone chiare sono la luce della stanza, incurvata come su una sfera"></p>
 <p align="center"><i>A destra l'occhio ingrandito: le zone chiare sono la stanza vera, con i bordi che seguono la curva dell'occhio. Foto della versione 1.1: ora l'iride è disegnata meglio, il riflesso è lo stesso.</i></p>
 
 L'immagine del riflesso è minuscola (80×60 puntini), non viene salvata e non esce dal telefono.
+
+### Ti segue con lo sguardo
+
+La telecamera cerca un viso o qualcosa che si muove, e gli occhi si girano da quella parte. Se cammini nella stanza lo sguardo ti
+accompagna. Quando non vede nessuno si guarda un po' intorno, come farebbe chiunque.
+
+<p align="center"><img src="docs/schermate/sguardo.png" width="760" alt="Gli occhi guardano prima da una parte e poi dall'altra"></p>
+
+Anche le **pupille** sono vere: al buio si allargano, con troppa luce si stringono e gli occhi si strizzano. Il bianco dell'occhio prende la tinta della
+stanza, più calda la sera con la lampada accesa.
+
+### Sente quello che gli fai
+
+- Una **carezza** sullo schermo gli piace.
+- Un **dito nell'occhio** no, e te lo dice.
+- Se lo **scuoti** gli gira la testa.
+- Se metti la **mano davanti** mentre parla, smette.
+
+### Ha un carattere, e cresce 🧩
+
+Parte gentile, calmo e **molto curioso**. Poi cambia per quello che gli succede: tanto nelle prime settimane, come un neonato, poi sempre più piano, ma senza fermarsi.
+
+- **Ha un umore.** Una carezza lo rallegra, e gli si vede in faccia. Dopo qualche ora torna sereno.
+- **Vuole conoscerti.** Comincia da cose semplici, come la musica che ascolti. Le domande più personali arrivano solo quando c'è confidenza.
+- **Non si offende.** Se preferisci non dirgli una cosa, va bene così e parla d'altro.
+- **Dice la sua.** Ha gusti suoi e può non essere d'accordo, con garbo. I comandi alla casa li esegue sempre.
+
+Dopo un po' di tempo chiedigli «**come sei cambiato?**»: racconta che cosa è cambiato e perché.
+
+### Sa come sta
+
+Chiedigli «**come stai?**»: non inventa. Sente davvero la sua batteria, la temperatura, la telecamera, la luce, il collegamento, e se qualcuno
+l'ha appena spostato. Quando la batteria scende al 20% ha la faccia stanca, abbassa lo schermo e chiede di essere messo in carica. Quando lo attacchi ringrazia.
+
+<p align="center"><img src="docs/schermate/preoccupato.png" width="560" alt="Preoccupato: occhi sgranati, denti stretti e una goccia di sudore"></p>
+
+## 🤝 Ti conosce
 
 ### Riconosce il tuo viso, e la tua voce
 
@@ -86,89 +114,76 @@ tua voce**: dopo qualche frase sa che sei tu anche se non ti vede. Se viso e voc
 
 Non tiene foto né registrazioni: trasforma viso e voce in una fila di numeri, che resta nel telefono.
 
-### Si ricorda quello che gli racconti
+### Si ricorda quello che gli racconti 🧩
 
 Se oggi gli dici che domani hai un colloquio, la volta dopo può chiederti com'è andato. La sua memoria imita quella delle persone:
 
 - le **cose importanti** restano, le **piccole** sbiadiscono col tempo;
 - quello che torna spesso nei discorsi si **rinforza**;
 - i ricordi sono **separati per persona**: non racconta a uno quello che gli ha detto un altro;
+- con chi parla spesso prende **confidenza**, e ancora di più se si parla di cose personali;
 - se gli dici «**dimentica che…**» lo cancella davvero.
-
-*La memoria è un pezzo a parte, che oggi non è compreso in questa pagina: vedi la [nota in fondo all'installazione](#passo-4-il-telefono).*
-
-### Ha un carattere, e cresce
-
-Parte gentile, calmo e **molto curioso**. Poi cambia per quello che gli succede: tanto nelle prime settimane, come un neonato, poi sempre più piano, ma senza fermarsi.
-
-- **Ha un umore.** Una carezza lo rallegra, un dito nell'occhio no, e gli si vede in faccia. Dopo qualche ora torna sereno.
-- **Vuole conoscerti.** Comincia da cose semplici, come la musica che ascolti. Le domande più personali arrivano solo quando c'è confidenza.
-- **Non si offende.** Se preferisci non dirgli una cosa, va bene così e parla d'altro.
-- **Dice la sua.** Ha gusti suoi e può non essere d'accordo, con garbo. I comandi alla casa li esegue sempre.
-- **Ognuno è un caso a sé.** Con chi parla spesso prende confidenza, con gli altri resta cordiale.
-
-Dopo un po' di tempo chiedigli «**come sei cambiato?**»: racconta che cosa è cambiato e perché.
-
-*Anche il carattere vive insieme alla memoria, nel pezzo a parte. Senza, il robot funziona ma resta sempre uguale.*
-
-### Sa come sta
-
-Chiedigli «**come stai?**»: non inventa. Sente davvero la sua batteria, la temperatura, la telecamera, la luce, il collegamento, e se qualcuno
-l'ha appena spostato. Quando la batteria scende al 20% ha la faccia stanca, abbassa lo schermo e chiede di essere messo in carica; lo ripete una volta
-sola, al 10%. Quando lo attacchi alla corrente ringrazia. Di notte e se non c'è nessuno sta zitto.
-
-**Di notte è muto.** Si accende, guarda, ascolta, fa la guardia ed esegue i comandi come di giorno, ma risponde solo con la faccia: niente voce e
-nessun suono. Gli orari sono quelli del monitor di casa in Home Assistant (se non ci sono, dalle 23 alle 7). Se di notte scade un timer arriva la
-notifica sul telefono. Le operazioni che chiedono un sì, di notte non le fa: la domanda non si sentirebbe.
-
-<p align="center"><img src="docs/schermate/preoccupato.png" width="560" alt="Preoccupato: occhi sgranati, denti stretti e una goccia di sudore"></p>
-
-### Fa la guardia
-
-Con l'interruttore **Guardia** acceso, quando è a riposo guarda e ascolta. Se succede qualcosa di importante lo segna, con una foto o con il rumore: una persona che passa, uno
-sconosciuto, il gatto, un vetro che si rompe, un allarme. Poi puoi chiedergli «**che cosa è successo oggi?**», oppure guardare tutto dalla plancia.
-
-- **Le voci non le registra mai.** Se in un rumore si sente parlare, butta via l'audio.
-- **Si vede sempre.** Sul volto c'è scritto «guardia».
-- **Dimentica.** Le cose da poco restano 30 giorni, quelle medie un anno, quelle importanti per sempre. Decidi tu, toccando la stella.
-- **In diretta.** Dalla plancia puoi aprire telecamera e microfono. Sul volto compare «IN DIRETTA» in rosso e resta scritto chi ha guardato.
-
-- **Dice chi era.** Se la persona è fra quelle che conosce, scrive il nome. Se l'ha appena riconosciuta si ricorda di che colore è vestita, e la riconosce anche di spalle: «credo di aver visto…, dai vestiti».
-- **Il riassunto del mattino.** Al primo buongiorno racconta in due frasi che cosa è successo di notte.
-
-Non è un antifurto: nelle prove ha riconosciuto 31 vetri rotti su 39 (5 solo come «forse»), e la televisione può ingannarlo.
-
-*Gli eventi stanno insieme alla memoria, nel pezzo a parte. Senza, la guardia non può salvarli.*
-
-### Impara i suoni di casa
-
-Il citofono suona e tu sei in giardino? Insegnaglielo, e ti arriva una notifica sul telefono.
-
-1. Nella plancia apri **Suoni** e tocca **Insegna un suono**. Scrivi come si chiama, per esempio «Citofono».
-2. Fallo suonare tre volte, senza parlare. Sul volto compare «IMPARO».
-3. Scegli che cosa fare quando lo sente: una **notifica** a chi vuoi, una **frase** detta da lui o dagli altoparlanti, una **luce** o una scena da accendere.
-
-Oppure diglielo a voce: «**impara il suono del forno**».
-
-**Se non è sicuro non fa niente**: te lo chiede nella plancia. Rispondi «Sì, era lui» o «No», e la volta dopo sbaglia meno.
-
-**È curioso anche lui**: se sente più volte un suono che non conosce ti chiede che cos'è, al massimo una volta al giorno.
-
-Ogni reazione può valere **solo se non c'è nessuno in casa**, o **solo di notte**.
-
-Impara i suoni che hanno delle note, come un campanello o un bip. Un colpo o l'acqua che scorre no. Una serratura o un cancello non li apre mai per un suono: chiunque potrebbe imitarlo.
-
-*Serve la guardia accesa, e il pezzo della memoria.*
 
 ### Riconosce i gatti e quello che mangi
 
 Mettigli davanti il gatto e di' «**questo è il gatto …**»: poi lo saluta per nome. Due gatti dello stesso colore può confonderli. Se accendi **Foto a Gemini** puoi chiedergli
 «**che cosa c'è nel piatto?**» o «**che cosa posso cucinare?**» davanti al frigorifero.
 
-### Le pupille reagiscono alla luce
+## 🏠 Lavora per te
 
-Al buio si allargano e gli occhi si sgranano; con troppa luce si stringono e gli occhi si strizzano. Anche il bianco dell'occhio prende un po' della
-tinta della stanza: più caldo la sera con la lampada accesa, più freddo di giorno.
+### Comanda la casa e ti avvisa
+
+- **Luci, prese, televisione, riscaldamento**: «accendi la luce della camera», «quanti gradi ci sono in sala?».
+- **Timer e promemoria**: «ricordami alle sei di chiamare il dentista».
+- **Avvisi**: dice a voce che cosa succede in casa e se qualcosa non va.
+- **Chiede prima**: per aprire un cancello o una serratura aspetta il tuo sì.
+
+### Impara i suoni di casa 🧩
+
+Il citofono suona e tu sei in giardino? Insegnaglielo, e ti arriva una notifica sul telefono.
+
+1. Nella plancia apri **Suoni** e tocca **Insegna un suono**. Scrivi come si chiama, per esempio «Citofono». Oppure diglielo a voce: «**impara il suono del forno**».
+2. Fallo suonare tre volte, una alla volta e senza parlare. Sul volto compare «IMPARO».
+3. Scegli che cosa fare quando lo sente: una **notifica** a chi vuoi, una **frase** detta da lui o dagli altoparlanti, una **luce** o una scena da accendere.
+
+Ogni reazione può valere sempre, **solo se non c'è nessuno in casa** o **solo di notte** (dalle 22 alle 7).
+
+- **Se non è sicuro non fa niente**: te lo chiede nella plancia. Rispondi «Sì, era lui» o «No», e la volta dopo sbaglia meno.
+- **È curioso anche lui**: se sente più volte un suono che non conosce ti chiede che cos'è, al massimo una volta al giorno.
+- **Impara i suoni con delle note**, come un campanello o un bip. Un colpo o l'acqua che scorre no.
+- **Una serratura o un cancello non li apre mai per un suono**: chiunque potrebbe imitarlo.
+
+*Serve la guardia accesa.*
+
+### Fa la guardia 🧩
+
+Con l'interruttore **Guardia** acceso, quando è a riposo guarda e ascolta. Se succede qualcosa di importante lo segna, con una foto o con il rumore: una persona che passa, uno
+sconosciuto, il gatto, un vetro che si rompe, un allarme. Poi puoi chiedergli «**che cosa è successo oggi?**», oppure guardare tutto dalla plancia.
+
+- **Dice chi era.** Se la persona è fra quelle che conosce, scrive il nome. Se l'ha appena riconosciuta si ricorda di che colore è vestita, e prova a riconoscerla anche di spalle: «credo di aver visto…, dai vestiti».
+- **Il riassunto del mattino.** Al primo buongiorno racconta in due frasi che cosa è successo di notte.
+- **In diretta.** Dalla plancia puoi aprire telecamera e microfono. Sul volto compare «IN DIRETTA» in rosso e resta scritto chi ha guardato.
+- **Le voci non le registra mai.** Se in un rumore si sente parlare, butta via l'audio.
+- **Si vede sempre.** Sul volto c'è scritto «guardia».
+- **Dimentica.** Le cose da poco restano 30 giorni, quelle medie un anno, quelle importanti per sempre. Decidi tu, toccando la stella.
+
+Non è un antifurto: nelle prove ha riconosciuto 31 vetri rotti su 39 (5 solo come «forse»), e la televisione può ingannarlo.
+
+### Di notte è muto
+
+<p align="center"><img src="docs/schermate/notte.png" width="640" alt="Di notte risponde solo con gli occhi: due stelle, perché ha appena acceso la luce che gli hai chiesto. In alto a destra la scritta guardia"></p>
+
+Si accende, guarda, ascolta, fa la guardia ed esegue i comandi come di giorno, ma **niente voce e nessun suono**: ti risponde con gli occhi. Al mattino la voce torna da sola.
+
+- Gli orari sono quelli in cui si spegne il monitor di casa, presi da Home Assistant. Se non ci sono, va dalle 23 alle 7.
+- Se scade un timer, o c'è un avviso urgente, può arrivarti una notifica sul telefono (si imposta in Home Assistant).
+- Le operazioni che chiedono un sì non le fa: la domanda non si sentirebbe.
+
+### Si sveglia e si addormenta con il suono che vuoi
+
+Sei suoni corti e un po' futuristici: **Energia**, **Goccia**, **Scia**, **Battito**, **Sonar** e **Cinguettio**. Ne scegli uno per il risveglio e uno per quando si addormenta, oppure **Nessuno**.
+
+E poi quattro volti, sei colori, quattro voci e il nome che vuoi tu.
 
 ## 🎭 I suoi volti
 
@@ -365,8 +380,8 @@ qualche ora. Se non hai mai usato Home Assistant, fatti aiutare da chi lo conosc
 6. Appoggialo sulla mensola, in carica, e di' «**Green Apple**». 🍏
 
 > [!NOTE]
-> **La memoria delle chiacchierate non è compresa.** A casa nostra il bot ricorda anche che cosa gli hai raccontato, grazie a un servizio a parte che non sta in
-> questa pagina. Senza, funziona tutto il resto: ti riconosce e chiacchiera, ma non ricorda i discorsi dei giorni prima.
+> **Le funzioni con 🧩 hanno bisogno di un pezzo in più.** Ricordi, carattere, eventi della guardia e suoni insegnati stanno in un servizio a parte, che gira su un
+> computer di casa e per ora non è in questa pagina. Senza, funziona tutto il resto: ti riconosce, chiacchiera e comanda la casa, ma non ricorda i discorsi dei giorni prima.
 
 ## 🩹 Se qualcosa non va
 
@@ -382,8 +397,10 @@ qualche ora. Se non hai mai usato Home Assistant, fatti aiutare da chi lo conosc
 | Non sente il suo nome | Avvicinati e parla a voce normale. Con la TV alta fa fatica |
 | Risponde ma non comanda la casa | Il dispositivo non è esposto: passo 2, punto 3 |
 | A un certo punto smette di rispondere | Forse sono finite le richieste gratuite di Gemini per oggi. Tornano il giorno dopo |
+| Risponde solo con la faccia, senza voce | È negli orari di silenzio della notte: guarda «Di notte è muto» |
 
 **I suoi limiti:** funziona solo in casa, sul Wi-Fi. Parla solo italiano. Le risposte dipendono dai server gratuiti di Google, che ogni tanto sono lenti.
+Le novità della 1.7 (il nome negli eventi, il riassunto del mattino, i suoni insegnati a voce) sono state provate con immagini e suoni registrati, non ancora a lungo con persone vere.
 
 ## 📚 Per i più curiosi
 
