@@ -69,6 +69,9 @@ class Rumori(private val ctx: Context, private val fatto: (tipo: Rumore?, wav: B
     /** C'è una voce in questo pezzo? Nel dubbio sì. Aspetta la risposta: mai dal thread principale. */
     fun voce(s: ShortArray): Boolean = rotto || try { lavoro.submit<Boolean> { (0..s.size - FINESTRA step HZ / 2).any { Logica.voce(voti(s, it)) } }.get() } catch (_: Exception) { true }
 
+    /** Un suono che vale la pena di chiedere: niente voci né musica (la sigla di un programma si ripete tutti i giorni), e non uno che sa già dire. */
+    fun ignoto(s: ShortArray): Boolean = !rotto && try { lavoro.submit<Boolean> { (0..s.size - FINESTRA step HZ / 2).map { voti(s, it) }.let { l -> l.none { v -> Logica.voce(v) || v[132] >= .3f || Logica.rumore(v)?.first.let { it != null && it !in Rumore.VAGHI } } } }.get() } catch (_: Exception) { false }
+
     private fun voti(s: ShortArray, da: Int): FloatArray {
         val n = rete ?: run { check(OpenCVLoader.initLocal()) { "OpenCV assente" }; Dnn.readNetFromONNX(modello(ctx, "suoni.onnx")).also { rete = it } }
         val m = Mat(intArrayOf(1, 1, 1, FINESTRA), CvType.CV_32F)
@@ -95,6 +98,8 @@ class Rumori(private val ctx: Context, private val fatto: (tipo: Rumore?, wav: B
 /** [classi] sono i numeri di YAMNet; [soglia] dal banco di prova. [forte] = importante sempre, e l'avviso parte subito. */
 enum class Rumore(val detto: String, val soglia: Float, val importanza: Int, vararg val classi: Int) {
     VETRO("un vetro che si rompe", .4f, 3, 437, 464), ALLARME("una sirena o un allarme", .4f, 3, 390, 391, 393, 394),
+    /** Vetro sicuro ma rottura incerta: può essere una stoviglia. Lo segna e chiede in plancia, senza reazioni né allarmi. */
+    FORSE_VETRO("qualcosa che somiglia a un vetro che si rompe", 1f, 2),
     /** Sveglie, forni, lavatrici: per il modello sono «allarmi» anche loro (banco del 24/12/2026: 14 su 14). Diventa importante solo se non smette. */
     SEGNALE("una sveglia o un segnale acustico", .4f, 1, 382, 389, 392), INSISTE("un segnale acustico che non smette da un minuto", 1f, 3),
     URLO("un urlo", .4f, 2, 11),
@@ -103,7 +108,9 @@ enum class Rumore(val detto: String, val soglia: Float, val importanza: Int, var
     COLPO("un colpo forte", .4f, 2, 454, 460, 463, 420, 421, 430);
     val forte get() = importanza == 3
     /** Il suo nome nell'elenco dei suoni in plancia: «gatto» è già quello visto. */
-    val chiave get() = if (this == GATTO) "gatto_voce" else name.lowercase()
+    val chiave get() = if (this == GATTO) "gatto_voce" else if (this == FORSE_VETRO) "vetro" else name.lowercase()
+    /** Sa che cosa sono in generale, ma non di chi: il forno, la lavatrice o la sveglia. */
+    companion object { val VAGHI = setOf(SEGNALE, CAMPANELLO, TELEFONO) }
 }
 
 /** Un segnale che continua: il rilevatore di fumo suona per minuti, la lavatrice no. Le pause fra un bip e l'altro non contano. */

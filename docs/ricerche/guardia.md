@@ -52,6 +52,29 @@ prende anche un rilevatore di fumo lontano, che da solo YAMNet non riconosce. Ve
 
 Ogni finestra di un secondo costa circa 20 ms. Limiti: un vetro su due sfugge, e la televisione può far nascere eventi falsi. **Non è un antifurto.**
 
+## I vetri, rifatti per la 1.7
+
+39 vetri rotti di ESC-50, gli stessi più deboli di 18 decibel, e 120 altri suoni di casa, sul Note 8:
+
+| Regola | Vetri | Vetri lontani | Falsi |
+|---|---|---|---|
+| 1.6 | 26 su 39 | 24 su 39 | 0 su 120 |
+| 1.7: se non è sicuro ma «vetro» e «colpo» salgono insieme scrive «forse» | 31 su 39 | 24 su 39 | 0 su 120 |
+| Scartata: colpo secco iniziale | non serve misurarlo | | 32 su 120 |
+
+Un «forse» è un evento da controllare, senza allarme. Non misurato: le stoviglie che si toccano, che in ESC-50 non ci sono.
+
+## Chi era?
+
+Dalla 1.7 il nome della persona entra nell'evento. Tre strade, dalla più sicura:
+
+1. **Il viso**, se è fra quelli salvati. Si cerca anche più piccolo di prima, cioè più lontano, ma per dare il nome la soglia resta la stessa.
+2. **Entro 20 secondi**: se il viso si vede solo dopo, «qualcuno» diventa il nome.
+3. **I vestiti**: quando riconosce un viso guarda i colori di busto e gambe. Se poi passa qualcuno di spalle con gli stessi colori scrive «**credo** di aver visto…, dai vestiti».
+
+I vestiti ingannano: due persone in nero sono uguali. Per questo nero e grigio valgono 20 minuti invece di 4 ore, due candidati troppo simili non danno nessun nome, e non si dà mai del «tu» a nessuno per i vestiti.
+I colori restano nella memoria del telefono e spariscono quando l'app si riavvia. **Provato solo con le prove automatiche: con persone vere va ancora verificato.**
+
 ## Quanto pesa
 
 Oltre un core di processore il robot sente male il suo nome. Con una persona seduta davanti la 1.5 in prova era salita al 120%; il colpevole era il riconoscimento del viso, che cercava

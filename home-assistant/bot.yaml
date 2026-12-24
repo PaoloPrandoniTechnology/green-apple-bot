@@ -15,6 +15,15 @@ input_select:
     name: Voce del bot
     icon: mdi:account-voice
     options: [Donna 1, Donna 2, Uomo 1, Uomo 2]
+  # gli stessi nomi di LISTA in Suoni.kt; Nessuno = silenzio
+  bot_suono_risveglio:
+    name: Suono del risveglio
+    icon: mdi:weather-sunset-up
+    options: [Energia, Goccia, Scia, Battito, Sonar, Cinguettio, Nessuno]
+  bot_suono_nanna:
+    name: Suono della nanna
+    icon: mdi:weather-night
+    options: [Energia, Goccia, Scia, Battito, Sonar, Cinguettio, Nessuno]
 
 input_text:
   bot_nome:

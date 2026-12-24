@@ -51,7 +51,7 @@ class Orecchio(private val chiamato: () -> Unit, private val parlano: () -> Unit
         val ultimi = ArrayDeque<ByteArray>()         // ultimi 300 ms, per non perdere l'inizio di un comando detto di seguito; 1,2 secondi da sveglio, perché che qualcuno parla si capisce dopo
         var pausa = true                             // non stava ascoltando: Vosk riparte da zero
         var forte = 0.0
-        val guadagno = Guadagno()
+        val guadagno = Guadagno(); val ripete = Ripete()
         try {
             while (vivo) {
                 if (spento) {
@@ -78,7 +78,7 @@ class Orecchio(private val chiamato: () -> Unit, private val parlano: () -> Unit
                         val sentita = parola.sente(blocco, n)
                         if (parola.sicurezza > .3) Diario.scrivi("${if (sentita) "chiamato" else "quasi chiamato"}: %.2f".format(parola.sicurezza))     // per tarare SOGLIA con le voci di casa
                         forte = if (parola.parla == 0) 0.0 else maxOf(forte, medio)
-                        if (sentita) chiamato()
+                        if (sentita || ripete.ancora(parola.sicurezza, android.os.SystemClock.elapsedRealtime())) chiamato()
                         else if (sveglio && parola.parla >= 3 && forte > VICINO) { Diario.scrivi("qualcuno parla: volume ${forte.toInt()}"); parlano() }
                     }
                 }
@@ -87,6 +87,15 @@ class Orecchio(private val chiamato: () -> Unit, private val parlano: () -> Unit
     }
 
     private companion object { const val VICINO = 150.0 }          // sotto è un brusio lontano
+}
+
+/** Chi non è stato sentito richiama subito: due «quasi» di fila valgono una chiamata. La TV ci arriva ogni tanto, ma non due volte in pochi secondi. */
+class Ripete {
+    private var prima = -1L
+    fun ancora(sicurezza: Double, ora: Long): Boolean {
+        if (sicurezza < .45) return false
+        return (prima >= 0 && ora - prima in 800..8000).also { prima = if (it) -1L else ora }
+    }
 }
 
 /** Le parole che il modello sa riconoscere: la funzione c'è nella libreria nativa ma non nella parte Java. */

@@ -22,7 +22,9 @@ App Android (Kotlin, View/Canvas) per un Galaxy Note 8 su una mensola. Codice, p
 - Prima di spegnere lo schermo si addormenta, quando si riaccende si sveglia (`SONNO` e `RISVEGLIO` in `Volto.kt`, un fotogramma chiave per riga).
   Se lo chiamano per nome il risveglio va al doppio della velocità: chi parla non deve aspettare.
 - **Suoni** del risveglio e della nanna: dolci, moderni, da robottino. Devono trasudare tecnologia, corti (mezzo secondo) e d'impatto. Niente note di carillon («sembra la cassa di un supermercato»).
+  Si scelgono in plancia da una lista, separati, e si possono spegnere (richiesta di Paolo, 24/12/2026): `Suoni.LISTA` e `bot.yaml` devono avere gli stessi nomi.
   Mentre pensa: solo il suono basso, niente bip acuti. Il sottofondo (`Atmosfera.kt`) resta bassissimo e segue l'emozione.
+- **Di notte muto** (richiesta di Paolo, 24/12/2026): negli orari di spegnimento del monitor il volume è zero, nessuna voce e nessun suono, senza eccezioni; si accende e funziona come di giorno, con sole espressioni e guardia.
 - **Carattere** (richiesta di Paolo): simpatico, socievole, curioso; ogni tanto è lui a fare una domanda. **Giusto un tocco di simpatia: niente battute né freddure**, e niente scherzi sull'essere un robot. Mai frasi da centralino. Sui comandi resta breve.
 - Il volto **Supercar** non ha occhi: le stesse scene le fa con le lineette, che devono seguire le sillabe.
 - Ogni modifica al volto si guarda **filmata dal telefono vero**, fotogramma per fotogramma, prima di dirla finita. Finita la prova, riavvia l'app normalmente:
@@ -59,6 +61,7 @@ App Android (Kotlin, View/Canvas) per un Galaxy Note 8 su una mensola. Codice, p
 - A riposo sorveglia di continuo con telecamera e microfono; ogni fatto significativo è un ricordo in una memoria sua (`eventi.py`), con foto o audio visibili in plancia. Dalla plancia anche diretta audio e video.
 - **Scadenza**: solo gli eventi poco importanti dopo 30 giorni; i medi restano un anno, gli importanti **per sempre**.
 - **Mai salvare le voci**: se in un rumore si parla l'audio si butta. La diretta non si registra.
+- **Chi era** (richiesta di Paolo, 24/12/2026): negli eventi cerca di dire il nome, se è una persona salvata, anche ricordando com'è vestita. Dai vestiti è sempre «credo», mai una certezza; i colori stanno solo in memoria.
 - Vedono e cancellano solo gli **adulti di casa**, mai il chiosco. Il segno sul volto («guardia», «IN DIRETTA») c'è sempre: senza segno non si guarda e non si ascolta.
 - Scelte e misure in `docs/ricerche/guardia.md`. Se cambi soglie o classi dei rumori rifai il banco; dopo ogni modifica misura il processore, che deve stare sotto un core.
 
@@ -68,6 +71,7 @@ App Android (Kotlin, View/Canvas) per un Galaxy Note 8 su una mensola. Codice, p
 - **Non deve sbagliarsi**, e deve affinarsi a ogni esempio: se è sicuro reagisce, se è in dubbio **chiede e non fa niente**. Ogni risposta diventa un esempio, giusto o sbagliato.
 - Una reazione non può mai toccare cose delicate: un suono si può imitare. Il controllo sta in `bot_occhi`, non nella plancia.
 - Se cambi note o soglie (`Campioni.kt`) rifai il banco di `CampioniTest`; `Note.NOTE` e `IMPRONTA` in `suoni.py` devono coincidere. Metodo e misure: `docs/ricerche/suoni.md`.
+- **Nelle prove con suoni finti cancella subito gli eventi nati dalla prova**: Paolo ne ha scambiato uno per il suo citofono.
 - Le icone delle plance devono esistere in Home Assistant (`/static/mdi/iconMetadata.json`), se no Paolo riceve una segnalazione.
 
 ## Vincoli tecnici

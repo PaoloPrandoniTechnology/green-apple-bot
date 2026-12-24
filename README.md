@@ -9,7 +9,7 @@
 ![Android 9 o più nuovo](https://img.shields.io/badge/Android-9%20o%20pi%C3%B9%20nuovo-3DDC84?logo=android&logoColor=white)
 ![Home Assistant](https://img.shields.io/badge/Home%20Assistant-necessario-18BCF2?logo=homeassistant&logoColor=white)
 ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-piano%20gratuito-8E75B2?logo=googlegemini&logoColor=white)
-![Versione 1.6](https://img.shields.io/badge/versione-1.6-6cc04a)
+![Versione 1.7](https://img.shields.io/badge/versione-1.7-6cc04a)
 
 **[Che cos'è](#-che-cosè)** · **[Che cosa fa](#-che-cosa-sa-fare)** · **[Le chicche](#-le-chicche)** · **[Come si usa](#-come-si-usa)** · **[I comandi](#-i-comandi)** · **[Privacy](#-la-tua-privacy)** · **[Installalo a casa tua](#-installalo-a-casa-tua)** · **[Problemi](#-se-qualcosa-non-va)**
 
@@ -117,6 +117,10 @@ Chiedigli «**come stai?**»: non inventa. Sente davvero la sua batteria, la tem
 l'ha appena spostato. Quando la batteria scende al 20% ha la faccia stanca, abbassa lo schermo e chiede di essere messo in carica; lo ripete una volta
 sola, al 10%. Quando lo attacchi alla corrente ringrazia. Di notte e se non c'è nessuno sta zitto.
 
+**Di notte è muto.** Si accende, guarda, ascolta, fa la guardia ed esegue i comandi come di giorno, ma risponde solo con la faccia: niente voce e
+nessun suono. Gli orari sono quelli del monitor di casa in Home Assistant (se non ci sono, dalle 23 alle 7). Se di notte scade un timer arriva la
+notifica sul telefono. Le operazioni che chiedono un sì, di notte non le fa: la domanda non si sentirebbe.
+
 <p align="center"><img src="docs/schermate/preoccupato.png" width="560" alt="Preoccupato: occhi sgranati, denti stretti e una goccia di sudore"></p>
 
 ### Fa la guardia
@@ -129,7 +133,10 @@ sconosciuto, il gatto, un vetro che si rompe, un allarme. Poi puoi chiedergli «
 - **Dimentica.** Le cose da poco restano 30 giorni, quelle medie un anno, quelle importanti per sempre. Decidi tu, toccando la stella.
 - **In diretta.** Dalla plancia puoi aprire telecamera e microfono. Sul volto compare «IN DIRETTA» in rosso e resta scritto chi ha guardato.
 
-Non è un antifurto: nelle prove ha riconosciuto 9 vetri rotti su 16, e la televisione può ingannarlo.
+- **Dice chi era.** Se la persona è fra quelle che conosce, scrive il nome. Se l'ha appena riconosciuta si ricorda di che colore è vestita, e la riconosce anche di spalle: «credo di aver visto…, dai vestiti».
+- **Il riassunto del mattino.** Al primo buongiorno racconta in due frasi che cosa è successo di notte.
+
+Non è un antifurto: nelle prove ha riconosciuto 31 vetri rotti su 39 (5 solo come «forse»), e la televisione può ingannarlo.
 
 *Gli eventi stanno insieme alla memoria, nel pezzo a parte. Senza, la guardia non può salvarli.*
 
@@ -141,7 +148,13 @@ Il citofono suona e tu sei in giardino? Insegnaglielo, e ti arriva una notifica 
 2. Fallo suonare tre volte, senza parlare. Sul volto compare «IMPARO».
 3. Scegli che cosa fare quando lo sente: una **notifica** a chi vuoi, una **frase** detta da lui o dagli altoparlanti, una **luce** o una scena da accendere.
 
+Oppure diglielo a voce: «**impara il suono del forno**».
+
 **Se non è sicuro non fa niente**: te lo chiede nella plancia. Rispondi «Sì, era lui» o «No», e la volta dopo sbaglia meno.
+
+**È curioso anche lui**: se sente più volte un suono che non conosce ti chiede che cos'è, al massimo una volta al giorno.
+
+Ogni reazione può valere **solo se non c'è nessuno in casa**, o **solo di notte**.
 
 Impara i suoni che hanno delle note, come un campanello o un bip. Un colpo o l'acqua che scorre no. Una serratura o un cancello non li apre mai per un suono: chiunque potrebbe imitarlo.
 
@@ -215,7 +228,8 @@ Tutte le impostazioni stanno in una pagina di Home Assistant, che si apre dal co
 | 🔆 | **Luminosità** | Quanto è luminoso lo schermo |
 | 💤 | **Si addormenta** | Dopo quanti secondi senza vedere nessuno chiude gli occhi |
 | 🗣 | **Con che voce parla** | Due voci da donna e due da uomo |
-| 🔊 | **Volume** | Quanto parla forte |
+| 🔊 | **Volume** | Quanto parla forte. Di notte è sempre zero, al mattino torna com'era |
+| 🔔 | **Quando si sveglia**, **Quando si addormenta** | Il suono che fa: Energia, Goccia, Scia, Battito, Sonar, Cinguettio, oppure Nessuno. Appena lo cambi te lo fa sentire |
 | 🏷 | **Nome** e **Parola di attivazione** | Come si chiama e come lo svegli. Qui si chiama «Cippi»: puoi dargli il nome che vuoi |
 | 🎙 | **Microfono** | Spento, non sente più niente: se lo tocchi si sveglia, ma non ti ascolta |
 | 📷 | **Telecamera** | Spenta, non vede più niente: niente saluti, sguardo che ti segue e riflesso negli occhi |
@@ -226,7 +240,7 @@ Tutte le impostazioni stanno in una pagina di Home Assistant, che si apre dal co
 In cima alla prima pagina ci sono la telecamera e l'audio in diretta (**Guarda** e **Ascolta**), gli ultimi quattro eventi e i timer.
 Altre pagine della plancia: **Carattere** (umore, confidenza), **Assistente** (timer e avvisi), **Guardia** (diretta ed eventi) e **Suoni** (quelli che riconosce, e come insegnarne).
 
-*La foto è di una versione precedente: mancano la diretta, gli eventi, i timer e gli interruttori nuovi.* Volto, colore, voce, nome, volume e luminosità si cambiano anche **a voce**: «diventa azzurro»,
+*La foto è di una versione precedente: mancano la diretta, gli eventi, i timer, i suoni e gli interruttori nuovi.* Volto, colore, voce, nome, volume e luminosità si cambiano anche **a voce**: «diventa azzurro»,
 «parla più piano», «da oggi ti chiami…».
 
 ## 🧠 Come funziona

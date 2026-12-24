@@ -36,8 +36,8 @@ class Cose(private val ctx: Context) {
     /** Un gatto: dov'è (centro, da -1 a 1), quanto è sicuro (0..1) e i colori del mantello. */
     class Gatto(val x: Float, val y: Float, val sicuro: Float, val colori: FloatArray)
 
-    /** Un'occhiata: il gatto più evidente (se sicuro), quanto è probabile che ci sia una persona, gli oggetti riconosciuti e la foto dritta, che resta in casa. */
-    class Scena(val gatto: Gatto?, val persona: Float, val oggetti: Set<Int>, val foto: ByteArray?)
+    /** Un'occhiata: il gatto più evidente (se sicuro), quanto è probabile che ci sia una persona, gli oggetti riconosciuti e la foto dritta, che resta in casa. [vestiti] = i colori addosso alla persona, null se non si vede bene o se sono in più di una. */
+    class Scena(val gatto: Gatto?, val persona: Float, val oggetti: Set<Int>, val foto: ByteArray?, val vestiti: FloatArray?)
 
     /** Nome → colori del mantello. */
     val noti get() = archivio.note
@@ -55,8 +55,8 @@ class Cose(private val ctx: Context) {
                 val nv = m(Mat(h * 3 / 2, w, CvType.CV_8UC1)); val foto = m(Mat())
                 nv.put(0, 0, copia); Imgproc.cvtColor(nv, foto, Imgproc.COLOR_YUV2BGR_NV21)
                 if (capovolto) Core.flip(foto, foto, -1)
-                val alti = FloatArray(COSE); val g = gatto(foto, alti)
-                Scena(g?.takeIf { it.sicuro >= SICURO }, alti[0], alti.indices.filter { alti[it] >= .55f && it in Vedetta.OGGETTI }.toSet(), if (conFoto) jpeg(foto, m) else null)
+                val alti = FloatArray(COSE); val v = arrayOfNulls<FloatArray>(1); val g = gatto(foto, alti, v)
+                Scena(g?.takeIf { it.sicuro >= SICURO }, alti[0], alti.indices.filter { alti[it] >= .55f && it in Vedetta.OGGETTI }.toSet(), if (conFoto) jpeg(foto, m) else null, v[0])
             } } catch (e: Throwable) { Diario.scrivi("gatti: ${e.javaClass.simpleName} ${e.message}"); rotto = true; null }
             ui.post { occupato = false; if (scena != null) fatto(scena) }
         }
@@ -80,32 +80,42 @@ class Cose(private val ctx: Context) {
     private fun persona(foto: Mat) = sciogli { m -> oggetti(foto, m).second.filter { it.size(it.dims() - 1) == COSE }.maxOf { t -> tabella(t, COSE, m).let { v -> (v.indices step COSE).maxOf { v[it] } } } }
 
     /** Il gatto più evidente di [foto] (colori BGR), anche se poco sicuro; null se in nessun punto «gatto» è la cosa più probabile. */
-    private fun gatto(foto: Mat, alti: FloatArray = FloatArray(COSE)): Gatto? = sciogli { m ->
+    private fun gatto(foto: Mat, alti: FloatArray = FloatArray(COSE), vestiti: Array<FloatArray?>? = null): Gatto? = sciogli { m ->
         val (piccola, uscite) = oggetti(foto, m)
         var cane = 0f; var meglio = 0f; var riquadro: FloatArray? = null
+        val gente = ArrayList<Pair<Float, FloatArray>>()
         for (t in uscite.filter { it.size(it.dims() - 1) == COSE }) {
             val voti = tabella(t, COSE, m); val caselle = voti.size / COSE; val fila = sqrt(caselle.toFloat()).roundToInt(); val passo = listOf(8, 16, 32, 64).minByOrNull { kotlin.math.abs(LATO / it - fila) }!!
             val bordi = uscite.first { it.size(it.dims() - 1) == BORDI && it.total().toInt() / BORDI == caselle }.let { tabella(it, BORDI, m) }
             for (i in 0 until caselle) {
                 val v = voti[i * COSE + GATTO]; cane = maxOf(cane, voti[i * COSE + GATTO + 1]); for (k in 0 until COSE) if (voti[i * COSE + k] > alti[k]) alti[k] = voti[i * COSE + k]
-                if (v <= meglio || (0 until COSE).any { voti[i * COSE + it] > v }) continue
-                meglio = v
+                val uno = vestiti != null && voti[i * COSE] >= .5f
+                if (!uno && (v <= meglio || (0 until COSE).any { voti[i * COSE + it] > v })) continue
                 fun lontano(lato: Int): Float { var s = 0f; var p = 0f; for (k in 0..7) { val e = exp(bordi[i * BORDI + lato * 8 + k]); s += e; p += e * k }; return p / s * passo }
                 val cx = (i % fila) * passo + (passo - 1) / 2f; val cy = (i / fila) * passo + (passo - 1) / 2f
-                riquadro = floatArrayOf(cx - lontano(0), cy - lontano(1), cx + lontano(2), cy + lontano(3))
+                val q = floatArrayOf(cx - lontano(0), cy - lontano(1), cx + lontano(2), cy + lontano(3))
+                if (uno) gente.add(voti[i * COSE] to q)
+                if (v > meglio && (0 until COSE).none { voti[i * COSE + it] > v }) { meglio = v; riquadro = q }
             }
         }
+        // il busto della persona più evidente; se ce n'è un'altra accanto non si sa di chi sono i vestiti
+        gente.maxByOrNull { it.first }?.second?.let { p -> if (p[2] - p[0] >= 40 && p[3] - p[1] >= 60 && gente.all { (_, q) -> (q[0] + q[2]) / 2 in p[0]..p[2] && (q[1] + q[3]) / 2 in p[1]..p[3] }) vestiti!![0] = colori(piccola, p, .25f, .4f, .85f, m) }
         val r = riquadro ?: return@sciogli null
         if (cane > meglio) return@sciogli null
         val x0 = r[0].coerceIn(0f, piccola.cols() - 2f); val y0 = r[1].coerceIn(0f, piccola.rows() - 2f); val x1 = r[2].coerceIn(x0 + 1, piccola.cols().toFloat()); val y1 = r[3].coerceIn(y0 + 1, piccola.rows().toFloat())
         // solo il centro del riquadro: ai bordi c'è il pavimento
-        val mx = (x1 - x0) * .22f; val my = (y1 - y0) * .22f
-        val dentro = m(piccola.submat(Rect((x0 + mx).toInt(), (y0 + my).toInt(), (x1 - x0 - 2 * mx).toInt().coerceAtLeast(1), (y1 - y0 - 2 * my).toInt().coerceAtLeast(1))))
+        Gatto((x0 + x1) / piccola.cols() - 1, (y0 + y1) / piccola.rows() - 1, meglio, colori(piccola, r, .22f, .22f, .78f, m))
+    }
+
+    /** I colori dentro il riquadro [r], senza i lati (una parte [lati] per lato) e solo fra [su] e [giu] della sua altezza. */
+    private fun colori(piccola: Mat, r: FloatArray, lati: Float, su: Float, giu: Float, m: Raccolta): FloatArray {
+        val x0 = r[0].coerceIn(0f, piccola.cols() - 2f); val y0 = r[1].coerceIn(0f, piccola.rows() - 2f); val x1 = r[2].coerceIn(x0 + 1, piccola.cols().toFloat()); val y1 = r[3].coerceIn(y0 + 1, piccola.rows().toFloat())
+        val dentro = m(piccola.submat(Rect((x0 + (x1 - x0) * lati).toInt(), (y0 + (y1 - y0) * su).toInt(), ((x1 - x0) * (1 - 2 * lati)).toInt().coerceAtLeast(1), ((y1 - y0) * (giu - su)).toInt().coerceAtLeast(1))))
         // la stanza dice com'è la luce: riportandola a un grigio medio lo stesso gatto resta uguale di sera e di giorno
         val luce = Core.mean(piccola); val pari = m(Mat()); Core.multiply(dentro, Scalar(105 / maxOf(8.0, luce.`val`[0]), 105 / maxOf(8.0, luce.`val`[1]), 105 / maxOf(8.0, luce.`val`[2])), pari)
         val hsv = m(Mat()); Imgproc.cvtColor(pari, hsv, Imgproc.COLOR_BGR2HSV)
         val punti = ByteArray((hsv.total() * 3).toInt()); hsv.get(0, 0, punti)
-        Gatto((x0 + x1) / piccola.cols() - 1, (y0 + y1) / piccola.rows() - 1, meglio, Logica.mantello(punti))
+        return Logica.mantello(punti)
     }
 
     /** [jpeg] raddrizzata di [gradi] in senso orario, rimpicciolita e coi visi coperti. null se qualcosa va storto: una foto non controllata non deve uscire. */

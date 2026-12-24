@@ -93,11 +93,11 @@ class Suono(val id: Int, val tipo: String, val nome: String, val reazione: Strin
 }
 
 /** Riconosce i suoni insegnati e ne impara di nuovi, mezzo secondo alla volta. Senza microfono e senza Android: si prova sul PC. */
-class Udito(private val sentito: (Suono, sicuro: Boolean) -> Unit, private val imparato: () -> Unit) {
+class Udito(private val sentito: (Suono, sicuro: Boolean) -> Unit, private val imparato: () -> Unit, private val ignoto: () -> Unit = {}) {
     @Volatile var suoni = emptyList<Suono>()
     private val righe = ArrayDeque<ByteArray>()
     private val certi = HashMap<Int, Long>(); private val incerti = HashMap<Int, Long>(); private var dubbio: Suono? = null; private var quanto = 0f; private var quando = 0L
-    private var attacco = 0; private var zitto = 0
+    private var attacco = 0; private var zitto = 0; private var capito = 0L; private var chiesto = -10_000L
     /** Sta imparando: ogni suono che comincia dopo un po' di silenzio è un esempio. */
     var insegna = false; set(v) { field = v; daCapo() }
 
@@ -110,11 +110,14 @@ class Udito(private val sentito: (Suono, sicuro: Boolean) -> Unit, private val i
         if (en.takeLast(Note.TEMPI).any { it > Note.PIANO }) {
             var s: Suono? = null; var p = 0f
             for (x in suoni) for (e in x.si) { val q = e.voto(righe, en, true); if (q > p) { p = q; s = x } }
-            if (s != null && p >= Note.FORSE) when (Note.decide(p, s.no.maxOfOrNull { it.voto(righe, en, true) } ?: 0f)) {
+            if (s != null && p >= Note.FORSE) { capito = ora; when (Note.decide(p, s.no.maxOfOrNull { it.voto(righe, en, true) } ?: 0f)) {
                 2 -> { dubbio = null; if (nuovo(certi, s, ora)) sentito(s, true) }
                 1 -> if (certi[s.id]?.let { ora - it < PAUSA } != true) { if (dubbio == null) { quando = ora; quanto = 0f }; if (p > quanto) { dubbio = s; quanto = p } }
-            }
+            } }
         }
+        // un suono cominciato dopo il silenzio, e finito senza somigliare a nessuno
+        if (attacco > 0) { if (++attacco >= 6) { attacco = 0; zitto = 0; if (ora - capito > 4000 && ora - chiesto > 10_000) { chiesto = ora; ignoto() } } }
+        else if (nuove.none { Note.forza(it) > Note.PIANO }) zitto++ else { if (zitto > 1) attacco = 1; zitto = 0 }
         // un dubbio aspetta due secondi: di solito, a suono finito, è diventato una certezza
         dubbio?.let { if (ora - quando >= 2000) { dubbio = null; if (nuovo(incerti, it, ora)) sentito(it, false) } }
     }
@@ -128,17 +131,35 @@ class Udito(private val sentito: (Suono, sicuro: Boolean) -> Unit, private val i
     companion object { const val PAUSA = 45_000L }
 }
 
+/** Un suono che torna e che nessuno gli ha ancora spiegato. [chiesto]: l'ha già domandato, non insiste. */
+class Ignoto(val impronte: MutableList<ByteArray>, var volte: Int, var ultimo: Long, var chiesto: Boolean) { val esempi = impronte.map { Note.Esempio(it) }.toMutableList() }
+
+/** Tiene a mente i suoni sconosciuti: alla terza volta, in momenti diversi, vale la pena di chiedere che cosa sono. [ora] in millisecondi veri. */
+class Ignoti(val gruppi: MutableList<Ignoto> = ArrayList()) {
+    /** Il gruppo, se è il momento di chiedere. */
+    fun sente(x: ByteArray, ora: Long): Ignoto? {
+        gruppi.removeAll { ora - it.ultimo > 30 * 86_400_000L }
+        val g = gruppi.map { it to Note.somiglia(x, it.esempi) }.maxByOrNull { it.second }?.takeIf { it.second >= Note.SICURO }?.first
+        if (g == null) { gruppi.add(Ignoto(arrayListOf(x), 1, ora, false)); if (gruppi.size > 30) gruppi.remove(gruppi.minByOrNull { it.volte * 86_400_000L + it.ultimo }); return null }
+        val nuova = ora - g.ultimo >= 10 * 60_000; g.ultimo = ora          // tre squilli di fila sono una volta sola
+        if (!nuova) return null
+        g.volte++; if (g.impronte.size < 3) { g.impronte.add(x); g.esempi.add(Note.Esempio(x)) }
+        return g.takeIf { it.volte >= 3 && !it.chiesto }
+    }
+}
+
 /**
  * [Udito] attaccato al microfono: sul thread dell'audio fa solo il giro dei campioni, il resto su un thread suo.
  * [sentito] e [imparato] ricevono gli ultimi secondi e la loro impronta, null se c'era una voce ([voce]): quello che si dice in casa non si registra e non si impara mai.
  */
-class Campioni(private val voce: (ShortArray) -> Boolean, private val sentito: (Suono, sicuro: Boolean, wav: ByteArray?, impronta: ByteArray?) -> Unit, private val imparato: (wav: ByteArray?, impronta: ByteArray?, simile: Float) -> Unit) {
+class Campioni(private val voce: (ShortArray) -> Boolean, private val sentito: (Suono, sicuro: Boolean, wav: ByteArray?, impronta: ByteArray?) -> Unit, private val imparato: (wav: ByteArray?, impronta: ByteArray?, simile: Float) -> Unit,
+               private val strano: (ShortArray) -> Boolean, private val ignoto: (wav: ByteArray, impronta: ByteArray) -> Unit) {
     private val lavoro = Executors.newSingleThreadExecutor { Thread(it, "campioni") }; private val ui = Handler(Looper.getMainLooper())
     private val giro = ShortArray(Rumori.HZ * 5); private var scritti = 0L; private var visti = 0L
     @Volatile private var occupato = false
     @Volatile private var daCapo = false
     private var coda = ShortArray(0); private val presi = ArrayList<Note.Esempio>()
-    private val udito: Udito = Udito({ s, sicuro -> val (w, i) = pulito(); ui.post { sentito(s, sicuro, w, i) } }, { studiato() })
+    private val udito: Udito = Udito({ s, sicuro -> val (w, i) = pulito(); ui.post { sentito(s, sicuro, w, i) } }, { studiato() }, { if (strano(coda)) Note.impronta(Note.righe(coda))?.let { i -> val w = Logica.wav(coda, Rumori.HZ); ui.post { ignoto(w, i) } } })
     var suoni by udito::suoni
 
     fun chiudi() { lavoro.shutdown() }

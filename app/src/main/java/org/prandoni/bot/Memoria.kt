@@ -45,10 +45,17 @@ class Memoria(private val pref: SharedPreferences, http: OkHttpClient) {
     fun esempio(suono: Int, impronta: ByteArray, wav: ByteArray?, simile: Float, poi: (Boolean) -> Unit) =
         chiama(calmo, "suoni/esempio", JSONObject().put("suono", suono).put("impronta", b(impronta)).put("audio", b(wav)).put("simile", simile.toDouble())) { poi(it != null) }
 
+    /** Il numero del suono nuovo, 0 se non è andata. */
+    fun nuovoSuono(nome: String, poi: (Int) -> Unit) = chiama(calmo, "suoni/nuovo", JSONObject().put("nome", nome)) { poi(it?.optInt("id") ?: 0) }
+    fun frase(suono: Int, frase: String, poi: (Boolean) -> Unit) = chiama(calmo, "suoni/cambia", JSONObject().put("id", suono).put("frase", frase)) { poi(it != null) }
+    /** Che cosa è successo stanotte, "" se niente o se non risponde subito: chi arriva non deve aspettare. */
+    fun mattino(persona: String, poi: (String) -> Unit) = chiama(svelto, "mattino", JSONObject().put("persona", persona)) { poi(it?.optString("testo").orEmpty()) }
+
     /** Un evento della guardia; [poi] riceve il suo numero, 0 se non è andata. */
     fun guardia(e: Evento, poi: (Int) -> Unit) {
         chiama(calmo, "guardia", JSONObject().put("tipo", e.tipo).put("testo", e.testo).put("chi", e.chi).put("importanza", e.importanza).put("foto", b(e.foto)).put("audio", b(e.wav)).put("suono", e.suono).put("sicuro", e.sicuro).put("impronta", b(e.impronta))) { poi(it?.optInt("id") ?: 0) }
     }
+    fun identifica(id: Int, chi: String) = chiama(calmo, "guardia", JSONObject().put("id", id).put("chi", chi)) {}
     fun descrivi(id: Int, testo: String) = chiama(calmo, "guardia", JSONObject().put("id", id).put("testo", testo)) {}
 
     /** Cancella tutto quello che sa di una persona. */

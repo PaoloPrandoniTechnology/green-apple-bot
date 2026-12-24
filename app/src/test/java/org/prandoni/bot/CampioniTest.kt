@@ -45,6 +45,15 @@ class CampioniTest {
         val meta = suona(880, 1100, 880, 1100, 0, 0, fruscio = 20.0); val u = ascolta(listOf(suono(1, listOf(suona(*citofono)), listOf(suona(880, 1100, 880, 0, 0, 0)))), meta, suona(*citofono))
         assertTrue("$u", u.last() == "1")
     }
+    @Test fun chiedeCheSuonoE() {
+        fun conta(suoni: List<Suono>): Int { var n = 0
+            val o = Udito({ _, _ -> }, {}, { n++ }); o.suoni = suoni; val r = Note.righe(suona(*citofono, silenzio = 2.0, dura = 7.0)); for (i in r.indices step 16) o.guarda(r.subList(i, minOf(r.size, i + 16)), 100_000 + i * 32L); return n }
+        assertEquals("uno che non conosce", 1, conta(emptyList())); assertEquals("uno che conosce già", 0, conta(listOf(suono(1, listOf(suona(*citofono))))))
+        fun x(vararg n: Int) = Note.impronta(Note.righe(suona(*n)))!!
+        val ora = 3600_000L; val g = Ignoti()
+        assertNull(g.sente(x(*citofono), 0)); assertNull("tre squilli di fila", g.sente(x(*citofono), 5000)); assertNull(g.sente(x(700, 930, 700, 930, 700, 930), 6000)); assertNull(g.sente(x(*citofono), ora))
+        val c = g.sente(x(*citofono), 2 * ora); assertEquals("alla terza volta", 3, c!!.impronte.size); c.chiesto = true; assertNull("non insiste", g.sente(x(*citofono), 3 * ora)); assertEquals(2, g.gruppi.size)
+    }
     @Test fun imparaDopoUnSilenzio() {
         var n = 0; val o = Udito({ _, _ -> fail() }, { n++ }); o.suoni = listOf(suono(1, listOf(suona(*citofono)))); o.insegna = true
         val r = Note.righe(suona(*citofono, dura = 5.0) + suona(*citofono, dura = 5.0)); for (i in r.indices step 16) o.guarda(r.subList(i, minOf(r.size, i + 16)), i * 32L)

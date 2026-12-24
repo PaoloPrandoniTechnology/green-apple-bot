@@ -9,6 +9,7 @@ from aiohttp import ClientError, ClientTimeout, WSMsgType, web
 
 from homeassistant.components.http import HomeAssistantView
 from homeassistant.core import callback
+from homeassistant.util import dt as dt_util
 from homeassistant.util import slugify
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import entity_registry as er
@@ -141,16 +142,28 @@ def pulita(hass, r):
             esito["casse"] = True
     if isinstance(r.get("azione"), str) and ammessa(hass, r["azione"]):
         esito["azione"] = r["azione"]
+    for solo in ("solo_vuota", "solo_notte"):
+        if r.get(solo) is True:
+            esito[solo] = True
     return esito
 
 
-async def reagisci(hass, d):
+def vale(hass, r, quando):
+    """Le condizioni scelte in plancia. Se non si sa quanta gente c'è in casa, «solo se non c'è nessuno» non vale."""
+    casa = hass.states.get("zone.home")
+    ora = dt_util.as_local(dt_util.utc_from_timestamp(quando)).hour
+    return not (r.get("solo_vuota") and (casa is None or casa.state != "0") or r.get("solo_notte") and 7 <= ora < 22)
+
+
+async def reagisci(hass, d, prova=False):
     """Il bot ha riconosciuto un suono, ed è sicuro. Una parte che non riesce non ferma le altre."""
     try:
         r = pulita(hass, d.get("reazione"))
     except web.HTTPBadRequest:
         return
     quando = d.get("quando") or time.time()
+    if not prova and not vale(hass, r, quando):
+        return
     tardi = time.time() - quando > 120          # era scollegato: l'avviso serve ancora, accendere una luce no
     nome = str(d.get("nome") or "un suono")[:40]
     fai = [("notify", n, {"title": f"🔔 {nome}", "message": f"Il bot l'ha sentito alle {time.strftime('%H:%M', time.localtime(quando))}.",
@@ -217,7 +230,7 @@ class SuoniFai(_Memoria):
             self.hass.bus.async_fire("bot_impara", {"id": int(d.get("id") or 0)})
             return self.json({})
         if cosa == "prova":
-            await reagisci(self.hass, {"nome": d.get("nome"), "reazione": d.get("reazione")})
+            await reagisci(self.hass, {"nome": d.get("nome"), "reazione": d.get("reazione")}, prova=True)
             return self.json({})
         if cosa not in self.DOVE:
             raise web.HTTPNotFound

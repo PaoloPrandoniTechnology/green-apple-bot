@@ -35,6 +35,8 @@ class Casa(private val pref: SharedPreferences, private val eventi: Eventi) {
         fun nomi(): List<String>
         /** Vero se di sicuro parlavano con lui. */
         fun diretto(testo: String): Boolean
+        /** Vero se a chiedere è qualcuno di cui si può fidare: l'ha chiamato, o è di casa ed è lì davanti. */
+        fun fidato(): Boolean
         /** Nome di chi ha davanti, "" se non lo sa. */
         fun chi(): String
         /** Come sta il bot: batteria, telecamera, collegamento. */
@@ -228,7 +230,8 @@ class Casa(private val pref: SharedPreferences, private val eventi: Eventi) {
         parlante()
         fineGara()
         detto = testo; ricomincia()
-        val prima = if (diretto) testo.ifEmpty { intero } else "[ascolto] $testo"
+        // un comando di chi è lì davanti va senza etichetta: così Home Assistant lo esegue da solo, senza aspettare Gemini
+        val prima = if (diretto || Logica.luce(testo) && eventi.fidato()) testo.ifEmpty { intero } else "[ascolto] $testo"
         eventi.capito(testo)
         if (Logica.comando(testo)) { domanda = prima; parti() } else accanto(testo, false) {
             // con una nota accanto Gemini prende per sé anche le frasi della TV (24/12/2026: 4 su 6, senza note nessuna su 3): l'ultima riga lo rimette in riga
@@ -309,6 +312,10 @@ class Casa(private val pref: SharedPreferences, private val eventi: Eventi) {
     fun imparo(id: Int, come: String, quanti: Int) { if (pronta) evento("bot_imparo", JSONObject().put("id", id).put("come", come).put("quanti", quanti)) }
     fun suoni(poi: (JSONObject?) -> Unit) = memoria.suoni(poi)
     fun esempio(suono: Int, impronta: ByteArray, wav: ByteArray?, simile: Float, poi: (Boolean) -> Unit) = memoria.esempio(suono, impronta, wav, simile, poi)
+    fun identifica(id: Int, chi: String) = memoria.identifica(id, chi)
+    fun nuovoSuono(nome: String, poi: (Int) -> Unit) = memoria.nuovoSuono(nome, poi)
+    fun frase(suono: Int, frase: String, poi: (Boolean) -> Unit) = memoria.frase(suono, frase, poi)
+    fun mattino(persona: String, poi: (String) -> Unit) = memoria.mattino(persona, poi)
     fun descrivi(id: Int, testo: String) = memoria.descrivi(id, testo)
 
     // ---- diretta: passa da Home Assistant, che la dà solo agli adulti di casa. Non viene registrata.
@@ -495,7 +502,7 @@ class Casa(private val pref: SharedPreferences, private val eventi: Eventi) {
     @Synchronized fun basta() {
         if (canale >= 0) manda(canale, ByteArray(0))
         canale = -1
-        ui.removeCallbacks(riserva); ui.postDelayed(riserva, 1600)          // nove volte su dieci arriva prima (diario del 23 e 24/12/2026)
+        ui.removeCallbacks(riserva); ui.postDelayed(riserva, 1400)          // di solito arriva in 1,2 secondi; quando si blocca, una seconda richiesta ne impiega altrettanti (diario del 23 e 24/12/2026)
     }
 
     /**
@@ -510,7 +517,7 @@ class Casa(private val pref: SharedPreferences, private val eventi: Eventi) {
         scadenza()
     } }
 
-    private fun scadenza() { ui.postDelayed(riserva, if (tentativi < RISERVE) 2000 else 8000) }
+    private fun scadenza() { ui.postDelayed(riserva, if (tentativi < RISERVE) 1500 else 8000) }
 
     @Synchronized private fun apriCanale(id: Int, c: Int) {
         if (id != idVivo) { frase.forEach { manda(c, it) }; manda(c, ByteArray(0)); return }      // riserva: la frase è già tutta qui
@@ -533,7 +540,7 @@ class Casa(private val pref: SharedPreferences, private val eventi: Eventi) {
         const val PIPELINE = "Green Apple"
         private const val FOTO = "bot-foto.jpg"
         private const val SOSPESO = "input_text.bot_sospeso"
-        val ENTITA = listOf(SOSPESO, "input_select.bot_volto", "input_select.bot_colore", "input_select.bot_voce", "input_text.bot_parola", "input_number.bot_volume",
-            "input_number.bot_luminosita", "input_number.bot_riposo", "input_boolean.bot_microfono", "input_boolean.bot_telecamera", "input_boolean.bot_sottofondo", "input_boolean.bot_foto", "input_boolean.bot_sorveglia", "zone.home")          // di zone.home solo quanti sono in casa, mai dove
+        val ENTITA = listOf(SOSPESO, "input_select.bot_volto", "input_select.bot_colore", "input_select.bot_voce", "input_select.bot_suono_risveglio", "input_select.bot_suono_nanna", "input_text.bot_parola", "input_number.bot_volume",
+            "input_number.bot_luminosita", "input_number.bot_riposo", "input_boolean.bot_microfono", "input_boolean.bot_telecamera", "input_boolean.bot_sottofondo", "input_boolean.bot_foto", "input_boolean.bot_sorveglia", "input_datetime.postazione_schermo_spegnimento", "input_datetime.postazione_schermo_accensione", "zone.home")          // di zone.home solo quanti sono in casa, mai dove
     }
 }

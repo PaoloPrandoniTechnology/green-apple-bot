@@ -4,7 +4,7 @@ Per chi vuole capire o cambiare il codice. Per sapere cos'è e come installarlo 
 
 App Android in Kotlin, scritta da zero. L'idea viene da [Orbit](https://github.com/dinosaurmike/Orbit); il codice è tutto nostro.
 
-> Stato al 24/12/2026: versione 1.5 installata sul Note 8 e collegata a Home Assistant. **Da fare:** taratura con le voci di casa
+> Stato al 24/12/2026: versione 1.7 installata sul Note 8 e collegata a Home Assistant. **Da fare:** taratura con le voci di casa
 > sulla mensola vera (parola di attivazione e riconoscimento della voce), verso dello sguardo (destra/sinistra) da controllare.
 
 ## Come funziona
@@ -18,7 +18,7 @@ App Android in Kotlin, scritta da zero. L'idea viene da [Orbit](https://github.c
    lo schermo si spegne del tutto. Microfono e telecamera restano accesi: lo risveglia chi passa o chi lo chiama per nome.
 
 **Chi è?** (`Volti.kt`, dalla 0.7): appena sveglio guarda il viso due volte al secondo. Con due conferme saluta per nome; dopo cinque sguardi
-che non somigliano a nessuno chiede «come ti chiami?» e impara. Saluta la stessa persona al massimo ogni 10 minuti, e dalle 23 alle 7
+che non somigliano a nessuno chiede «come ti chiami?» e impara. Saluta la stessa persona al massimo ogni 10 minuti, e di notte
 solo con gli occhi. Serve un po' di luce e il viso di fronte, entro circa un metro e mezzo. Il nome detto passa da Google come ogni
 altra frase; l'impronta del viso no, resta nella cartella privata dell'app. «Dimentica Marco» toglie una persona, «dimenticami» chi ha davanti.
 
@@ -46,8 +46,8 @@ qualcuno: si riaccende chiamandolo per nome o col tasto. Per non farsi sentire c
 **Tempi**: dalla fine della frase alla risposta passano 2-3 secondi. Trascrizione (`Green Apple STT`) e agente usano
 `gemini-3.1-flash-lite` con ragionamento **minimo**: con le impostazioni consigliate erano 4-8 secondi.
 La trascrizione gratuita di Google ogni tanto resta appesa senza dare errore (2 volte su 5 il 23/12/2026). Per questo la
-trascrizione e la domanda a Gemini sono due richieste separate: se il testo non arriva in 2 secondi parte una seconda
-trascrizione della stessa frase, dopo altri 2 una terza, e vince la prima. Il testo va a Gemini una volta sola, quindi un
+trascrizione e la domanda a Gemini sono due richieste separate: se il testo non arriva in 1,4 secondi parte una seconda
+trascrizione della stessa frase, dopo altri 1,5 una terza, e vince la prima. Il testo va a Gemini una volta sola, quindi un
 comando non può partire due volte.
 
 **Quando qualcosa cade**: senza Home Assistant il bot diventa grigio, dopo qualche minuto si addormenta e si ricollega da solo,
@@ -156,6 +156,20 @@ Metodo e misure: [insegnargli un suono](ricerche/suoni.md).
 - Eventi di Home Assistant: `bot_impara` (id, 0 = smetti), `bot_imparo` (a che punto è), `bot_suoni` (rileggi l'elenco), `bot_suono` (riconosciuto). La carta è `custom:bot-suoni`, nello stesso `bot-occhi.js`.
 - Prove (versione debug): `--es impara <id>` e poi `--es senti file.wav` con `file.wav` in `files/frasi`. Se cambi le note o le soglie rifai il banco: `BANCO=cartella ./gradlew testDebugUnitTest --tests '*CampioniTest*'`.
 
+## Chi era, che suono è, il mattino (dalla 1.7)
+
+- **Chi era**: `Vedetta` scrive il nome se il viso è fra quelli salvati, anche piccolo (`Volti.LONTANO`). Mentre il viso è riconosciuto, `Vestiti` tiene i colori di busto e gambe: solo in memoria, 4 ore, 20 minuti se nero o grigio.
+  Se poi il viso non si vede confronta i colori, e scrive «credo». Un «qualcuno» scritto da meno di 20 secondi viene corretto col nome (`/guardia` con `id` e `chi`).
+- **Suoni sconosciuti**: `Ignoti` in `Campioni.kt`. Alla terza volta, in momenti lontani almeno 10 minuti, chiede che cos'è; una domanda al giorno. Le impronte stanno in `ignoti.json`, solo nel telefono.
+- **A voce**: `Logica.nomeSuono` («impara il suono del…»), poi tre esempi e «che cosa faccio quando lo sento?».
+- **Condizioni**: `solo_vuota` e `solo_notte` nella reazione, controllate da `vale` in `bot_occhi`, non dalla plancia.
+- **Mattino**: `/mattino` dà gli eventi fra le 23 e le 8, senza doppioni; una volta al giorno, prima di mezzogiorno.
+- **Comandi semplici**: «accendi/spegni la luce in…» non riceve la nota «parlavano con lui?» se c'è una persona riconosciuta (`Logica.luce`): così la capisce Home Assistant da solo, in 0,2 secondi. Le luci devono avere in Home Assistant il nome che si dice a voce, o un alias.
+- **Parola di attivazione**: due «quasi chiamato» fra 0,8 e 8 secondi valgono una chiamata (`Ripete`).
+- **Suoni di risveglio e nanna**: `Suoni.LISTA`, con gli stessi nomi di `input_select.bot_suono_risveglio` e `bot_suono_nanna`; un nome che non c'è («Nessuno») vuol dire silenzio. Cambiandolo suona subito, ma non di notte.
+- **La notte** (`Logica.notte`): da `input_datetime.postazione_schermo_spegnimento` a `postazione_schermo_accensione`; finché Home Assistant non risponde, o se non esistono, 23-7. Volume a zero e nessuna voce fatta partire: la risposta è due secondi di espressione (`risposta`), poi si lascia perdere ogni domanda in sospeso, perché nessuno l'ha sentita. Il resto non cambia. Un avviso urgente torna «non visto», così Home Assistant lo manda al telefono. In prova: `--es ora 23:00`, da dare ad app già aperta (all'avvio non viene letto).
+- **La carta della plancia**: se cambia `bot-occhi.js` alza il numero `?v=`. Le due carte si definiscono solo se mancano: in una pagina rimasta aperta la seconda definizione fermava il file e la vista Suoni dava «Errore di configurazione».
+
 ## Come si configura
 
 - **A voce**: «metti la barra di Supercar», «diventa azzurro», «cambia voce», «parla più piano», «da oggi ti chiami…».
@@ -235,7 +249,7 @@ Con una lista di 170 parole comuni i falsi sparivano, ma si perdeva anche la chi
 | `Volti.kt` | riconosce le persone, tutto nel telefono (OpenCV) |
 | `Voci.kt` | riconosce chi parla dal timbro, tutto nel telefono (Vosk) |
 | `Impronte.kt` | archivio delle impronte di visi e voci (`volti.json`, `voci.json`) |
-| `Suoni.kt` | i suoni di risveglio, nanna e pensiero; i primi due zitti dalle 23 alle 7 e quando lo si chiama per nome |
+| `Suoni.kt` | i suoni di risveglio, nanna e pensiero; tutti zitti di notte, i primi due anche quando lo si chiama per nome |
 | `Atmosfera.kt` | il sottofondo: un accordo per ogni emozione (`TINTE`) |
 | `Voce.kt` | dice la risposta con le voci del telefono e ne misura il volume |
 | `Casa.kt` | accesso, impostazioni dal vivo e conversazione con Home Assistant |
@@ -261,7 +275,7 @@ Collo motorizzato con ESP32.
 - **Ha un carattere**: è contento, curioso, sorpreso, pensoso, dispiaciuto, furbo, assonnato. La faccia segue quello che dice, con
   tempi presi dagli [studi sulle espressioni umane](espressioni.md).
 - **Ha un'atmosfera**: un sottofondo bassissimo che cambia accordo con l'emozione, e un suono basso che pulsa mentre pensa. Il sottofondo si
-  spegne dalla plancia, e tace sempre mentre ti ascolta e dalle 23 alle 7.
+  spegne dalla plancia, e tace sempre mentre ti ascolta e di notte.
 - **Si ricorda di te** (dalla 1.0): impara cose nuove a ogni chiacchierata, tiene bene quelle importanti, le piccole sbiadiscono col tempo, e riprende
   le cose rimaste in sospeso. I ricordi stanno in un container del Proxmox, separati per persona: è un servizio a parte, facoltativo, che non sta in questa repo. Se il Proxmox è spento il bot parla lo stesso, senza ricordare.
 - **Ascolta finché è sveglio** (dalla 0.9): con gli occhi aperti non serve la parola di attivazione. Il telefono si accorge da solo che qualcuno

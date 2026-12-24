@@ -10,17 +10,24 @@ import kotlin.math.sin
 
 /** La vocina del robot, fatta dal codice: energia che sale quando si accende, che si scarica quando si addormenta. */
 class Suoni {
-    private val sveglia by lazy { traccia(SVEGLIA) }
-    private val nanna by lazy { traccia(NANNA) }
+    private var sveglia: AudioTrack? = traccia(SVEGLIA); private var nanna: AudioTrack? = traccia(NANNA)          // finché Home Assistant non dice quali
+    /** Quali si usano: un nome di [LISTA]. Un altro nome, come «Nessuno», vuol dire silenzio. */
+    var quale = "" to ""
+        set(v) {
+            if (v.first != field.first) { sveglia?.release(); sveglia = LISTA[v.first]?.let { traccia(it.first) } }
+            if (v.second != field.second) { nanna?.release(); nanna = LISTA[v.second]?.let { traccia(it.second) } }
+            field = v
+        }
     private val pensiero by lazy { traccia(PENSIERO).apply { setLoopPoints(0, bufferSizeInFrames, -1) } }
 
-    fun sveglia() = suona(sveglia)
-    fun nanna() = suona(nanna)
+    /** Falso se non c'è niente da suonare. */
+    fun sveglia() = sveglia?.let(::suona) != null
+    fun nanna() = nanna?.let(::suona) != null
     /** Continua finché non arriva la risposta. */
     fun pensa(si: Boolean) { if (si) suona(pensiero) else if (pensiero.playState == AudioTrack.PLAYSTATE_PLAYING) pensiero.pause() }
-    fun zitto() { for (t in listOf(sveglia, nanna)) if (t.playState == AudioTrack.PLAYSTATE_PLAYING) t.pause() }
+    fun zitto() { for (t in listOfNotNull(sveglia, nanna)) if (t.playState == AudioTrack.PLAYSTATE_PLAYING) t.pause() }
     private fun suona(t: AudioTrack) { t.pause(); t.playbackHeadPosition = 0; t.play() }
-    fun chiudi() { sveglia.release(); nanna.release(); pensiero.release() }
+    fun chiudi() { sveglia?.release(); nanna?.release(); pensiero.release() }
 
     private fun traccia(versi: Array<FloatArray>): AudioTrack {
         val s = onda(versi)
@@ -39,6 +46,24 @@ class Suoni {
         // il contrario: l'energia cade di colpo e si chiude con un tonfo morbido: spento
         val NANNA = arrayOf(floatArrayOf(880f, 860f, 0f, .07f, .35f, 0f, 0f), floatArrayOf(620f, 90f, .04f, .38f, .7f, 16f, 4f), floatArrayOf(625f, 91f, .04f, .38f, .55f, 13f, 3f),
             floatArrayOf(240f, 90f, .36f, .16f, .7f, 0f, 0f))
+        /** Il suono del risveglio e quello della nanna di ogni nome che si sceglie in plancia (`input_select.bot_suono_…` in bot.yaml: stessi nomi). */
+        val LISTA = mapOf(
+            "Energia" to (SVEGLIA to NANNA),
+            // due bolle che salgono; all'incontrario affondano
+            "Goccia" to (arrayOf(floatArrayOf(300f, 900f, 0f, .1f, .6f, 0f, 0f), floatArrayOf(480f, 1400f, .14f, .12f, .5f, 0f, 0f), floatArrayOf(170f, 200f, 0f, .32f, .4f, 0f, 0f)) to
+                arrayOf(floatArrayOf(1200f, 420f, 0f, .13f, .5f, 0f, 0f), floatArrayOf(700f, 210f, .16f, .2f, .6f, 0f, 0f), floatArrayOf(150f, 85f, .16f, .32f, .5f, 0f, 0f))),
+            // un soffio solo, largo, che passa
+            "Scia" to (arrayOf(floatArrayOf(140f, 520f, 0f, .44f, .6f, 0f, 8f), floatArrayOf(211f, 784f, .02f, .42f, .35f, 0f, 7f)) to
+                arrayOf(floatArrayOf(520f, 130f, 0f, .48f, .6f, 8f, 0f), floatArrayOf(784f, 196f, 0f, .42f, .3f, 7f, 0f))),
+            // il cuore che riparte, o che rallenta
+            "Battito" to (arrayOf(floatArrayOf(130f, 80f, 0f, .11f, .9f, 0f, 0f), floatArrayOf(160f, 95f, .16f, .13f, .9f, 0f, 0f), floatArrayOf(330f, 590f, .24f, .24f, .4f, 8f, 4f)) to
+                arrayOf(floatArrayOf(440f, 290f, 0f, .2f, .35f, 4f, 8f), floatArrayOf(145f, 90f, .14f, .13f, .85f, 0f, 0f), floatArrayOf(115f, 62f, .33f, .19f, .9f, 0f, 0f))),
+            // un impulso profondo che si allarga nell'eco
+            "Sonar" to (arrayOf(floatArrayOf(560f, 640f, 0f, .4f, .55f, 3f, 1f), floatArrayOf(280f, 322f, 0f, .34f, .5f, 3f, 1f), floatArrayOf(90f, 70f, 0f, .08f, .6f, 0f, 0f)) to
+                arrayOf(floatArrayOf(430f, 370f, 0f, .46f, .5f, 1f, 3f), floatArrayOf(216f, 180f, 0f, .5f, .55f, 1f, 3f))),
+            // chiacchiera da robottino: tre versi veloci, contenti o assonnati
+            "Cinguettio" to (arrayOf(floatArrayOf(620f, 1150f, 0f, .08f, .5f, 20f, 30f), floatArrayOf(1000f, 720f, .1f, .07f, .45f, 0f, 0f), floatArrayOf(780f, 1500f, .19f, .16f, .5f, 25f, 40f)) to
+                arrayOf(floatArrayOf(1150f, 720f, 0f, .09f, .45f, 0f, 0f), floatArrayOf(820f, 560f, .12f, .11f, .45f, 0f, 0f), floatArrayOf(600f, 230f, .26f, .26f, .55f, 30f, 8f))))
         // sta pensando: un solo suono basso che sale appena e si ripete ogni 2 secondi. Niente bip acuti: provati e tolti
         val PENSIERO = arrayOf(floatArrayOf(196f, 233f, 0f, 1.6f, .13f, 5f, 5f))
         private val ECO = arrayOf(.105f to .34f, .21f to .15f, .33f to .06f)

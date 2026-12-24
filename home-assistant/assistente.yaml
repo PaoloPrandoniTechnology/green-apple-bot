@@ -3,11 +3,11 @@
 
 input_text:
   # nome di ogni timer in corso; vuoto = posto libero
-  bot_timer_1: &nome_timer {name: Nome del timer 1, icon: "mdi:timer-outline", max: 100}
-  bot_timer_2: {<<: *nome_timer, name: Nome del timer 2}
-  bot_timer_3: {<<: *nome_timer, name: Nome del timer 3}
-  bot_timer_4: {<<: *nome_timer, name: Nome del timer 4}
-  bot_timer_5: {<<: *nome_timer, name: Nome del timer 5}
+  bot_timer_1: {name: Nome del timer 1, icon: "mdi:timer-outline", max: 100}
+  bot_timer_2: {name: Nome del timer 2, icon: "mdi:timer-outline", max: 100}
+  bot_timer_3: {name: Nome del timer 3, icon: "mdi:timer-outline", max: 100}
+  bot_timer_4: {name: Nome del timer 4, icon: "mdi:timer-outline", max: 100}
+  bot_timer_5: {name: Nome del timer 5, icon: "mdi:timer-outline", max: 100}
   bot_sospeso:
     # operazione delicata che aspetta un sì: quando|entità|azione|da dove è stata chiesta
     name: Operazione in attesa di conferma
@@ -15,11 +15,11 @@ input_text:
     max: 255
 
 timer:
-  bot_1: &timer {name: Timer 1 del bot, icon: "mdi:timer-outline", restore: true}
-  bot_2: {<<: *timer, name: Timer 2 del bot}
-  bot_3: {<<: *timer, name: Timer 3 del bot}
-  bot_4: {<<: *timer, name: Timer 4 del bot}
-  bot_5: {<<: *timer, name: Timer 5 del bot}
+  bot_1: {name: Timer 1 del bot, icon: "mdi:timer-outline", restore: true}
+  bot_2: {name: Timer 2 del bot, icon: "mdi:timer-outline", restore: true}
+  bot_3: {name: Timer 3 del bot, icon: "mdi:timer-outline", restore: true}
+  bot_4: {name: Timer 4 del bot, icon: "mdi:timer-outline", restore: true}
+  bot_5: {name: Timer 5 del bot, icon: "mdi:timer-outline", restore: true}
 
 template:
   # l'app manda «sono vivo» ogni cinque minuti

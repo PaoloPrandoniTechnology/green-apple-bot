@@ -1,7 +1,7 @@
 // Carta «bot-occhi» per la plancia del bot: diretta ed eventi della guardia. Va in /config/www/bot-occhi.js, risorsa di tipo modulo.
 const api = "bot_occhi/";
 const testo = (t) => { const d = document.createElement("span"); d.textContent = t; return d.innerHTML; };
-const ICONE = { persona: "mdi:account", sconosciuto: "mdi:account-question", gatto: "mdi:cat", oggetto: "mdi:package-variant", voci: "mdi:account-voice", suono: "mdi:music-note", rumore: "mdi:volume-medium", gatto_voce: "mdi:cat", segnale: "mdi:alarm", insiste: "mdi:alarm-light", vetro: "mdi:glass-fragile", allarme: "mdi:alarm-light", urlo: "mdi:bullhorn", cane: "mdi:dog", pianto: "mdi:emoticon-cry", campanello: "mdi:bell-ring", telefono: "mdi:phone-ring", porta: "mdi:door", colpo: "mdi:flash", diretta: "mdi:broadcast" };
+const ICONE = { persona: "mdi:account", sconosciuto: "mdi:account-question", gatto: "mdi:cat", oggetto: "mdi:package-variant", voci: "mdi:account-voice", suono: "mdi:music-note", ignoto: "mdi:help-circle-outline", rumore: "mdi:volume-medium", gatto_voce: "mdi:cat", segnale: "mdi:alarm", insiste: "mdi:alarm-light", vetro: "mdi:glass-fragile", allarme: "mdi:alarm-light", urlo: "mdi:bullhorn", cane: "mdi:dog", pianto: "mdi:emoticon-cry", campanello: "mdi:bell-ring", telefono: "mdi:phone-ring", porta: "mdi:door", colpo: "mdi:flash", diretta: "mdi:broadcast" };
 const LIVELLI = { 1: ['mdi:star-outline', 'Poco importante, resta 30 giorni'], 2: ['mdi:star-half-full', 'Medio, resta un anno'], 3: ['mdi:star', 'Importante, resta per sempre'] };
 const STILE = `<style>
   [hidden] { display: none !important }
@@ -121,8 +121,8 @@ class BotOcchi extends HTMLElement {
       const f = document.createElement("div"); f.className = "fila"; f.style.marginTop = "6px"; d.children[1].append(f);
       const di = async (n) => { f.textContent = "Un attimo…"; try { const r = await suoni(this._hass, "etichetta", { evento: e.id, suono: n }); f.textContent = r.impara ? "Grazie, ora lo riconosco meglio." : "Corretto. Senza audio però non posso impararlo."; } catch { f.textContent = "Non ci sono riuscito, riprova."; } };
       const b = (t, c, fai) => { const x = document.createElement("button"); x.textContent = t; x.className = c; x.onclick = fai; f.append(x); };
-      if (!e.sicuro) { b("Sì, era lui", "ok", () => di(e.suono)); b("No", "", () => di(0)); }
-      b(e.sicuro ? "Correggi" : "Era un altro", "", async () => { const n = await scegli(this.shadowRoot, this._hass, e.suono); if (n !== null) di(n); });
+      if (!e.sicuro && e.suono) { b("Sì, era lui", "ok", () => di(e.suono)); b("No", "", () => di(0)); }
+      b(e.tipo === "ignoto" ? "Dimmi che cos'è" : e.sicuro ? "Correggi" : "Era un altro", "", async () => { const n = await scegli(this.shadowRoot, this._hass, e.suono); if (n !== null) di(n); });
     }
     const s = d.querySelector(".stella"), stella = () => { const [i, t] = LIVELLI[e.importanza]; s.firstChild.setAttribute("icon", i); s.title = t; s.setAttribute("aria-label", t + ". Tocca per cambiare"); d.classList.toggle("forte", e.importanza > 2); }; stella();
     s.onclick = async () => { const n = (e.importanza % 3) + 1; await this._hass.callApi("POST", `${api}pesa/${e.id}/${n}`); e.importanza = n; stella(); this.$(".nota").textContent = LIVELLI[n][1]; };
@@ -130,7 +130,8 @@ class BotOcchi extends HTMLElement {
   }
   async scarica(n, cosa) { const r = await this._hass.fetchWithAuth(`/api/${api}evento/${n}/${cosa}`); if (!r.ok) return null; const u = URL.createObjectURL(await r.blob()); (this.url ||= []).push(u); return u; }
 }
-customElements.define("bot-occhi", BotOcchi);
+// una pagina rimasta aperta ha già la carta di prima: definirla due volte fermerebbe tutto il file, e «bot-suoni» darebbe errore di configurazione
+customElements.get("bot-occhi") || customElements.define("bot-occhi", BotOcchi);
 
 // ---- suoni: elenco, insegnamento e reazioni
 const suoni = (h, cosa, d) => h.callApi("POST", `${api}suoni/${cosa}`, d);
@@ -169,7 +170,8 @@ class BotSuoni extends HTMLElement {
     if (!s.tipo) p.push(si ? (si === 1 ? "1 esempio" : `${si} esempi`) : "da insegnare"); if (no) p.push(no === 1 ? "1 correzione" : `${no} correzioni`);
     p.push(s.volte ? `sentito ${s.volte === 1 ? "una volta" : s.volte + " volte"}, l'ultima ${new Date(s.ultimo * 1000).toLocaleString("it-IT", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}` : "mai sentito");
     const f = [r.avvisa && "notifica a " + r.avvisa.map((x) => this.d.persone.find((q) => q.id === x)?.nome || "?").join(" e "), r.frase && `dice «${r.frase}»`, r.azione && "accende " + (this.d.azioni.find((a) => a.id === r.azione)?.nome || r.azione)].filter(Boolean);
-    return p.join(" · ") + (f.length ? ". Quando lo sente: " + f.join(", ") : "");
+    const solo = [r.solo_vuota && "se non c'è nessuno in casa", r.solo_notte && "di notte"].filter(Boolean);
+    return p.join(" · ") + (f.length ? ". Quando lo sente: " + f.join(", ") + (solo.length ? ", solo " + solo.join(" e ") : "") : "");
   }
   apri(s) {
     const r = s.reazione, tipi = { scene: "Scene", script: "Script", light: "Luci" };
@@ -177,10 +179,11 @@ class BotSuoni extends HTMLElement {
       <h3>Quando lo sente</h3>${this.d.persone.map((p) => `<label><input type="checkbox" class="chi" value="${testo(p.id)}" ${r.avvisa?.includes(p.id) ? "checked" : ""}>Notifica sul telefono di ${testo(p.nome)}</label>`).join("")}
       <label class="su">Il bot dice<input type="text" class="frase" maxlength="200" placeholder="Niente. Per esempio: suonano al citofono!"></label><label><input type="checkbox" class="casse" ${r.casse ? "checked" : ""}>Lo dice anche dai Google Home</label>
       <label class="su">Accende<select class="azione"><option value="">Niente</option>${Object.entries(tipi).map(([k, t]) => `<optgroup label="${t}">${this.d.azioni.filter((a) => a.id.startsWith(k + ".")).map((a) => `<option value="${testo(a.id)}" ${a.id === r.azione ? "selected" : ""}>${testo(a.nome)}</option>`).join("")}</optgroup>`).join("")}</select></label>
+      <label><input type="checkbox" class="vuota" ${r.solo_vuota ? "checked" : ""}>Solo se non c'è nessuno in casa</label><label><input type="checkbox" class="notte" ${r.solo_notte ? "checked" : ""}>Solo di notte, dalle 22 alle 7</label>
       <p class="nota" role="status"></p><div class="fila"><button class="ok salva">Salva</button><button class="prova">Prova la reazione</button><button class="chiudi">Chiudi</button></div>
       <h3>Esempi</h3><p class="nota">${s.tipo ? "Questo lo sa da solo. Se si sbaglia correggilo dagli eventi: impara dalle correzioni." : "Più esempi ha, meno si sbaglia. Conferma o correggi quando te lo chiede negli eventi."}</p><div class="esempi"></div><div class="fila" style="margin-top:12px">${s.tipo ? "" : `<button class="altri">Fagli sentire altri esempi</button>`}<button class="togli">${s.tipo ? "Dimentica le correzioni" : "Elimina il suono"}</button></div>`);
     const $ = (q) => d.querySelector(q), dico = (t) => ($(".nota").textContent = t); $(".frase").value = r.frase || ""; if ($(".nome")) $(".nome").value = s.nome;
-    const nuova = () => ({ avvisa: [...d.querySelectorAll(".chi:checked")].map((x) => x.value), frase: $(".frase").value, casse: $(".casse").checked, azione: $(".azione").value });
+    const nuova = () => ({ avvisa: [...d.querySelectorAll(".chi:checked")].map((x) => x.value), frase: $(".frase").value, casse: $(".casse").checked, azione: $(".azione").value, solo_vuota: $(".vuota").checked, solo_notte: $(".notte").checked });
     $(".chiudi").onclick = () => d.close();
     $(".salva").onclick = async () => { try { await suoni(this._hass, "cambia", { id: s.id, nome: $(".nome") ? $(".nome").value : undefined, reazione: nuova() }); d.close(); this.leggi(); } catch { dico("Non ci sono riuscito. Controlla il nome."); } };
     $(".prova").onclick = async () => { await suoni(this._hass, "prova", { nome: s.nome, reazione: nuova() }); dico("Fatto: deve essere arrivato adesso."); };
@@ -214,5 +217,5 @@ class BotSuoni extends HTMLElement {
     }, 1200);
   }
 }
-customElements.define("bot-suoni", BotSuoni);
+customElements.get("bot-suoni") || customElements.define("bot-suoni", BotSuoni);
 (window.customCards ||= []).push({ type: "bot-occhi", name: "Occhi e orecchie del bot", description: "Diretta ed eventi della guardia" }, { type: "bot-suoni", name: "Suoni del bot", description: "I suoni che riconosce, insegnarne di nuovi, che cosa fare quando li sente" });

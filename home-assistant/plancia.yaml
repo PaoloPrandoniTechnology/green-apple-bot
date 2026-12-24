@@ -170,6 +170,16 @@ views:
         name: Nome
       - entity: input_text.bot_parola
         name: Parola di attivazione
+    - type: tile
+      entity: input_select.bot_suono_risveglio
+      name: Quando si sveglia
+      features:
+      - type: select-options
+    - type: tile
+      entity: input_select.bot_suono_nanna
+      name: Quando si addormenta
+      features:
+      - type: select-options
     - type: markdown
       text_only: true
       content: 'Più modi di chiamarlo si separano con la virgola. Si può anche chiedere a voce: «metti la barra di Supercar», «diventa azzurro», «parla più piano».'

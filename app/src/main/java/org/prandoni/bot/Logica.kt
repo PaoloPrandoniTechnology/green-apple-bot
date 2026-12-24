@@ -83,6 +83,9 @@ data class Corpo(val carica: Int, val inCarica: Boolean, val gradi: Float, val v
 
 /** Conti senza Android dentro, così si provano sul PC. */
 object Logica {
+    /** Il silenzio va da un'ora all'altra, anche passando per mezzanotte. Due ore uguali = mai. */
+    fun notte(ora: java.time.LocalTime, da: java.time.LocalTime, a: java.time.LocalTime) = if (da <= a) ora >= da && ora < a else ora >= da || ora < a
+
     /** "Green Apple, grin epol" → frasi alternative, come le vuole Vosk (minuscole, senza punteggiatura). */
     fun frasi(testo: String): List<String> = testo.lowercase().split(',')
         .map { f -> f.replace(Regex("[^\\p{L}' ]"), " ").trim().replace(Regex(" +"), " ") }
@@ -91,7 +94,29 @@ object Logica {
     fun parole(parziale: String): Boolean = JSONObject(parziale).optString("partial").isNotBlank()
 
     /** Un ordine alla casa non ha bisogno di ricordi, e senza note accanto Home Assistant lo capisce da solo, più in fretta. */
-    fun comando(testo: String): Boolean = Regex("(?:per favore |mi )?(?!aprile\\b|fermat|impostazion)(?:accend|spegn|apri|chiud|alza|abbass|imposta|metti (?:la|il|le|i) |ferma|avvia)\\p{L}*.*|.*\\b(?:timer|promemoria)\\b.*|(?:ricordami|svegliami|avvisami) (?:tra|fra|alle|all'|domani|stasera|di ).*", RegexOption.DOT_MATCHES_ALL).matches(testo.trim().lowercase())
+    fun comando(testo: String): Boolean = !Regex("\\btutte le luci\\b|\\bluci\\b.*\\btutte\\b", RegexOption.IGNORE_CASE).containsMatchIn(testo) &&          // Home Assistant chiama «luci» solo le lampadine, non gli interruttori: ci pensa Gemini
+        Regex("(?:per favore |mi )?(?!aprile\\b|fermat|impostazion)(?:accend|spegn|apri|chiud|alza|abbass|imposta|metti (?:la|il|le|i) |ferma|avvia)\\p{L}*.*|.*\\b(?:timer|promemoria)\\b.*|(?:ricordami|svegliami|avvisami) (?:tra|fra|alle|all'|domani|stasera|di ).*", RegexOption.DOT_MATCHES_ALL).matches(testo.trim().lowercase())
+
+    /** «Accendi la luce in cucina»: detto da chi è lì davanti vale anche senza chiamarlo. Solo le luci: frasi più generiche («chiudi la porta!») le dice anche la TV. */
+    fun luce(testo: String): Boolean = Regex("(?:per favore )?(?:accendi|spegni) (?:la luce|le luci) (?:de[li]|dell[ae]|in) \\p{L}+( per favore)?[.!]?", RegexOption.IGNORE_CASE).matches(testo.trim())
+
+    // ---- suoni detti a voce
+    private const val ART = "(?:(?:il|lo|la|i|gli|le|un|uno|una) |l'|un')?"
+    private fun suono(t: String): String? = t.trim(' ', '.', '!', ',', ':', '"', '«', '»').replace(Regex("^$ART", RegexOption.IGNORE_CASE), "").trim().take(40)
+        .takeIf { it.length > 1 && it.split(' ').size <= 4 }?.replaceFirstChar(Char::uppercase)
+    /** «Impara il suono del forno», «impara questo suono: è la lavatrice» → il nome; "" se non l'ha detto; null se non chiede questo. */
+    fun insegna(testo: String): String? {
+        val t = testo.trim().replace('’', '\'').trimEnd('.', '!', '?', ' ')
+        Regex("(?:impara|memorizza|ti insegno|ti faccio sentire) (?:(?:il|un) )?suono (?:del |dello |della |dei |delle |degli |dell'|di )(.+)", RegexOption.IGNORE_CASE).matchEntire(t)?.let { return suono(it.groupValues[1]).orEmpty() }
+        return Regex("(?:impara|memorizza|ti insegno|ti faccio sentire) (?:quest[oa]|un|un nuovo) (?:nuovo )?(?:suono|rumore)(?: nuovo)?(?:[,:. ]+(?:(?:è|si chiama|cioè) )?(.+))?", RegexOption.IGNORE_CASE).matchEntire(t)?.let { suono(it.groupValues[1]).orEmpty() }
+    }
+    /** La risposta a «che suono è?»: «è il forno», «la lavatrice» → il nome, null se non è una risposta. */
+    fun nomeSuono(testo: String): String? {
+        val t = testo.trim().replace('’', '\'').trimEnd('.', '!', ' ')
+        if ('?' in t || comando(t) || Regex("(?:no|non|boh|niente|nulla|nessuno|lascia|aspetta|sì|si|ok|cosa|che|chi|come|forse|dopo|ciao|grazie)(?!\\p{L}).*", RegexOption.IGNORE_CASE).matches(t)) return null
+        val detto = Regex("(?:(?:quello |questo |quel suono |questo suono )?(?:è|era|si chiama|sarà) (?:il suono (?:del |dello |della |dell'|di ))?)(.+)", RegexOption.IGNORE_CASE).matchEntire(t)?.groupValues?.get(1)
+        return suono(detto ?: t.takeIf { Regex("$ART\\p{L}+(?: \\p{L}+){0,2}", RegexOption.IGNORE_CASE).matches(it) } ?: return null)
+    }
 
     /** In fondo a quello che sente senza essere chiamato. */
     const val PER_ME = "\n[ascolto] Prima decidi se quella frase era detta a te. Se chi parla ti chiede qualcosa o racconta di sé, rispondi. " +
@@ -396,6 +421,7 @@ object Logica {
 
     /** Il rumore più probabile fra quelli che contano, con quanto è sicuro. */
     fun rumore(voti: FloatArray): Pair<Rumore, Float>? = Rumore.entries.filter { it.classi.isNotEmpty() }.map { r -> r to r.classi.maxOf { voti[it] } }.filter { it.second >= it.first.soglia }.maxByOrNull { it.second / it.first.soglia }
+        ?: maxOf(voti[437], voti[464]).takeIf { it >= .2f && voti[435] >= .3f }?.let { Rumore.FORSE_VETRO to it }
 
     /** Riascoltando tutto il pezzo, è davvero [r]? Un allarme si ripete e non è musica: se no è una sveglia, un cicalino, o niente. */
     fun davvero(r: Rumore, voti: List<FloatArray>): Rumore? {

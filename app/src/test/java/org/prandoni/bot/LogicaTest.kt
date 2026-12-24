@@ -147,8 +147,15 @@ class LogicaTest {
             assertEquals(detto, atteso, Logica.conferma(detto))
     }
 
+    @Test fun muto() {
+        fun t(o: String) = java.time.LocalTime.parse(o)
+        fun n(o: String) = Logica.notte(t(o), t("22:30"), t("08:00"))
+        assertEquals(listOf(false, true, true, true, false), listOf("22:29", "22:30", "00:00", "07:59", "08:00").map(::n))
+        assertTrue(Logica.notte(t("03:00"), t("01:00"), t("06:00"))); assertFalse(Logica.notte(t("23:00"), t("01:00"), t("06:00"))); assertFalse("mai", Logica.notte(t("23:00"), t("08:00"), t("08:00")))
+    }
+
     @Test fun suoni() {
-        for (versi in listOf(Suoni.SVEGLIA, Suoni.NANNA)) {
+        for (versi in Suoni.LISTA.values.flatMap { it.toList() }) {
             val s = Suoni.onda(versi)
             assertTrue("delicato", s.maxOf { kotlin.math.abs(it.toInt()) } in 3000..12000)
             assertTrue("parte e finisce da zero", kotlin.math.abs(s.first().toInt()) < 5 && kotlin.math.abs(s.last().toInt()) < 5)
@@ -180,6 +187,9 @@ class LogicaTest {
     @Test fun comandi() {
         listOf("Accendi la luce in sala.", "spegni tutto", "Per favore apri la tenda", "Metti la luce al 50%").forEach { assertTrue(it, Logica.comando(it)) }
         listOf("Mi piace accendere il camino", "Metti che domani piova?", "Che tempo fa?", "Aprile è il mio mese preferito", "Fermata dell'autobus").forEach { assertFalse(it, Logica.comando(it)) }
+        listOf("Spegni tutte le luci", "Le luci spegnile tutte").forEach { assertFalse(it, Logica.comando(it)) }; assertTrue(Logica.comando("Annulla tutti i timer"))
+        listOf("Accendi la luce in cucina.", "Spegni le luci della sala", "Per favore accendi la luce del bagno").forEach { assertTrue(it, Logica.luce(it)) }
+        listOf("Chiudi la porta!", "Accendi la luce", "Spegni tutte le luci", "Accendi la luce in fondo al tunnel della crisi").forEach { assertFalse(it, Logica.luce(it)) }
         listOf("Aprila", "apri le tende", "ferma la lavatrice").forEach { assertTrue(it, Logica.comando(it)) }
     }
     @Test fun luceCalda() {
@@ -272,9 +282,36 @@ class LogicaTest {
         v.stanza(sec(6100), setOf(58), f); v.stanza(sec(6105), setOf(58), f); v.stanza(sec(6200), setOf(58, 28), f); v.stanza(sec(6205), setOf(58, 28), f); assertEquals("non si ripete", 7, e.size)
     }
 
+    @Test fun chiEra() {
+        val e = ArrayList<Evento>(); val v = Vedetta { e.add(it) }; val f = ByteArray(1); fun sec(s: Int) = s * 1000L + 1
+        v.guarda(sec(100), .9f, null, f); v.guarda(sec(102), .9f, null, f); assertTrue("cerca il viso", v.chiSara); v.riconosciuto(sec(104), "Anna")
+        assertEquals("anche da lontano, senza aspettare", "ho visto Anna", e.single().testo)
+        v.guarda(sec(1000), .9f, null, f); v.guarda(sec(1002), .9f, null, f); v.guarda(sec(1011), .9f, null, f); assertEquals("ho visto passare qualcuno", e.last().testo)
+        v.chiudi(sec(1018), "Bruno"); assertTrue("si corregge quello di prima", e.last().corregge && e.last().chi == "Bruno" && e.size == 3)
+        v.chiudi(sec(1019), "Bruno"); assertEquals("una volta sola", 3, e.size)
+        v.guarda(sec(2000), .9f, null, f, "Anna"); v.guarda(sec(2002), .9f, null, f); v.guarda(sec(2011), .9f, null, f); assertEquals("credo di aver visto Anna, dai vestiti", e.last().testo)
+        v.chiudi(sec(2015), "Bruno"); assertTrue("il viso vince sui vestiti", e.last().corregge && e.last().chi == "Bruno")
+        v.guarda(sec(3000), .9f, "", f, "Anna"); v.guarda(sec(3002), .9f, "", f, "Anna"); assertEquals("uno sconosciuto non diventa di casa per una maglietta", "sconosciuto", e.last().tipo)
+        // vestiti: rosso, blu, nero
+        fun hsv(h: Int, s: Int, l: Int) = Logica.mantello(ByteArray(3000) { i -> listOf(h, s, l)[i % 3].toByte() })
+        val rosso = hsv(2, 200, 150); val blu = hsv(110, 200, 150); val nero = hsv(0, 10, 20)
+        val a = Vestiti(); assertNull(a.chi(rosso, 0)); a.impara("Anna", rosso, 0); a.impara("Bruno", blu, 0)
+        assertEquals("Anna", a.chi(rosso, 3600_000)); assertEquals("Bruno", a.chi(blu, 3600_000)); assertNull("si sarà cambiata", a.chi(rosso, 5 * 3600_000)); assertNull(a.chi(nero, 1000))
+        a.impara("Bruno", rosso, 1000); assertNull("vestiti uguali", a.chi(rosso, 2000)); a.dimentica("Bruno"); a.impara("Anna", nero, 0)
+        assertEquals("Anna", a.chi(nero, 60_000)); assertNull("il nero vale solo se l'ha appena visto", a.chi(nero, 3600_000))
+    }
+
+    @Test fun suoniAVoce() {
+        for ((t, n) in listOf("Impara il suono del forno." to "Forno", "Impara questo suono: è la lavatrice" to "Lavatrice", "impara questo suono" to "", "Ti insegno un nuovo suono" to "", "Memorizza il suono dell'asciugatrice" to "Asciugatrice", "Impara un suono nuovo" to "")) assertEquals(t, n, Logica.insegna(t))
+        for (t in listOf("Impara a suonare il piano", "Che suono fa il gatto?", "Impara questa canzone")) assertNull(t, Logica.insegna(t))
+        for ((t, n) in listOf("È il forno" to "Forno", "la lavatrice." to "Lavatrice", "Quello è il citofono" to "Citofono", "è il suono della sveglia" to "Sveglia")) assertEquals(t, n, Logica.nomeSuono(t))
+        for (t in listOf("Non lo so", "No", "Boh", "Che cosa?", "Accendi la luce", "Ieri sera siamo andati tutti a mangiare fuori", "Sì")) assertNull(t, Logica.nomeSuono(t))
+        val r = Ripete(); assertFalse(r.ancora(.55, 0)); assertFalse("è la stessa parola", r.ancora(.55, 300)); assertTrue(r.ancora(.5, 4000)); assertFalse("si riparte da capo", r.ancora(.5, 5000)); assertFalse(r.ancora(.5, 60_000)); assertFalse(r.ancora(.31, 61_000))
+    }
+
     @Test fun rumori() {
         fun v(vararg c: Pair<Int, Float>) = FloatArray(521).also { a -> c.forEach { (k, x) -> a[k] = x } }
-        assertEquals(Rumore.VETRO, Logica.rumore(v(435 to .9f, 464 to .7f))!!.first); assertEquals("un bicchiere che tintinna non è rotto", null, Logica.rumore(v(435 to .9f, 436 to .8f)))
+        assertEquals(Rumore.VETRO, Logica.rumore(v(435 to .9f, 464 to .7f))!!.first); assertEquals("nel dubbio chiede", Rumore.FORSE_VETRO, Logica.rumore(v(435 to .5f, 464 to .25f))!!.first); assertEquals("vetro", Rumore.FORSE_VETRO.chiave); assertEquals("un bicchiere che tintinna non è rotto", null, Logica.rumore(v(435 to .9f, 436 to .8f)))
         assertEquals(true, Logica.voce(v(2 to .12f))); assertEquals(true, Logica.voce(v(76 to .9f, 0 to .2f))); assertEquals(false, Logica.voce(v(76 to .9f, 19 to .3f))); assertEquals(true, Logica.voce(v(19 to .3f)))
         // una sveglia non è un allarme (24/12/2026: notifica sul telefono per un cicalino)
         val sveglia = v(389 to .97f, 382 to .7f); val sirena = v(390 to .9f, 382 to .95f); val zitto = v()

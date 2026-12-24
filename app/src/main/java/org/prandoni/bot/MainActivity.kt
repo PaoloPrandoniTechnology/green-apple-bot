@@ -129,7 +129,7 @@ class MainActivity : Activity(), Casa.Eventi {
         val ora = SystemClock.elapsedRealtime()
         val visto = stato != Stato.SONNO && ora - presenza < 30_000
         Diario.scrivi("avviso${if (urgente) " urgente" else ""}, ${if (visto) "c'è qualcuno" else "nessuno davanti"}")
-        val lodice = urgente || visto && diGiorno()
+        val lodice = diGiorno() && (urgente || visto)
         if (lodice) daDire.add(testo) else if (conserva) { tenuti.add(System.currentTimeMillis() to testo); if (tenuti.size > 20) tenuti.removeAt(0); tieni() }
         return visto && lodice          // di notte tace: chi ha mandato l'avviso deve saperlo
     }
@@ -152,7 +152,7 @@ class MainActivity : Activity(), Casa.Eventi {
 
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
-        voce = Voce(this); volti = Volti(this); voci = Voci(this); cose = Cose(this); rumori = Rumori(this, ::sentito); campioni = Campioni({ rumori.voce(it) }, ::insegnato, ::esempio)
+        voce = Voce(this); volti = Volti(this); voci = Voci(this); cose = Cose(this); rumori = Rumori(this, ::sentito); campioni = Campioni({ rumori.voce(it) }, ::insegnato, ::esempio, rumori::ignoto, ::ignoto)
         volto = Volto(this).apply {
             emozione = { sentita = it; colora() }
             livello = { if (stato == Stato.PARLO) voce.livello() else orecchio?.livello ?: 0f }
@@ -222,6 +222,7 @@ class MainActivity : Activity(), Casa.Eventi {
         i.getStringExtra("mossa")?.let { mossa(Mossa.valueOf(it)) }
         i.getStringExtra("carica")?.let { batteriaFinta = it.toIntOrNull(); registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))?.let { b -> batteria.onReceive(this, b) } }          // «vera» = torna quella del telefono
         i.getStringExtra("davanti")?.let { davanti = it; presenza = SystemClock.elapsedRealtime() }
+        i.getStringExtra("ora")?.let { o -> orologio = { java.time.LocalTime.parse(o) } }
         i.getStringExtra("dici")?.let { risposta(it, false) }
         i.getStringExtra("foto")?.let { vista.finta = java.io.File(getExternalFilesDir(null), "foto/" + java.io.File(it).name).readBytes() }
         // scatto vero, senza mandarlo né salvarlo: nel log solo le misure
@@ -270,7 +271,7 @@ class MainActivity : Activity(), Casa.Eventi {
         voce.parla(Logica.PROTESTE.random(), { if (stato == Stato.RIPOSO) passa(Stato.PARLO) else voce.zitta() }) { fermo() }
     }
 
-    private fun zittisci() { attacca = false; domanda = false; daCancellare = null; lasciaPerdere(); voce.zitta(); fermo() }
+    private fun zittisci() { attacca = false; dopo = null; battezza = null; proponi = null; domanda = false; daCancellare = null; lasciaPerdere(); voce.zitta(); fermo() }
 
     private val scossa = Scossa()
     private val movimento = object : SensorEventListener {
@@ -282,7 +283,7 @@ class MainActivity : Activity(), Casa.Eventi {
         override fun onAccuracyChanged(s: Sensor, a: Int) {}
     }
     private fun mossa(m: Mossa) {
-        if (stato == Stato.SONNO && !diGiorno() || stato != Stato.SONNO && stato != Stato.RIPOSO) return
+        if (stato != Stato.SONNO && stato != Stato.RIPOSO) return
         Diario.scrivi("mosso: $m")
         presenza = SystemClock.elapsedRealtime(); spostato = presenza
         if (stato == Stato.SONNO) { if (!avanti) davanti(); fermo() }
@@ -385,8 +386,8 @@ class MainActivity : Activity(), Casa.Eventi {
         if (s == Stato.SONNO) { volti.conto.let { Diario.scrivi("visi: ${it[1]} in ${it[0]} sguardi, largo ${it[2]}, buoni ${viste.size}, luce ${volto.lux.toInt()} lux") }; volti.ricomincia(); davanti = null; viste.clear(); domanda = false; daCancellare = null; lasciaPerdere(); parla = null; timbro = null; voci.ricomincia() }      // la prossima volta riguarda chi è
         // chiamato per nome si sveglia zitto: il microfono sta già ascoltando. Di notte sempre zitto
         ui.removeCallbacks(nanna)
-        if (s == Stato.SONNO) ui.postDelayed(nanna, Volto.ADDORMENTA - 900) else if (assopito) { assopito = false; suoni.zitto(); if (s != Stato.ASCOLTO && diGiorno()) { suoni.sveglia(); sordoFino = maxOf(sordoFino, SystemClock.elapsedRealtime() + 900); ui.postDelayed(::veglia, 950) } }     // non deve sentire sé stesso
-        if (stato == Stato.PENSO != (s == Stato.PENSO)) suoni.pensa(s == Stato.PENSO && !spontaneo)      // forse non parlavano con lui: pensa in silenzio
+        if (s == Stato.SONNO) ui.postDelayed(nanna, Volto.ADDORMENTA - 900) else if (assopito) { assopito = false; suoni.zitto(); if (s != Stato.ASCOLTO && diGiorno() && suoni.sveglia()) { sordoFino = maxOf(sordoFino, SystemClock.elapsedRealtime() + 900); ui.postDelayed(::veglia, 950) } }     // non deve sentire sé stesso
+        if (stato == Stato.PENSO != (s == Stato.PENSO)) suoni.pensa(s == Stato.PENSO && !spontaneo && diGiorno())      // forse non parlavano con lui: pensa in silenzio
         guardaMano(s == Stato.PARLO)
         if (stato == Stato.SONNO && s != Stato.SONNO || svegliato == 0L) svegliato = SystemClock.elapsedRealtime()
         stato = s; dalle = SystemClock.elapsedRealtime(); volto.stato = s
@@ -404,7 +405,16 @@ class MainActivity : Activity(), Casa.Eventi {
         stato == Stato.RIPOSO -> .7f; stato == Stato.PENSO -> 1f; stato == Stato.PARLO -> .3f; else -> 0f
     })
 
-    private fun diGiorno() = java.time.LocalTime.now().hour in 7..22
+    /** Di notte fa tutto come di giorno, ma muto: gli orari sono quelli del monitor in Home Assistant, e restano se si scollega. */
+    private var notte = java.time.LocalTime.of(23, 0); private var mattina = java.time.LocalTime.of(7, 0)
+    private var orologio: () -> java.time.LocalTime = { java.time.LocalTime.now() }          // solo le prove lo cambiano
+    private fun diGiorno() = !Logica.notte(orologio(), notte, mattina)
+    private var volume = -1f; private var muto = false
+    private fun volume() {
+        muto = !diGiorno(); if (volume < 0 && !muto) return
+        val a = getSystemService(AudioManager::class.java)
+        a.setStreamVolume(AudioManager.STREAM_MUSIC, if (muto) 0 else (volume / 100 * a.getStreamMaxVolume(AudioManager.STREAM_MUSIC)).roundToInt(), 0)
+    }
     /** Gli occhi si stanno chiudendo per l'ultima volta. */
     private val nanna = Runnable { assopito = true; if (diGiorno()) suoni.nanna() }
     /** Finito di addormentarsi: luce bassa, poi lo schermo si spegne da solo col tempo impostato nel telefono. */
@@ -418,6 +428,7 @@ class MainActivity : Activity(), Casa.Eventi {
 
     private val battito = object : Runnable {
         override fun run() {
+            if (muto == diGiorno()) { volume(); if (muto) voce.zitta(); Diario.scrivi(if (muto) "notte: da ora muto" else "giorno: la voce torna"); if (muto && stato == Stato.PARLO) fermo(); colora() }
             val ora = SystemClock.elapsedRealtime()
             orecchie = vigila() && ora - dalle > 2000 && !(stato == Stato.SONNO && ora - dalle in Volto.ADDORMENTA - 1500..Volto.ADDORMENTA + 1500)          // non deve sentire i suoi suoni
             // i suoni insegnati li sente anche mentre lo si ascolta, non quando parla lui
@@ -536,11 +547,12 @@ class MainActivity : Activity(), Casa.Eventi {
                 "bot_volto" -> volto.tema = v
                 "bot_voce" -> voce.quale = v
                 "bot_colore" -> Volto.COLORI[v]?.let { volto.colore = it }
+                "bot_suono_risveglio" -> { val c = suoni.quale.first; suoni.quale = suoni.quale.copy(first = v); if (c != "" && c != v) assaggio(suoni::sveglia) }
+                "bot_suono_nanna" -> { val c = suoni.quale.second; suoni.quale = suoni.quale.copy(second = v); if (c != "" && c != v) assaggio(suoni::nanna) }
                 "bot_parola" -> chiesta = v
-                "bot_volume" -> v.toFloatOrNull()?.let {
-                    val a = getSystemService(AudioManager::class.java)
-                    a.setStreamVolume(AudioManager.STREAM_MUSIC, (it / 100 * a.getStreamMaxVolume(AudioManager.STREAM_MUSIC)).roundToInt(), 0)
-                }
+                "bot_volume" -> v.toFloatOrNull()?.let { volume = it; volume() }
+                "postazione_schermo_spegnimento" -> try { notte = java.time.LocalTime.parse(v); volume() } catch (_: java.time.format.DateTimeParseException) {}
+                "postazione_schermo_accensione" -> try { mattina = java.time.LocalTime.parse(v); volume() } catch (_: java.time.format.DateTimeParseException) {}
                 "bot_luminosita" -> v.toFloatOrNull()?.let { luminosita = it.roundToInt().coerceIn(5, 100) }
                 "bot_riposo" -> v.toFloatOrNull()?.let { riposo = it.roundToInt() }
                 "bot_sottofondo" -> { sottofondo = v == "on"; colora() }
@@ -557,6 +569,12 @@ class MainActivity : Activity(), Casa.Eventi {
         segna(guardano || ascoltano)
     }
 
+    /** Cambiato dalla plancia: lo fa sentire subito. Di notte no, e nemmeno mentre parla o ascolta. */
+    private fun assaggio(suona: () -> Boolean) {
+        if (stato != Stato.RIPOSO && stato != Stato.SONNO || !diGiorno()) return
+        suoni.zitto(); if (suona()) { sordoFino = maxOf(sordoFino, SystemClock.elapsedRealtime() + 900); veglia(); ui.postDelayed(::veglia, 950) }
+    }
+
     /** Appena sveglio guarda chi ha davanti, due volte al secondo, finché non lo sa. */
     private fun osserva(b: ByteArray, w: Int, h: Int) {
         val ora = SystemClock.elapsedRealtime()
@@ -566,13 +584,19 @@ class MainActivity : Activity(), Casa.Eventi {
         if ((stato == Stato.RIPOSO || guardia) && ora - mossoSveglio < 3000 && ora - gattoCercato > pausa || quieta || perRumore != null)
             if (cose.guarda(b, w, h, verso() < 0, guardia) { s ->
                 perRumore?.let { p -> perRumore = null; p(s.foto) }
-                if (vigila()) { vedetta.guarda(SystemClock.elapsedRealtime(), if (davanti != null && ora - confermato < 5000) 1f else s.persona, davanti, s.foto); if (quieta && s.persona < .3f && s.gatto == null && volto.lux >= 3 && !vedetta.stanza(ora, s.oggetti, s.foto)) ferma = 0L }
+                val certo = !davanti.isNullOrEmpty() && ora - confermato < 5000
+                if (certo && s.vestiti != null) vestiti.impara(davanti!!, s.vestiti, ora)
+                if (vigila()) { vedetta.guarda(SystemClock.elapsedRealtime(), if (davanti != null && ora - confermato < 5000) 1f else s.persona, davanti, s.foto, s.vestiti?.takeIf { davanti == null }?.let { vestiti.chi(it, ora) }); if (quieta && s.persona < .3f && s.gatto == null && volto.lux >= 3 && !vedetta.stanza(ora, s.oggetti, s.foto)) ferma = 0L }
                 s.gatto?.let { gatto(it, s.foto) }
                 pausa = if (vigila() && s.persona >= .5f && vedetta.guardaMeglio) 2000 else if (vigila() && s.persona >= .5f) 10_000 else if (calma(ora)) 6000 else 2000
             }) gattoCercato = ora
-        if (stato != Stato.RIPOSO && !domanda && !(stato == Stato.ASCOLTO && davanti != null) || ora - guardato < (if (domanda) 450 else if (davanti != null) 4000 else if (calma(ora)) 2000 else 450)) return
+        val evento = vigila() && vedetta.chiSara && davanti == null
+        if (stato != Stato.RIPOSO && !evento && !domanda && !(stato == Stato.ASCOLTO && davanti != null) || ora - guardato < (if (domanda || evento) 450 else if (davanti != null) (if (calma(ora)) 8000 else 4000) else if (calma(ora)) 3000 else 450)) return
         guardato = ora
-        volti.guarda(b, w, h, verso() < 0) { impronta ->
+        volti.guarda(b, w, h, verso() < 0, if (vigila()) Volti.LONTANO else 60) { impronta, vicino ->
+            // per un evento basta un viso che somiglia molto, anche lontano; per salutare e per i ricordi no
+            if (vigila() && davanti == null) volti.noti.map { (n, l) -> n to (l.maxOfOrNull { Logica.simili(it, impronta) } ?: 0f) }.maxByOrNull { it.second }?.takeIf { it.second >= .5f }?.let { vedetta.riconosciuto(SystemClock.elapsedRealtime(), it.first) }
+            if (!vicino) return@guarda
             if (domanda) { if (viste.size < 14 && viste.any { Logica.simili(it, impronta) > .42f }) viste.add(impronta); return@guarda }       // intanto la impara meglio
             davanti?.let { d -> return@guarda ricontrolla(d, impronta) }
             if (stato != Stato.RIPOSO) return@guarda
@@ -589,6 +613,7 @@ class MainActivity : Activity(), Casa.Eventi {
 
     private var sorveglia = false           // interruttore in Home Assistant
     private val vedetta by lazy { Vedetta(::ricorda) }
+    private val vestiti = Vestiti(); private var ultimoIgnoto = 0
     private lateinit var rumori: Rumori
     @Volatile private var orecchie = false          // i rumori contano solo quando il bot sta zitto
     private var ferma = 0L                  // ultima volta che qualcosa si è mosso, da quando deve ancora riguardare la stanza
@@ -603,7 +628,7 @@ class MainActivity : Activity(), Casa.Eventi {
         // lo stesso suono l'ha appena riconosciuto dagli esempi, oppure in plancia hanno già detto che questo non è quello che sembra
         if (r != null && r != Rumore.VETRO && r != Rumore.URLO && ora - spiegato < 8000) return
         if (s != null && impronta != null && Note.somiglia(impronta, s.no) >= Note.SICURO && Note.somiglia(impronta, s.si) < Note.SICURO) return Diario.scrivi("guardia: ${r.chiave} scartato, l'hanno corretto")
-        if (s != null) reagisci(s, ora)
+        if (s != null && r != Rumore.FORSE_VETRO) reagisci(s, ora)
         // la foto del momento, se la telecamera è accesa; se no l'evento parte lo stesso
         val poi = { f: ByteArray? -> val ora = SystemClock.elapsedRealtime(); if (r == null) vedetta.voci(ora, f) else vedetta.rumore(ora, r, wav, voci, f, s?.id ?: 0, impronta) }
         colFoto(poi)
@@ -643,7 +668,7 @@ class MainActivity : Activity(), Casa.Eventi {
         val prima = imparando; imparando = id; mancano = 3; imparaFino = SystemClock.elapsedRealtime() + 120_000
         if (id > 0) { if (!avanti) davanti(); if (stato != Stato.RIPOSO) { casa.lascia(); zittisci() } }
         campioni.impara(id > 0); segna(guardano || ascoltano); Diario.scrivi(if (id > 0) "imparo un suono" else "smetto di imparare")
-        if (id > 0) casa.imparo(id, "ascolto", 0) else { spiegato = SystemClock.elapsedRealtime(); luce(); casa.imparo(prima, "finito", 0); suoni() }
+        if (id > 0) casa.imparo(id, "ascolto", 0) else { spiegato = SystemClock.elapsedRealtime(); luce(); casa.imparo(prima, "finito", 0); suoni(); if (aVoce != null) imparatoAVoce(prima) }
     }
     private fun esempio(wav: ByteArray?, impronta: ByteArray?, simile: Float) {
         val id = imparando; if (id == 0 || mancano <= 0) return
@@ -655,10 +680,73 @@ class MainActivity : Activity(), Casa.Eventi {
         }
     }
 
+    // ---- suoni insegnati a voce, e quelli che chiede lui
+
+    private var dopo: (() -> Unit)? = null           // da fare appena finito di parlare
+    private var aVoce: String? = null                // nome del suono che gli stanno insegnando a voce
+    private var battezza: List<ByteArray>? = null    // aspetta il nome di un suono; vuoto = deve ancora sentirlo
+    private var proponi: Pair<Int, String>? = null   // ha chiesto se dirlo ad alta voce quando lo sente
+
+    private fun mieiSuoni(testo: String): Boolean {
+        proponi?.let { (id, nome) ->
+            proponi = null
+            if (Logica.si(testo)) { casa.frase(id, "Sta suonando: $nome.") { ok -> suoni(); risposta(if (ok) "Va bene. Se vuoi anche una notifica, la scegli nella plancia." else "Adesso non ci riesco. Puoi farlo dalla plancia.", false) }; return true }
+            if (Logica.no(testo)) { risposta("Va bene, lo riconosco e basta.", false); return true }
+        }
+        battezza?.let { b ->
+            battezza = null
+            Logica.nomeSuono(testo)?.let { insegna(it, b); return true }
+            if (Logica.no(testo) || Regex("(non lo so|boh|non saprei).*", RegexOption.IGNORE_CASE).matches(testo.trim())) { risposta("Va bene, non importa.", false); return true }
+        }
+        val nome = Logica.insegna(testo) ?: return false
+        if (!fidato()) { risposta("Per insegnarmi un suono chiamami per nome, così sono sicuro che lo dici a me.", false); return true }
+        if (!microfono) return false
+        if (nome.isEmpty()) { risposta("Volentieri. Che suono è?", true); battezza = emptyList() } else insegna(nome, emptyList())
+        return true
+    }
+
+    /** [sentiti] = esempi che ha già da parte; senza, se li fa far sentire. */
+    private fun insegna(nome: String, sentiti: List<ByteArray>) {
+        fun poi(id: Int) {
+            if (id == 0) return risposta("Adesso non ci riesco, la memoria non risponde. Riprova più tardi.", false)
+            if (sentiti.isEmpty()) { risposta("Va bene. Fammelo sentire tre volte, una alla volta e senza parlare.", false); dopo = { aVoce = nome; impara(id) }; return }
+            sentiti.forEach { casa.esempio(id, it, null, 1f) { ok -> if (ok) suoni() } }
+            offri(id, nome, "Grazie, adesso lo so.")
+        }
+        val c = campioni.suoni.find { it.nome.equals(nome, true) }
+        if (c != null) poi(c.id) else casa.nuovoSuono(nome, ::poi)
+    }
+    private fun offri(id: Int, nome: String, prima: String) { risposta("$prima Quando sento «$nome» vuoi che te lo dica ad alta voce?", true); proponi = id to nome }
+    private fun imparatoAVoce(id: Int) {
+        val nome = aVoce ?: return; aVoce = null; val presi = 3 - mancano
+        if (stato != Stato.RIPOSO && stato != Stato.SONNO) return
+        if (presi >= 3) offri(id, nome, "Imparato!") else risposta(if (presi == 0) "Non sono riuscito a sentirlo. Prova più vicino, o dalla plancia." else "Ne ho sentiti solo $presi. Li tengo, ma con altri esempi lo riconosco meglio.", false)
+    }
+
+    private val ignoti by lazy { Ignoti(try { org.json.JSONArray(fileIgnoti.readText()).let { l -> (0 until l.length()).map { l.getJSONObject(it) } }.mapTo(ArrayList()) { g ->
+        Ignoto(g.getJSONArray("i").let { a -> (0 until a.length()).mapTo(ArrayList()) { android.util.Base64.decode(a.getString(it), 0) } }, g.getInt("v"), g.getLong("u"), g.getBoolean("c")) } } catch (_: java.io.IOException) { ArrayList() } catch (_: org.json.JSONException) { ArrayList() }) }
+    private val fileIgnoti by lazy { java.io.File(filesDir, "ignoti.json") }
+    /** Un suono con delle note che non somiglia a niente. Se torna in momenti diversi chiede che cos'è: a voce se c'è qualcuno di casa, se no in plancia. */
+    private fun ignoto(wav: ByteArray, impronta: ByteArray) {
+        if (!vigila() || imparando > 0) return
+        val ora = System.currentTimeMillis(); val g = ignoti.sente(impronta, ora)
+        val p = getSharedPreferences("casa", MODE_PRIVATE)
+        val chiede = g != null && ora - p.getLong("chiesto", 0) > 20 * 3600_000L          // al massimo una domanda al giorno
+        if (chiede) { g!!.chiesto = true; p.edit().putLong("chiesto", ora).apply() }
+        fileIgnoti.writeText(org.json.JSONArray(ignoti.gruppi.map { x -> org.json.JSONObject().put("v", x.volte).put("u", x.ultimo).put("c", x.chiesto).put("i", org.json.JSONArray(x.impronte.map { android.util.Base64.encodeToString(it, android.util.Base64.NO_WRAP) })) }).toString())
+        if (!chiede) return
+        Diario.scrivi("un suono sconosciuto è tornato: chiede che cos'è")
+        ricorda(Evento("ignoto", "sento spesso un suono che non conosco", 1, wav = wav, sicuro = false, impronta = impronta))
+        if (stato == Stato.RIPOSO && !davanti.isNullOrEmpty() && diGiorno() && SystemClock.elapsedRealtime() - presenza < 4000) { timbro = null; risposta("Questo suono lo sento spesso, ma non so che cos'è. Me lo dici?", true); battezza = g!!.impronte.toList() }
+    }
+
     private fun ricorda(e: Evento) {
+        if (e.corregge && ultimoIgnoto > 0) { Diario.scrivi("guardia: ora so chi era"); casa.identifica(ultimoIgnoto, e.chi); ultimoIgnoto = 0; return }
+        if (e.tipo == "persona") ultimoIgnoto = 0
         Diario.scrivi("guardia: ${e.tipo}, importanza ${e.importanza}")          // mai chi
         if (BuildConfig.DEBUG) Log.i("BotProva", "evento ${e.tipo} ${e.importanza} foto ${e.foto?.size} audio ${e.wav?.size}")
         casa.guardia(e, vedetta.vuota) { id ->
+            if (e.tipo == "persona" && (e.chi.isEmpty() || e.testo.startsWith("credo"))) ultimoIgnoto = id
             val ora = SystemClock.elapsedRealtime(); descritti.removeAll { ora - it > 24 * 3600_000L }
             // le richieste gratuite del giorno servono soprattutto per parlare: qui al massimo trenta, non più di una ogni due minuti
             if (id == 0 || !foto || e.foto == null || e.tipo == "diretta" || descritti.size >= 30 || descritti.lastOrNull()?.let { ora - it < 120_000 } == true) return@guardia
@@ -759,7 +847,7 @@ class MainActivity : Activity(), Casa.Eventi {
         if (!fidato() || !foto && Regex("(che )?(cosa )?vedi\\??", RegexOption.IGNORE_CASE).matches(testo.trim())) return false
         guardaFoto(testo, dietro); return true
     }
-    private fun fidato() = !spontaneo || chi().isNotEmpty() && SystemClock.elapsedRealtime() - confermato < 60_000
+    override fun fidato() = !spontaneo || chi().isNotEmpty() && SystemClock.elapsedRealtime() - confermato < 60_000
 
     private var diversi = 0
     /** È ancora la stessa persona? Due visi di fila che non somigliano e si ricomincia: i ricordi di uno non vanno a un altro. */
@@ -782,6 +870,12 @@ class MainActivity : Activity(), Casa.Eventi {
         if (!diGiorno()) return
         if (chi.isNotEmpty()) {
             timbro = null                 // quello di prima poteva essere la TV
+            val oggi = java.time.LocalDate.now().toString()
+            if (sorveglia && java.time.LocalTime.now().hour < 12 && getSharedPreferences("casa", MODE_PRIVATE).getString("mattino", "") != oggi) return casa.mattino(chi) { t ->
+                if (stato != Stato.RIPOSO || davanti != chi) { salutati.remove(chi); return@mattino }          // intanto è successo altro: riprova al prossimo sguardo
+                getSharedPreferences("casa", MODE_PRIVATE).edit().putString("mattino", oggi).apply()
+                risposta("Buongiorno $chi!" + if (t.isEmpty()) "" else " $t", false)
+            }
             risposta("Ciao $chi!", false)
             attacca = microfono && ora >= prossimo && !volto.stanco && tenuti.isEmpty()          // da stanco non ha voglia di chiacchierare
             return
@@ -824,7 +918,7 @@ class MainActivity : Activity(), Casa.Eventi {
             casa.dimentica(nome) { fatto -> risposta(if (fatto) "Fatto, ho cancellato anche i ricordi." else "Adesso non ci riesco, la memoria non risponde. Riprova più tardi.", false) }
             return true
         }
-        if (mieCose(testo)) { domanda = false; return true }
+        if (mieiSuoni(testo) || mieCose(testo)) { domanda = false; return true }
         if (domanda) {
             domanda = false
             if (Logica.comando(testo)) return false
@@ -841,7 +935,7 @@ class MainActivity : Activity(), Casa.Eventi {
         if (volti.noti.keys.none { it.equals(via, true) } && cose.dimentica(via)) { risposta("Fatto, l'ho dimenticato.", false); return true }
         val nome = volti.noti.keys.firstOrNull { it.equals(via, true) } ?: return false
         val suo = nome == chi()
-        voci.dimentica(nome); parla = null
+        voci.dimentica(nome); vestiti.dimentica(nome); parla = null
         volti.dimentica(nome)                               // non è una persona: magari è una nota per Gemini
         if (via.equals(davanti, true)) { davanti = ""; salutati[""] = SystemClock.elapsedRealtime() }
         // i ricordi li può far cancellare solo la persona stessa
@@ -878,17 +972,21 @@ class MainActivity : Activity(), Casa.Eventi {
         // parlava con lui, e il viso dice chi è: impara anche la voce
         timbro?.let { t -> if (!davanti.isNullOrEmpty() && chi() == davanti && SystemClock.elapsedRealtime() - confermato < 20_000) voci.impara(davanti!!, t) }; timbro = null
         volto.risposta = Logica.umore(testo)
+        // muto: risponde con la faccia. Una domanda che nessuno ha sentito non può avere un sì: si lascia perdere tutto
         if (stato != Stato.PENSO) passa(Stato.PENSO)
+        if (!diGiorno()) { passa(Stato.PARLO); ui.postDelayed({ if (stato == Stato.PARLO) zittisci() }, 2000); return }
         voce.parla(testo, { passa(Stato.PARLO) }) {         // la faccia parla solo quando si sente la voce
             fermo()
-            if (attacca) { attacca = false; attaccaDiscorso() }
+            val d = dopo; dopo = null
+            if (d != null) d()
+            else if (attacca) { attacca = false; attaccaDiscorso() }
             else if (continua) chiamato(dopo = true)        // ha fatto una domanda: ascolta subito, senza parola di attivazione
         }
     }
 
     override fun finita(errore: String?) {
         if (arrivata) return
-        domanda = false; daCancellare = null; lasciaPerdere()
+        domanda = false; daCancellare = null; battezza = null; proponi = null; lasciaPerdere()
         if (iniziativa) { iniziativa = false; return fermo() }         // non gli è venuto in mente niente: nessuno gli aveva chiesto nulla
         if (spontaneo) return ignora()
         if (seguito && timbro == null && errore?.startsWith("stt") == true) return fermo()          // ha fatto una domanda e nessuno ha risposto: era solo un rumore

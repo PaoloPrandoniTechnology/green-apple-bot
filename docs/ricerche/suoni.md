@@ -43,6 +43,13 @@ Con l'aspirapolvere acceso, in quella prova, **non** l'ha riconosciuto. **Il cit
 
 Costa il 2-3% di un core.
 
+## Dalla 1.7
+
+- **Chiede lui.** Un suono con delle note che nessuno gli ha insegnato, sentito tre volte in momenti diversi, diventa una domanda: «che cos'è?». Al massimo una al giorno; se nessuno risponde lascia stare.
+- **Si insegna a voce**: «impara il suono del forno».
+- **Condizioni**: «solo se non c'è nessuno in casa», «solo di notte» (22-7). Se non si sa quanta gente c'è, la prima non vale.
+- La voce «Citofono» esiste già ma è vuota: servono i tre squilli veri.
+
 ## Limiti
 
 - Servono **note**: citofono, campanello, bip, suonerie. Un colpo, l'acqua, un motore non si possono insegnare, e lo dice.

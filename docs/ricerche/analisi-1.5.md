@@ -42,6 +42,22 @@ Due giorni di diario:
 - Processore: **35%** di un core quando dorme, cioè quando aspetta il suo nome; **105%** da sveglio con la guardia accesa. L'obiettivo resta sotto 100, e da sveglio non è ancora raggiunto. La
   percentuale dipende anche dalla frequenza del processore, che cala quando c'è poco da fare: lo stesso ascolto segnava 22% e poi 27%. In quella condizione ha risposto a 5 frasi su 5.
 
+## Che cosa ne è stato fatto (1.7)
+
+| Proposta | Com'è finita |
+|---|---|
+| 1. Batteria | rimandata: manca la presa comandata |
+| 2, 3. Chiedere che suono è, insegnare a voce | fatte |
+| 4. Risposte lente | le luci le capisce Home Assistant da solo: **0,7 secondi** fra la frase capita e la voce. Per il resto pesano le attese di Google: la riserva parte dopo 1,4 secondi invece di 1,6 |
+| 5. Vetri | da 26 a 31 su 39, nessun falso su 120 ([misure](guardia.md)) |
+| 6, 7. Condizioni, mattino | fatte |
+| 8. Parola di attivazione | due «quasi» ravvicinati valgono una chiamata. Nel diario: 13 chiamate riuscite, 4 mancate per poco |
+| 9. Processore | sveglio e tranquillo con qualcuno davanti: 61-76% (era 105%). Mentre parla qualcuno supera ancora il 100% |
+| 10. Registro | corretto |
+| 11, 12. Collo, secondo microfono | più avanti |
+
+Tempi rifatti su 268 risposte vere: a metà 3,5 secondi, 9 su 10 entro 7,4. Far partire la voce dalla prima frase, prima che la risposta sia finita, è stato scartato: si guadagna poco e potrebbe dire «fatto» prima di averlo fatto.
+
 ## Come può migliorare
 
 In ordine di quanto si sente la differenza rispetto alla fatica.
