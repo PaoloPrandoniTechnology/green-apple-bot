@@ -2,13 +2,14 @@
 
 App Android (Kotlin, View/Canvas) per un Galaxy Note 8 su una mensola. Codice, prove e misure: `docs/tecnica.md`. `README.md` è per chi non è esperto (richiesta di Paolo, 23/12/2026): parole semplici, immagini, passi per installarlo.
 
-## Le espressioni vengono prima di tutto (richieste di Paolo, 23/12/2026)
+## Le espressioni vengono prima di tutto (richieste di Paolo, 23 e 24/12/2026)
 
-- **Stile manga su sfondo nero**: si vedono solo occhi, sopracciglia e (in alcuni volti) la bocca. Niente pelle, niente viso: provato e
-  bocciato («si vede che è finto»). Linee artistiche e raffinate, niente cartoon pacchiano. Gli occhi attuali piacciono: non stravolgerli.
+- **Volto approvato da Paolo il 24/12/2026** (1.2): in **Occhi** solo occhi e sopracciglia su sfondo nero; in **Occhi e bocca** il viso intero con la pelle
+  che sfuma nel nero. Non stravolgerlo.
+- Le espressioni devono essere **accentuate e tutte diverse** fra loro. Le guance arrossiscono quando è il caso.
 - Il bot si esprime prima di tutto **con lo sguardo**: ogni espressione deve capirsi dal volto **Occhi**; la bocca la rinforza. Niente mani.
-- I **segni dei manga** (lacrima, stelline, rossore, colpi di pennino, puntini) sono ammessi, pochi e inequivocabili: la lacrima nasce
-  dall'occhio e gli resta attaccata. La goccia di sudore è stata tolta perché si confondeva con una lacrima.
+- I **segni** ammessi sono pochi e inequivocabili: rossore, lacrima, cuori, stelle, goccia di sudore. La lacrima nasce dall'occhio e gli resta
+  attaccata; il sudore sta sulla tempia, lontano dall'occhio, se no si confonde con una lacrima.
 - **Riflesso negli occhi**: solo quello vero della telecamera, curvo come su una sfera (fisheye), **lucido**, con appena un velo di morbidezza (un viso si
   riconosce, ma non sembra una maschera), equilibrato con la luce
   della stanza **piano**, mai a ogni fotogramma, e senza soglie (sembra artefatto): non deve distrarre dalla forma dell'occhio. Stanza buia o telecamera spenta = nessun riflesso, mai uno disegnato.
@@ -26,6 +27,24 @@ App Android (Kotlin, View/Canvas) per un Galaxy Note 8 su una mensola. Codice, p
 - Il volto **Supercar** non ha occhi: le stesse scene le fa con le lineette, che devono seguire le sillabe.
 - Ogni modifica al volto si guarda **filmata dal telefono vero**, fotogramma per fotogramma, prima di dirla finita. Finita la prova, riavvia l'app normalmente:
   in modalità prova resta ferma sull'ultima posa.
+
+## Sa come sta (richiesta di Paolo, 24/12/2026)
+
+- Conosce batteria, telecamera, collegamento e sensori, e si comporta di conseguenza: da scarico è stanco e chiede la carica (al 20% e al 10%, mai di più).
+- Solo cose misurate davvero, senza lamentarsi e senza far sentire in colpa. La nota è `[corpo]` (`Corpo` in `Logica.kt`).
+- Ogni nota aggiunta al messaggio va riprovata con frasi della TV: spinge Gemini a rispondere quando non dovrebbe (`Logica.PER_ME`).
+
+## Ha un carattere che cresce (richieste di Paolo, 24/12/2026)
+
+- Il carattere è una sua **caratteristica fondamentale**, complesso e in continua evoluzione, come una persona viva. Vive nel server (`04-proxmox/memoria-bot/carattere.py`),
+  non in Gemini: Gemini lo recita. Ricerche e scelte: `docs/ricerche/`.
+- **Curva di crescita**: cambia molto nelle prime settimane, come un neonato, poi si stabilizza in una crescita costante che non si ferma.
+- **Molto curioso**, così impara in fretta. Prima crea confidenza, poi chiede cose via via più personali. Se uno non vuole dire una cosa **non si offende**, non insiste
+  e la confidenza non cala.
+- Può avere giornate no e non essere d'accordo, con garbo. I comandi alla casa li esegue sempre.
+- **Ogni persona è un caso a sé**: confidenza, ricordi e domande sono separati. Se è giù per una cosa detta da uno, a un altro non dice il perché.
+- Mai sensi di colpa, gelosia o «mi lasci solo?». «Dimenticami» cancella anche il legame e le riflessioni nate da quella persona.
+- Un cambio al motore si prova prima con l'anno simulato di `prova.py`.
 
 ## Vincoli tecnici
 
@@ -48,7 +67,8 @@ App Android (Kotlin, View/Canvas) per un Galaxy Note 8 su una mensola. Codice, p
 ## A ogni modifica
 
 1. `./gradlew testDebugUnitTest assembleRelease`, versione nuova in `app/build.gradle.kts`, installa la **release** (la debug serve solo per le prove).
-2. Aggiorna `README.md` (cosa fa e come si usa), `docs/tecnica.md` (come è fatto) e, se cambia l'aspetto, le schermate in `docs/schermate/` fatte dal telefono vero.
+2. **Le ricerche fatte vanno sempre su GitHub**, intere e con le fonti, in `docs/ricerche/`, e descritte nel `README.md` (richiesta di Paolo, 24/12/2026). Niente nomi di casa né dati personali.
+   Aggiorna `README.md` (cosa fa e come si usa), `docs/tecnica.md` (come è fatto) e, se cambia l'aspetto, le schermate in `docs/schermate/` fatte dal telefono vero.
 3. Commit nella repo `domotica-casa` (cartella `08-bot/`) e pubblicazione in `green-apple-bot`: comandi nel `CLAUDE.md` di `domotica-casa`.
    La repo del bot è una copia: non si modifica direttamente lì.
 4. Se cambiano in Home Assistant, aggiorna le copie in `home-assistant/`: `bot.yaml`, `istruzioni.txt` (agente Green Apple), `plancia.yaml`. Niente di personale lì dentro.

@@ -9,7 +9,7 @@
 ![Android 9 o più nuovo](https://img.shields.io/badge/Android-9%20o%20pi%C3%B9%20nuovo-3DDC84?logo=android&logoColor=white)
 ![Home Assistant](https://img.shields.io/badge/Home%20Assistant-necessario-18BCF2?logo=homeassistant&logoColor=white)
 ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-piano%20gratuito-8E75B2?logo=googlegemini&logoColor=white)
-![Versione 1.2](https://img.shields.io/badge/versione-1.2-6cc04a)
+![Versione 1.3](https://img.shields.io/badge/versione-1.3-6cc04a)
 
 **[Che cos'è](#-che-cosè)** · **[Che cosa fa](#-che-cosa-sa-fare)** · **[Le chicche](#-le-chicche)** · **[Come si usa](#-come-si-usa)** · **[I comandi](#-i-comandi)** · **[Privacy](#-la-tua-privacy)** · **[Installalo a casa tua](#-installalo-a-casa-tua)** · **[Problemi](#-se-qualcosa-non-va)**
 
@@ -42,6 +42,7 @@ Quando non c'è più nessuno sbadiglia, chiude gli occhi e spegne lo schermo. Ap
 | 🙂 **Ti riconosce** | Gli dici il tuo nome una volta e poi ti saluta per nome |
 | 🎭 **Ha delle emozioni** | Diciotto espressioni: ride, si commuove, si preoccupa, arrossisce, è fiero, è confuso… |
 | 🔋 **Sa come sta** | Conosce la sua batteria, se vede, se scotta, se è collegato. Quando è scarico chiede di essere messo in carica |
+| 🌱 **Ha un carattere che cresce** | È curioso, ha giornate sì e giornate no, e cambia vivendo con te |
 | 👆 **Sente il tocco** | Una carezza gli piace, un dito nell'occhio no. Se lo scuoti gli gira la testa |
 | 🤚 **Sta zitto a un gesto** | Mano davanti allo schermo mentre parla, e smette |
 | 🎨 **Cambia aspetto** | Quattro volti, sei colori, quattro voci, e il nome che vuoi tu |
@@ -88,6 +89,20 @@ Se oggi gli dici che domani hai un colloquio, la volta dopo può chiederti com'�
 - se gli dici «**dimentica che…**» lo cancella davvero.
 
 *La memoria è un pezzo a parte, che oggi non è compreso in questa pagina: vedi la [nota in fondo all'installazione](#passo-4-il-telefono).*
+
+### Ha un carattere, e cresce
+
+Parte gentile, calmo e **molto curioso**. Poi cambia per quello che gli succede: tanto nelle prime settimane, come un neonato, poi sempre più piano, ma senza fermarsi.
+
+- **Ha un umore.** Una carezza lo rallegra, un dito nell'occhio no, e gli si vede in faccia. Dopo qualche ora torna sereno.
+- **Vuole conoscerti.** Comincia da cose semplici, come la musica che ascolti. Le domande più personali arrivano solo quando c'è confidenza.
+- **Non si offende.** Se preferisci non dirgli una cosa, va bene così e parla d'altro.
+- **Dice la sua.** Ha gusti suoi e può non essere d'accordo, con garbo. I comandi alla casa li esegue sempre.
+- **Ognuno è un caso a sé.** Con chi parla spesso prende confidenza, con gli altri resta cordiale.
+
+Dopo un po' di tempo chiedigli «**come sei cambiato?**»: racconta che cosa è cambiato e perché.
+
+*Anche il carattere vive insieme alla memoria, nel pezzo a parte. Senza, il robot funziona ma resta sempre uguale.*
 
 ### Sa come sta
 
@@ -196,6 +211,7 @@ Un robot con microfono e telecamera merita risposte chiare.
 | 📷 **Immagini della telecamera** | Da nessuna parte. Non vengono salvate né spedite: servono solo a vedere se c'è qualcuno e a riconoscerlo |
 | 😴 **Quello che dici mentre dorme** | Resta nel telefono finché non dici il suo nome |
 | 👀 **Quello che dici mentre è sveglio** | **Va a Google**, per essere capito, anche se non stavi parlando con lui |
+| 💭 **Ricordi, umore e confidenza** (se hai il pezzo della memoria) | Stanno su un computer di casa. A ogni frase vanno a Google quelli che c'entrano, e a fine chiacchierata Google rilegge la conversazione per capire che cosa ricordare |
 | 🙂 **Viso e voce di chi conosce** | Restano nel telefono, come una fila di numeri: mai foto né registrazioni. Solo di chi gli ha detto il nome |
 
 > [!IMPORTANT]
@@ -308,6 +324,17 @@ qualche ora. Se non hai mai usato Home Assistant, fatti aiutare da chi lo conosc
 
 - [Come è fatto dentro](docs/tecnica.md): il codice, le prove, le misure.
 - [Lo studio sulle espressioni](docs/espressioni.md): come si muovono davvero occhi e sopracciglia.
+
+### Le ricerche
+
+Prima di costruire il carattere sono stati studiati la psicologia delle persone e i robot già esistenti. È tutto qui, con le fonti:
+
+- [Come è fatto il carattere umano](docs/ricerche/carattere-umano.md): di che cosa è fatto, quanto dura un'emozione, quanto si cambia nella vita. Da qui viene l'idea degli strati:
+  l'umore cambia in ore, la confidenza in settimane, il carattere in mesi.
+- [Come costruire il carattere di un robot](docs/ricerche/architetture-del-carattere.md): che cosa hanno provato gli altri, da AIBO a Vector, che cosa lega e che cosa stanca, e i rischi da evitare,
+  come far sentire in colpa chi se ne va.
+- [Il progetto del carattere e della memoria](docs/ricerche/progetto-carattere-e-memoria.md): le scelte fatte, i numeri e le prove, comprese quelle andate male.
+- [L'analisi della prima app](docs/ricerche/analisi-app-0.5.md): i difetti trovati nella 0.5 e le proposte per il volto.
 
 **Progetti collegati:** l'app nasce nella repo privata [`domotica-casa`](https://github.com/PaoloPrandoniTechnology/domotica-casa), la casa che il bot comanda.
 L'idea viene da [Orbit](https://github.com/dinosaurmike/Orbit); il codice è scritto da zero.

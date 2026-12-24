@@ -4,7 +4,7 @@ Per chi vuole capire o cambiare il codice. Per sapere cos'è e come installarlo 
 
 App Android in Kotlin, scritta da zero. L'idea viene da [Orbit](https://github.com/dinosaurmike/Orbit); il codice è tutto nostro.
 
-> Stato al 24/12/2026: versione 1.2 installata sul Note 8 e collegata a Home Assistant. **Da fare:** taratura con le voci di casa
+> Stato al 24/12/2026: versione 1.3 installata sul Note 8 e collegata a Home Assistant. **Da fare:** taratura con le voci di casa
 > sulla mensola vera (parola di attivazione e riconoscimento della voce), verso dello sguardo (destra/sinistra) da controllare.
 
 ## Come funziona
@@ -115,6 +115,16 @@ a 4 frasi estranee su 6, contro 0 su 3 senza note. Per questo a quello che sente
 su 5. Sono poche prove: da ricontrollare nell'uso vero. Ogni tanto Gemini imita le note e ne scrive una sua: `Logica.senzaNote` la toglie prima della voce.
 
 Prove: `--es carica 18` finge la batteria staccata al 18% (con l'app già aperta), `--es carica vera` torna a quella del telefono.
+
+## Il carattere (dalla 1.3)
+
+Vive nel server della memoria, non nell'app. Scelte, numeri e prove: [progetto del carattere e della memoria](ricerche/progetto-carattere-e-memoria.md).
+
+- `/ricorda` restituisce, oltre ai ricordi, la nota `[carattere]` (tratti in parole, umore, confidenza, una curiosità) e l'umore da −1 a 1. L'app la mette accanto alla frase.
+- `/evento` riceve quello che gli succede: carezza, dito nell'occhio, urto, scossone, batteria scarica, caricatore attaccato. Senza evento restituisce solo l'umore, che l'app chiede ogni 10 minuti a riposo.
+- `Logica.facce` sceglie le facce a riposo secondo l'umore. Senza server restano quelle di sempre.
+- Quando non deve fare domande (chi parla va via, non vuole rispondere, il bot ne ha appena fatta una) lo scrive la nota: con le sole istruzioni Gemini le faceva lo stesso.
+- `Logica.senzaNote` toglie la nota se Gemini la copia nella risposta.
 
 ## Come si configura
 

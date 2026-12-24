@@ -74,6 +74,7 @@ class MainActivity : Activity(), Casa.Eventi {
     private var mosso = 0L                 // ultimo movimento visto mentre dorme
     private var avanti = false             // l'app è sullo schermo
     private var imparato = 0L              // ultima volta che ha riletto le conversazioni finite
+    private var sentito = 0L               // ultima volta che ha chiesto di che umore è
     private var spento = false             // lo schermo l'ha spento il bot dormendo: la telecamera resta accesa e chi passa lo sveglia
     private var coperta = 0L               // da quando c'è un'altra finestra davanti, a schermo acceso
 
@@ -88,13 +89,14 @@ class MainActivity : Activity(), Casa.Eventi {
     private fun minuti(da: Long, massimo: Int = 60) = if (da == 0L) null else ((SystemClock.elapsedRealtime() - da) / 60_000).toInt().takeIf { it <= massimo }
     private fun stato() = Corpo(carica, inCarica, gradi, vista.accesa, volto.lux, minuti(tornato, 15), minuti(spostato), minuti(svegliato, Int.MAX_VALUE) ?: 0)
     override fun corpo() = stato().nota()
+    override fun umore(quanto: Float) { volto.fondo = quanto }
 
     private val batteria = object : BroadcastReceiver() {
         override fun onReceive(ctx: Context, i: Intent) {
             carica = batteriaFinta ?: (i.getIntExtra(BatteryManager.EXTRA_LEVEL, 100) * 100 / i.getIntExtra(BatteryManager.EXTRA_SCALE, 100).coerceAtLeast(1))
             val attaccato = batteriaFinta == null && i.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0
             gradi = i.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 250) / 10f
-            if (attaccato && !inCarica && detta < 100) grazie = true
+            if (attaccato && !inCarica && detta < 100) { grazie = true; casa.evento("caricato") }
             if (attaccato != inCarica) Diario.scrivi("batteria $carica%, ${if (attaccato) "in carica" else "staccato"}")
             inCarica = attaccato
             if (carica > 25) detta = 100          // un po' di margine: sul filo del 20% lo ripeterebbe
@@ -110,7 +112,7 @@ class MainActivity : Activity(), Casa.Eventi {
         if (grazie) { grazie = false; risposta("Grazie, ci voleva proprio.", false); volto.risposta = Umore.TENEREZZA; return true }
         if (s.caldo && !caldoDetto) { caldoDetto = true; risposta("Mi sto scaldando troppo. Mi sposti in un posto più fresco?", false); return true }
         val (soglia, frase) = Logica.batteria(s, detta) ?: return false
-        detta = soglia; Diario.scrivi("chiede la carica al $carica%")
+        detta = soglia; Diario.scrivi("chiede la carica al $carica%"); casa.evento("scarico")
         risposta(frase, false)
         return true
     }
@@ -211,7 +213,8 @@ class MainActivity : Activity(), Casa.Eventi {
             MotionEvent.ACTION_UP -> {
                 volto.dito(0)
                 if (stato == Stato.PARLO) zittisci()
-                else if (!striscia) { if (gioca && volto.occhio(giuX, giuY) != 0) protesta() else chiamato() }
+                else if (striscia) { if (gioca) casa.evento("carezza") }
+                else { if (gioca && volto.occhio(giuX, giuY) != 0) protesta() else chiamato() }
             }
             MotionEvent.ACTION_CANCEL -> volto.dito(0)
         }
@@ -221,7 +224,7 @@ class MainActivity : Activity(), Casa.Eventi {
     private var protestato = 0L
     /** La faccia sempre, la voce solo di giorno e non a ogni ditata. */
     private fun protesta() {
-        volto.protesta()
+        volto.protesta(); casa.evento("occhio")
         val ora = SystemClock.elapsedRealtime()
         if (!diGiorno() || ora - protestato < 5000) return
         protestato = ora; volto.risposta = Umore.ARRABBIATO
@@ -246,6 +249,7 @@ class MainActivity : Activity(), Casa.Eventi {
         presenza = SystemClock.elapsedRealtime(); spostato = presenza
         if (stato == Stato.SONNO) { if (!avanti) davanti(); fermo() }
         volto.reagisci(m)
+        if (m == Mossa.URTO) casa.evento("urto") else if (m == Mossa.SCOSSO) casa.evento("scosso")
     }
 
     /** Mano davanti: zitto. Il sensore è acceso solo mentre parla: sempre acceso, su un altro Samsung impediva allo schermo di riaccendersi. */
@@ -386,6 +390,7 @@ class MainActivity : Activity(), Casa.Eventi {
                 else -> {}
             }
             if ((stato == Stato.RIPOSO || stato == Stato.SONNO) && ora - imparato > 60_000) { imparato = ora; casa.impara() }
+            if (stato == Stato.RIPOSO && connessa && ora - sentito > 10 * 60_000) { sentito = ora; casa.evento() }          // l'umore cambia anche se non succede niente
             // la telecamera può cadere da sola o essere occupata: si riprova ogni mezzo minuto, se no non vedrebbe più nessuno
             if ((avanti || spento) && telecamera && !vista.accesa && ora - provata > 30_000) { provata = ora; sensi() }
             // una finestra di Android (aggiornamenti, Bixby) può coprirlo: dopo 2 minuti torna davanti da solo

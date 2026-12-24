@@ -36,6 +36,8 @@ class Casa(private val pref: SharedPreferences, private val eventi: Eventi) {
         fun chi(): String
         /** Come sta il bot: batteria, telecamera, collegamento. */
         fun corpo(): String
+        /** Di che umore è, da -1 a 1. */
+        fun umore(quanto: Float)
         fun risposta(testo: String, continua: Boolean)
         fun finita(errore: String?)
     }
@@ -199,9 +201,13 @@ class Casa(private val pref: SharedPreferences, private val eventi: Eventi) {
         val giro = ++turno
         memoria.ricorda(di, testo, filo, iniziativa) { n ->
             if (n == null) filo = nuovoFilo()          // non ha risposto in tempo ma crede di averci già detto tutto: si ricomincia
-            if (aperto && giro == turno) poi(if (n.isNullOrEmpty()) "" else "\n[memoria] $n")
+            umore(n)
+            if (aperto && giro == turno) poi(listOf("carattere" to "carattere", "memoria" to "nota").joinToString("") { (nome, campo) -> n?.optString(campo).orEmpty().let { if (it.isEmpty()) "" else "\n[$nome] $it" } })
         }
     }
+    private fun umore(r: JSONObject?) { r?.optDouble("umore")?.takeIf { !it.isNaN() }?.let { eventi.umore(it.toFloat()) } }
+    /** Gli è successo qualcosa: vedi [Memoria.evento]. */
+    fun evento(tipo: String = "") = memoria.evento(tipo, eventi.chi(), ::umore)
     private var turno = 0; private var di = ""
     private fun nuovoFilo() = java.util.UUID.randomUUID().toString()
     /** Chi sta parlando in questo giro. Se è cambiato si volta pagina: né la memoria né Gemini devono mescolare due persone. */
@@ -300,7 +306,7 @@ class Casa(private val pref: SharedPreferences, private val eventi: Eventi) {
         chiudiGiro()
         aperto = true; conversazione = null; ultima = System.currentTimeMillis()
         detto = ""; ripetuta = false; agito = false; parlante()
-        accanto(spunto, true) { domanda = (if ("in sospeso:" in it) "[iniziativa]" else "[iniziativa] Spunto: $spunto") + "\n[corpo] ${eventi.corpo()}$it"; parti() }
+        accanto(spunto, true) { domanda = (if ("in sospeso:" in it || "vuoi sapere:" in it) "[iniziativa]" else "[iniziativa] Spunto: $spunto") + "\n[corpo] ${eventi.corpo()}$it"; parti() }
     }
 
     /** La prima volta col modello solito, le riserve con l'altro. */

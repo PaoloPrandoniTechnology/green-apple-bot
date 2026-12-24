@@ -1,0 +1,14 @@
+# Le ricerche dietro Green Apple
+
+Tutto quello che è stato studiato prima di costruire il robot, intero e con le fonti.
+
+| Documento | Che cosa c'è dentro | Che cosa ne è nato |
+|---|---|---|
+| [Come è fatto il carattere umano](carattere-umano.md) | temperamento, tratti, umore, emozioni, bisogni, corpo, relazioni, memoria emotiva, quanto si cambia nella vita | gli strati del carattere, ognuno con la sua velocità |
+| [Come costruire il carattere di un robot](architetture-del-carattere.md) | modelli delle emozioni, agenti con modelli linguistici, robot veri (Vector, AIBO, Paro…), rischi, come misurarlo | il carattere sta in un programma, non nel modello linguistico |
+| [Progetto del carattere e della memoria](progetto-carattere-e-memoria.md) | com'era la memoria, che cosa mancava, le scelte fatte, i numeri, le prove | la versione 1.3 |
+| [Analisi dell'app 0.5](analisi-app-0.5.md) | bug, punti deboli e proposte per il volto (23/12/2026) | le correzioni fino alla 1.1 e il volto della 1.2 |
+| [Lo studio sulle espressioni](../espressioni.md) | come si muovono occhi, palpebre e sopracciglia | le 18 espressioni |
+
+Sono ricerche fatte da Claude (un'intelligenza artificiale) leggendo studi e documenti pubblici: di alcuni solo il riassunto, ed è segnato. Le parti «per il robot»
+sono proposte, non risultati degli studi.

@@ -21,9 +21,12 @@ class Memoria(private val pref: SharedPreferences, http: OkHttpClient) {
     private val calmo = http.newBuilder().callTimeout(15, TimeUnit.SECONDS).build()
     private var abbinando = false; private var rifiutato = 0L
 
-    /** Le parole da mettere accanto alla domanda, "" se non c'è niente, null se non ha risposto. Sempre sul thread principale, al più dopo 300 ms. */
-    fun ricorda(persona: String, domanda: String, conv: String, iniziativa: Boolean, poi: (String?) -> Unit) =
-        chiama(svelto, "ricorda", JSONObject().put("persona", persona).put("domanda", domanda).put("conv", conv).put("iniziativa", iniziativa)) { poi(it?.optString("nota")) }
+    /** I ricordi e il carattere di adesso da mettere accanto alla domanda, null se non ha risposto. Sempre sul thread principale, al più dopo 300 ms. */
+    fun ricorda(persona: String, domanda: String, conv: String, iniziativa: Boolean, poi: (JSONObject?) -> Unit) =
+        chiama(svelto, "ricorda", JSONObject().put("persona", persona).put("domanda", domanda).put("conv", conv).put("iniziativa", iniziativa), poi)
+
+    /** Una cosa successa al bot (una carezza, una botta, la batteria): gli sposta l'umore. "" = vuole solo sapere di che umore è. */
+    fun evento(tipo: String, persona: String, poi: (JSONObject?) -> Unit) = chiama(calmo, "evento", JSONObject().put("tipo", tipo).put("persona", persona), poi)
 
     fun scambio(persona: String, conv: String, detto: String, risposta: String) =
         chiama(calmo, "scambio", JSONObject().put("persona", persona).put("conv", conv).put("detto", detto).put("risposta", risposta)) {}

@@ -98,7 +98,15 @@ object Logica {
         "Se sembra televisione, una telefonata o un discorso con altri, rispondi solo con tre puntini."
 
     /** Ogni tanto Gemini imita le note che riceve e ne scrive una sua: non va letta ad alta voce. */
-    fun senzaNote(risposta: String): String = risposta.lines().filterNot { Regex("\\s*\\[(corpo|memoria|ascolto|iniziativa)].*", RegexOption.IGNORE_CASE).matches(it) }.joinToString("\n").trim()
+    fun senzaNote(risposta: String): String = risposta.lines().filterNot { Regex("\\s*\\[(corpo|carattere|memoria|ascolto|iniziativa)].*", RegexOption.IGNORE_CASE).matches(it) }.joinToString("\n").trim()
+
+    /** Facce tra cui passa a riposo, secondo l'[umore] di oggi (-1..1). Da triste non piange: starebbe chiedendo attenzione. */
+    fun facce(umore: Float): List<Umore> = when {
+        umore > .3f -> listOf(Umore.CONTENTO, Umore.CONTENTO, Umore.FURBO, Umore.CURIOSO, Umore.TENEREZZA)
+        umore > .03f -> listOf(Umore.CONTENTO, Umore.CURIOSO, Umore.FURBO, Umore.PENSOSO, Umore.TENEREZZA)
+        umore > -.2f -> listOf(Umore.PENSOSO, Umore.CURIOSO, Umore.TENEREZZA)
+        else -> listOf(Umore.PENSOSO, Umore.ASSONNATO)
+    }
 
     /** Gli chiedono di lui: come sta, la batteria, se vede o sente. */
     fun diLui(testo: String): Boolean = Regex("\\b(come (stai|ti senti|va)|batteria|scaric\\p{L}*|in carica|caricat\\p{L}*|(mi|ci|che|cosa|chi) (vedi|senti)|sei (stanc|svegli|cald|accalorat)\\p{L}*|hai (sonno|caldo|freddo|fame|dormito)|telecamera|microfono|temperatura hai)\\b", RegexOption.IGNORE_CASE).containsMatchIn(testo)

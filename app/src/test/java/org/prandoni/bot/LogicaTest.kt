@@ -57,9 +57,14 @@ class LogicaTest {
         assertFalse("mosso" in b)
     }
 
+    @Test fun facce() {
+        assertTrue(Umore.CONTENTO in Logica.facce(.5f) && Umore.CONTENTO !in Logica.facce(-.1f))
+        for (u in listOf(-1f, -.1f, .15f, 1f)) assertTrue(Umore.DISPIACIUTO !in Logica.facce(u) && Logica.facce(u).isNotEmpty())
+    }
+
     @Test fun senzaNote() {
         assertEquals("Bella giornata.", Logica.senzaNote("Bella giornata.\n\n[corpo] Batteria 85%, tutto ok."))
-        assertTrue(Logica.zitto(Logica.senzaNote("...\n[corpo] Batteria 85%\n[memoria] Marco, montagna")))
+        assertTrue(Logica.zitto(Logica.senzaNote("...\n[corpo] Batteria 85%\n[carattere] sei calmo\n[memoria] Marco, montagna")))
         assertEquals("Uno\nDue", Logica.senzaNote("Uno\nDue"))
     }
 

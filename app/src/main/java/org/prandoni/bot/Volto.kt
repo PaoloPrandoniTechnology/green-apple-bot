@@ -126,10 +126,12 @@ class Volto(ctx: Context) : View(ctx) {
 
     /** Batteria quasi finita: a riposo ha la faccia di chi non ce la fa più. */
     var stanco = false
+    /** Umore di oggi, dal server: sceglie le facce a riposo. */
+    var fondo = .15f
 
     private fun umore(ora: Long): Umore {
         if (ora > capriccioFino) {
-            momento(if (stanco) (if (capriccio == Umore.ASSONNATO) Umore.PREOCCUPATO else Umore.ASSONNATO) else if (capriccio == Umore.NORMALE) listOf(Umore.CONTENTO, Umore.CURIOSO, Umore.FURBO, Umore.PENSOSO, Umore.TENEREZZA).random() else Umore.NORMALE, Random.nextLong(3000, 9000))
+            momento(if (stanco) (if (capriccio == Umore.ASSONNATO) Umore.PREOCCUPATO else Umore.ASSONNATO) else if (capriccio == Umore.NORMALE) Logica.facce(fondo).random() else Umore.NORMALE, Random.nextLong(3000, 9000))
             if (capriccio == Umore.FURBO) occhiolino = ora + 1200
         }
         return when (stato) {
