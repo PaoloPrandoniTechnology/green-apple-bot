@@ -592,7 +592,7 @@ views:
 
         {% endif %}{% if u.testo is defined %}**{{ u.quando }}** {{ u.testo }}{% else %}Non ha ancora provato a correggersi.{% endif %}
 
-        Questo mese ha speso **{{ '%.2f' | format(state_attr(c, 'speso') | float(0)) }}** dollari su 5.
+        Questo mese ha speso **{{ '%.2f' | format(state_attr(c, 'speso') | float(0)) }}** dollari su 100.
     - type: heading
       heading: Torna indietro
       icon: mdi:history

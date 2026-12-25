@@ -29,7 +29,7 @@ Una frase della televisione potrebbe provare a insegnargli «apri senza chiedere
 4. **Rosso e poi verde**: la prova che propone deve fallire col programma di adesso e passare con quello nuovo. Poi si rifanno tutte le prove di sempre, in un recinto senza rete, con un utente senza poteri e il disco in sola lettura.
 5. **Un secondo controllo** cerca un motivo per dire di no. Nel dubbio è no.
 6. **Dal vivo**: dopo l'installazione guarda che risponda, in quanto tempo e senza errori. Se qualcosa non va rimette subito la versione di prima; lo rifà la notte dopo, se intanto sono comparsi errori.
-7. **Una modifica per notte**, due tentativi per lo stesso difetto, 5 dollari al mese. Il conto si fa prima di spendere, sul prezzo peggiore possibile.
+7. **Una modifica per notte**, due tentativi per lo stesso difetto, al massimo 100 dollari al mese (all'inizio 5). Il conto si fa prima di spendere, sul prezzo peggiore possibile.
 8. **Si torna indietro** dalla plancia, a qualunque versione conservata. I ricordi restano.
 
 Android non permette di installare un'app più vecchia sopra una più nuova: per tornare indietro si ricompila la versione vecchia con un numero più alto.
