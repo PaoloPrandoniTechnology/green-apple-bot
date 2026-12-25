@@ -55,7 +55,7 @@ App Android (Kotlin, View/Canvas) per un Galaxy Note 8 su una mensola. Codice, p
   Che cosa è delicato lo dicono le etichette in Home Assistant. Nelle prove mai muovere serrature o cancelli veri.
 - Timer, promemoria, avvisi su quello che succede e sulle anomalie.
 - **La confidenza** è diversa per ogni persona e cresce più in fretta se si parla di cose personali, non solo col numero di chiacchierate.
-- **Vista**: riconosce i gatti, il piatto, il frigorifero. Le foto vanno a Google solo se `input_boolean.bot_foto` è acceso e coi visi coperti. I nomi dei gatti mai su GitHub.
+- **Vista**: riconosce i gatti, il piatto, il frigorifero. Le foto vanno a Claude Haiku (Gemini di riserva) solo se `input_boolean.bot_foto` è acceso e coi visi coperti. I nomi dei gatti mai su GitHub.
 
 ## Gli animali di casa sono come le persone (richiesta del proprietario, 25/12/2026)
 
@@ -107,7 +107,8 @@ App Android (Kotlin, View/Canvas) per un Galaxy Note 8 su una mensola. Codice, p
 
 - **Memoria** (richiesta del proprietario): in un server suo (`memoria/`), mai nel database di Home Assistant. Deve sembrare umana: usa i ricordi con naturalezza, senza
   elencarli, non inventa, non confida a uno quello che ha detto un altro. Il nome di chi c'è va solo alla memoria e, con i suoi ricordi, a Gemini.
-- Gli agenti `Green Apple` e `Green Apple riserva` devono avere le stesse istruzioni.
+- Gli agenti `Green Apple Haiku` (quello in uso), `Green Apple` e `Green Apple riserva` devono avere le stesse istruzioni.
+- Risponde **Claude Haiku 5.5 col ragionamento adattivo**, sforzo basso: senza ragionamento sbaglia i dati, risponde alla TV e dice i suoi pensieri ad alta voce. Misure: `docs/ricerche/haiku.md`. La trascrizione resta a Gemini.
 - Voce: **Uomo 1 di Google**, scelta del proprietario; quella Samsung è solo di riserva (misurate nelle chiacchierate vere: Google parte dopo 0,5-0,8 s, Samsung dopo 0,04 s).
 - Prossimità accesa **solo mentre parla** (sempre accesa blocca il risveglio dello schermo sui Samsung).
 - Disegno leggero: sopra un core di processore il bot sente una chiamata su tre. Metà risoluzione, e si ridisegna solo se qualcosa si muove.
@@ -118,7 +119,7 @@ App Android (Kotlin, View/Canvas) per un Galaxy Note 8 su una mensola. Codice, p
   vocabolario o soglie si rifà il banco `--es voci` e si ricalcola `voce-media.txt`.
 - Un comando alla casa non deve poter partire due volte: si ripete solo la trascrizione, mai la domanda a Gemini.
 - **Le prove consumano le richieste gratuite di Gemini** (500 al giorno per modello, si azzerano verso le 9): il 25/12/2026 un banco da 347 domande le ha finite e il bot è rimasto sulla riserva fino al mattino dopo. Non più di un centinaio al giorno per le prove, e contale prima.
-- Solo servizi gratuiti. Nessuna dipendenza nuova senza chiedere.
+- Solo servizi gratuiti, **tranne Claude Haiku** per risposte e foto (scelta del proprietario, 25/12/2026). Nessuna dipendenza nuova senza chiedere.
 - Le chiamate di prova si fanno in silenzio (`--es senti`), senza far suonare le casse.
 - Se per una prova cambi un'impostazione in Home Assistant (volto, colore, voce), alla fine rimetti quella di prima.
 

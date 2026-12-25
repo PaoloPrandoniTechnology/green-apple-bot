@@ -601,7 +601,7 @@ views:
       - type: toggle
     - type: tile
       entity: input_boolean.bot_foto
-      name: Foto a Gemini
+      name: Foto fuori casa
       grid_options:
         columns: full
       features_position: inline
@@ -612,11 +612,11 @@ views:
       content: |-
         <details><summary>Che cosa esce di casa</summary>
 
-        Quando dorme, l'audio esce dal telefono solo dopo la parola di attivazione. Quando è sveglio, quello che si dice nella stanza va a Google per essere capito.
+        Quando dorme, l'audio esce dal telefono solo dopo la parola di attivazione. Quando è sveglio, quello che si dice nella stanza va a Google, che lo trascrive, e il testo a Claude (Anthropic), che risponde.
 
         **Guardia**: le foto e i rumori degli eventi restano in casa, sul computer della memoria. Le voci non vengono mai salvate.
 
-        **Foto a Gemini**: solo se è acceso una foto può andare a Google, coi visi coperti, quando gli chiedi che cosa vede o per descrivere un evento.
+        **Foto fuori casa**: solo se è acceso una foto può andare a Claude (o a Google, se Claude non risponde), coi visi coperti, quando gli chiedi che cosa vede o per descrivere un evento.
 
         </details>
     - type: markdown

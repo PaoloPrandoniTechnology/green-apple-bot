@@ -957,7 +957,7 @@ class MainActivity : Activity(), Casa.Eventi {
         capito(testo)
         val questo = ++sguardo
         fun dì(t: String) { if (questo == sguardo && stato == Stato.PENSO) risposta(t.ifBlank { "Scusa, non sono riuscito a guardare bene. Riproviamo?" }, false) }
-        if (!foto) return dì("Per guardare le cose devo mandare una foto a Google, e adesso non ho il permesso. Si accende nella mia plancia.")
+        if (!foto) return dì("Per guardare le cose devo mandare una foto fuori casa, e adesso non ho il permesso. Si accende nella mia plancia.")
         if (!telecamera || !ho(Manifest.permission.CAMERA)) return dì("Ho la telecamera spenta, adesso non vedo niente.")
         @Suppress("DEPRECATION") val schermo = windowManager.defaultDisplay.rotation * 90
         vista.scatta(dietro, schermo, BuildConfig.DEBUG) { scatto, gradi ->

@@ -9,7 +9,7 @@
 ![Android 9 o più nuovo](https://img.shields.io/badge/Android-9%20o%20pi%C3%B9%20nuovo-3DDC84?logo=android&logoColor=white)
 ![Home Assistant](https://img.shields.io/badge/Home%20Assistant-necessario-18BCF2?logo=homeassistant&logoColor=white)
 ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-piano%20gratuito-8E75B2?logo=googlegemini&logoColor=white)
-![Versione 1.17](https://img.shields.io/badge/versione-1.17-6cc04a)
+![Versione 1.18](https://img.shields.io/badge/versione-1.18-6cc04a)
 
 **[Perché è speciale](#-perché-è-speciale)** · **[Una giornata con lui](#-una-giornata-con-lui)** · **[È vivo](#-è-vivo)** · **[Ti conosce](#-ti-conosce)** · **[Lavora per te](#-lavora-per-te)** · **[I volti](#-i-suoi-volti)** · **[Come si usa](#-come-si-usa)** · **[I comandi](#-i-comandi)** · **[Come funziona](#-come-funziona)** · **[Per gli smanettoni](#-per-gli-smanettoni)** · **[Privacy](#-la-tua-privacy)** · **[Installalo](#-installalo-a-casa-tua)** · **[Problemi](#-se-qualcosa-non-va)**
 
@@ -143,7 +143,7 @@ Vede solo la stanza dove sta, al buio non li distingue, e due gatti dello stesso
 
 ### Riconosce quello che mangi
 
-Se accendi **Foto a Gemini** puoi chiedergli
+Se accendi **Foto fuori casa** puoi chiedergli
 «**che cosa c'è nel piatto?**» o «**che cosa posso cucinare?**» davanti al frigorifero.
 
 ## 🏠 Lavora per te
@@ -294,7 +294,7 @@ I comandi stanno nella pagina **Impostazioni**; gli interruttori di guardia, tel
 | 🎙 | **Microfono** | Spento, non sente più niente: se lo tocchi si sveglia, ma non ti ascolta |
 | 📷 | **Telecamera** | Spenta, non vede più niente: niente saluti, sguardo che ti segue e riflesso negli occhi |
 | 🛡 | **Guardia** 🧩 | A riposo segna che cosa succede. Tiene acceso lo schermo, così si vede |
-| 🖼 | **Foto a Gemini** | Permette di mandare una foto a Google per capire che cosa c'è. All'inizio è spento |
+| 🖼 | **Foto fuori casa** | Permette di mandare una foto a Claude (o a Google, di riserva) per capire che cosa c'è. All'inizio è spento |
 | 🎵 | **Sottofondo** | Un suono bassissimo che cambia con il suo umore |
 
 Volto, colore, voce, nome, volume e luminosità si cambiano anche **a voce**: «diventa azzurro», «parla più piano», «da oggi ti chiami…».
@@ -413,10 +413,10 @@ Un robot con microfono e telecamera merita risposte chiare.
 | 🛡 **Foto e rumori della guardia** (se la accendi) | Su un computer di casa. Li vedono e li cancellano solo gli adulti di casa. Mai le voci |
 | 🎶 **Canzoni** (se lo accendi) | **Va a Shazam**, su internet, solo un'impronta del suono: non si può riascoltare. L'audio non viene salvato; titoli e copertine stanno su un computer di casa |
 | 📡 **Diretta** (se qualcuno la apre) | Passa da Home Assistant a chi guarda. Non viene registrata, e sul volto compare «IN DIRETTA» |
-| 🖼 **Foto a Gemini** (se lo accendi) | **Va a Google** una foto, coi visi coperti, quando gli chiedi che cosa vede o per descrivere un evento. Le foto mandate da Telegram non hanno i visi coperti |
+| 🖼 **Foto fuori casa** (se lo accendi) | **Va a Claude**, o a Google se Claude non risponde, una foto, coi visi coperti, quando gli chiedi che cosa vede o per descrivere un evento. Le foto mandate da Telegram non hanno i visi coperti |
 | 😴 **Quello che dici mentre dorme** | Resta nel telefono finché non dici il suo nome |
-| 👀 **Quello che dici mentre è sveglio** | **Va a Google**, per essere capito, anche se non stavi parlando con lui |
-| 💭 **Ricordi, umore e confidenza** (se installi la memoria) | Stanno su un computer di casa. A ogni frase vanno a Google quelli che c'entrano, e a fine chiacchierata Google rilegge la conversazione per capire che cosa ricordare |
+| 👀 **Quello che dici mentre è sveglio** | **Va a Google**, che lo trascrive, anche se non stavi parlando con lui. Se usi Claude, il testo va **ad Anthropic**, che risponde |
+| 💭 **Ricordi, umore e confidenza** (se installi la memoria) | Stanno su un computer di casa. A ogni frase quelli che c'entrano vanno a chi risponde (Claude o Google), e a fine chiacchierata Google rilegge la conversazione per capire che cosa ricordare |
 | 🙂 **Viso e voce di chi conosce** | Restano nel telefono, come una fila di numeri: mai foto né registrazioni. Solo di chi gli ha detto il nome |
 
 > [!IMPORTANT]
@@ -452,6 +452,12 @@ qualche ora. Se non hai mai usato Home Assistant, fatti aiutare da chi lo conosc
    - istruzioni: `Trascrivi l'audio, in italiano. È il microfono di un robot in una stanza che può essere rumorosa: sotto o prima della persona che gli parla ci possono essere televisione, radio, musica o altre voci. Se in mezzo c'è una domanda o una richiesta che qualcuno fa al robot, anche breve, scrivi solo quella. Altrimenti scrivi tutto quello che si sente dire. Rispondi solo con le parole dette, senza commenti.`
    - stesso modello e stesso ragionamento.
 5. *Consigliato:* aggiungi un secondo agente, `Green Apple riserva`, con le stesse istruzioni e gli stessi strumenti ma modello `gemini-3.5-flash-lite`. Il limite gratuito è separato: se il primo finisce, continua lui.
+   Aggiungi anche un riconoscimento vocale `Green Apple STT riserva`, uguale al primo ma col modello `gemini-3.5-transcribe`.
+6. *Facoltativo, a pagamento (pochi euro al mese):* **Claude Haiku** risponde e guarda le foto meglio di Gemini, e non ha un limite al giorno. Non è più veloce: [le misure](docs/ricerche/haiku.md).
+   - Crea una chiave su [platform.claude.com](https://platform.claude.com/) e aggiungi in Home Assistant l'integrazione **Anthropic**.
+   - Aggiungi un agente di conversazione `Green Apple Haiku`: stesse istruzioni, strumenti **Device control**, modello `claude-haiku-5-5`, ragionamento **Adaptive**, sforzo **Low**. Senza ragionamento sbaglia.
+   - Aggiungi un'attività IA (AI Task) `Green Apple foto`, con lo stesso modello.
+   - Al passo 2 scegli `Green Apple Haiku` come agente dell'assistente `Green Apple`. Gemini serve lo stesso: trascrive la voce e fa da riserva.
 
 ### Passo 2: Home Assistant
 
@@ -464,7 +470,7 @@ qualche ora. Se non hai mai usato Home Assistant, fatti aiutare da chi lo conosc
    ```
 
    Poi riavvia Home Assistant. Nella stessa cartella puoi aggiungere i pezzi che ti interessano: [`assistente.yaml`](home-assistant/assistente.yaml) (timer, avvisi, conferme),
-   [`regola.yaml`](home-assistant/regola.yaml), [`frasi.yaml`](home-assistant/frasi.yaml), [`vista.yaml`](home-assistant/vista.yaml) (foto a Gemini). [`carattere.yaml`](home-assistant/carattere.yaml) e
+   [`regola.yaml`](home-assistant/regola.yaml), [`frasi.yaml`](home-assistant/frasi.yaml), [`vista.yaml`](home-assistant/vista.yaml) (guardare le foto). [`carattere.yaml`](home-assistant/carattere.yaml) e
    [`guardia.yaml`](home-assistant/guardia.yaml) servono solo con la memoria: li metti al passo 5. Le spiegazioni sono nelle prime righe di ogni file.
 2. **L'assistente.** In **Impostazioni → Assistenti vocali** aggiungine uno in italiano, con agente `Green Apple` e riconoscimento vocale `Green Apple STT`.
    Deve chiamarsi esattamente **`Green Apple`**: l'app lo cerca con questo nome. Se hai fatto l'agente di riserva, crea allo stesso modo l'assistente `Green Apple riserva`.
@@ -599,13 +605,16 @@ Prima di costruire ogni pezzo si è studiato come farlo. Per il carattere sono s
   come far sentire in colpa chi se ne va.
 - [Il progetto del carattere e della memoria](docs/ricerche/progetto-carattere-e-memoria.md): le scelte fatte, i numeri e le prove, comprese quelle andate male.
 - [Da robot che chiacchiera ad assistente di casa](docs/ricerche/assistente-di-casa.md): conferme, timer, avvisi, e perché il sì a un'operazione delicata non lo decide l'intelligenza artificiale.
-- [Riconoscere cose, gatti e cibo](docs/ricerche/vista.md): che cosa si capisce nel telefono, che cosa serve mandare a Google, le prove.
+- [Riconoscere cose, gatti e cibo](docs/ricerche/vista.md): che cosa si capisce nel telefono, che cosa serve mandare fuori, le prove.
 - [Gli animali di casa](docs/ricerche/gatti.md): perché dimenticava i nomi dei gatti, come li riconosce, le prove e quando avvisare.
 - [Ascoltare nel rumore](docs/ricerche/ascolto-nel-rumore.md): perché perdeva le domande con la televisione accesa, perché un filtro antirumore peggiora le cose, le soglie e le prove.
 - [Riconoscere le canzoni](docs/ricerche/musica.md): se il bot sente la musica, i servizi a confronto, quante ne riconosce Shazam a volume bassissimo e che cosa esce di casa.
 - [Parlargli sopra](docs/ricerche/parlare-sopra.md): come distingue la tua voce dalla sua, quante volte ci riesce e che cosa non è ancora provato.
 - [La guardia](docs/ricerche/guardia.md): che cosa vale un ricordo, come si riconoscono i rumori, i limiti di legge e le misure, comprese quelle deludenti.
 - [Insegnargli un suono](docs/ricerche/suoni.md): come riconosce proprio il tuo citofono, i due metodi provati e quante volte sbaglia.
+- [Claude Haiku al posto di Gemini](docs/ricerche/haiku.md): quanto è preciso, quanto ci mette, quanto costa, e perché deve ragionare.
+- [Capire in che stanza è](docs/ricerche/stanza.md): il progetto per sapere dov'è e accendersi la luce quando ci vede male. Non ancora costruito.
+- [Una voce più naturale](docs/ricerche/voce.md): se può avere la voce di Claude, e le alternative misurate.
 - [L'analisi completa della 1.5](docs/ricerche/analisi-1.5.md): tutti i difetti trovati, i tempi veri di risposta e come può migliorare.
 - [L'analisi della prima app](docs/ricerche/analisi-app-0.5.md): i difetti trovati nella 0.5 e le proposte per il volto.
 

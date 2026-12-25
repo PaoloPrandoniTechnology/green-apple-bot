@@ -4,13 +4,13 @@ Per chi vuole cambiare il codice: file, prove e misure. Gli schemi e le formule 
 
 App Android in Kotlin, scritta da zero. L'idea viene da [Orbit](https://github.com/dinosaurmike/Orbit); il codice è tutto nostro.
 
-> Stato al 25/12/2026: versione 1.17 installata sul Note 8 e collegata a Home Assistant. **Da fare:** confermare l'interruzione con una persona vera a volume normale (al computer, su una registrazione vera, 9 dB e 5 voci su 6), taratura con le voci di casa
+> Stato al 25/12/2026: versione 1.18 installata sul Note 8 e collegata a Home Assistant. **Da fare:** confermare l'interruzione con una persona vera a volume normale (al computer, su una registrazione vera, 9 dB e 5 voci su 6), taratura con le voci di casa
 > sulla mensola vera (parola di attivazione e riconoscimento della voce), verso dello sguardo (destra/sinistra) da controllare.
 
 ## Come funziona
 
 1. Il telefono ascolta sempre. Quando dorme l'audio **resta nel telefono**: Vosk cerca solo la parola di attivazione ("Green Apple"). Quando è sveglio basta parlare.
-2. Quando la sente, manda la frase a Home Assistant (pipeline Assist **Green Apple**): Gemini la trascrive e risponde,
+2. Quando la sente, manda la frase a Home Assistant (pipeline Assist **Green Apple**): Gemini la trascrive, Claude Haiku risponde (dalla 1.18; Gemini di riserva)
    e se serve comanda la casa. Vede solo le entità esposte ad Assist.
 3. La risposta torna a voce, con occhi, bocca o lineette che si muovono a tempo. Se il bot fa una domanda, riascolta da solo.
 4. La telecamera frontale vede chi passa: il bot si sveglia e lo segue con lo sguardo. Le immagini restano nel telefono, tranne le foto degli eventi
@@ -43,8 +43,8 @@ Pesa circa 0,1-0,4 secondi a fine frase, mentre si aspetta comunque la trascrizi
 Si può anche toccare lo schermo per parlare. Spento col **tasto** del telefono, invece, resta spento anche se passa
 qualcuno: si riaccende chiamandolo per nome o col tasto. Per non farsi sentire c'è l'interruttore del microfono in plancia.
 
-**Tempi**: dalla fine della frase alla risposta passano 2-3 secondi. Trascrizione (`Green Apple STT`) e agente usano
-`gemini-3.1-flash-lite` con ragionamento **minimo**: con le impostazioni consigliate erano 4-8 secondi.
+**Tempi**: dalla fine della frase alla risposta passano 3-5 secondi. La trascrizione (`Green Apple STT`) usa
+`gemini-3.1-flash-lite` con ragionamento **minimo**: con le impostazioni consigliate erano 4-8 secondi. Risponde `claude-haiku-5-5` (agente `Green Apple Haiku`, ragionamento adattivo, sforzo basso): perché, misure e come tornare a Gemini in [`ricerche/haiku.md`](ricerche/haiku.md).
 La trascrizione gratuita di Google ogni tanto resta appesa senza dare errore (2 volte su 5 il 23/12/2026). Per questo la
 trascrizione e la domanda a Gemini sono due richieste separate: se il testo non arriva in 1,4 secondi parte una seconda
 trascrizione della stessa frase, dopo altri 1,5 una terza, e vince la prima. Il testo va a Gemini una volta sola, quindi un
@@ -56,9 +56,9 @@ conferma i loro interruttori. Un tocco sullo schermo lo zittisce mentre parla. U
 viene rifiutata con un avviso sullo schermo, e resta valida la precedente.
 Se la voce di Google non parte entro 4 secondi, subentra quella del telefono.
 Se Google è sovraccarico, resta muto per 6 secondi o il limite gratuito del modello è finito, domanda e trascrizione passano da sole alla pipeline **Green Apple riserva**
-(`gemini-3.5-flash-lite`: stesso accesso gratuito, limiti separati) e per dieci minuti si parte da quella.
+(risponde `gemini-3.5-flash-lite`, trascrive `gemini-3.5-transcribe`: gratuiti, limiti separati) e per dieci minuti si parte da quella.
 La stessa frase non torna mai al modello che l'ha appena rifiutata (`Logica.altroModello`, dalla 1.15): prima, a limite finito, la prima frase ogni dieci minuti andava persa.
-Il limite gratuito è di **500 richieste al giorno per modello** e si azzera verso le 9: una frase ne usa almeno due (trascrizione e risposta), di più quando la trascrizione è lenta. Il 25/12/2026 l'ha finito un banco di prova da 347 domande.
+Il limite gratuito è di **500 richieste al giorno per modello** e si azzera verso le 9: dalla 1.18 una frase ne usa una sola, per la trascrizione, di più quando è lenta (prima almeno due). Il 25/12/2026 l'ha finito un banco di prova da 347 domande.
  Se il primo modello aveva già toccato la
 casa non si ripete niente.
 

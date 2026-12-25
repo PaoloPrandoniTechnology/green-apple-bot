@@ -1,5 +1,7 @@
 # Riconoscere cose, gatti e cibo
 
+> Dalla 1.18 le foto le guarda Claude Haiku, e Gemini fa da riserva: [misure](haiku.md). L'interruttore ora si chiama **Foto fuori casa**.
+
 Ricerca e progetto della versione 1.4 (24/12/2026). La richiesta: riconoscere quello che la telecamera vede, i due gatti di casa, che cosa c'è nel piatto e nel frigorifero.
 
 ## Due strade, usate insieme
