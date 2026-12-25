@@ -1,7 +1,7 @@
 """Servizio HTTP della memoria (porta 8098). L'app riceve la chiave una volta sola, al primo collegamento; poi serve sempre."""
 import base64, glob, json, os, secrets, sqlite3, struct, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from eventi import Eventi
+from eventi import COSE, Eventi
 from memoria import Memoria
 from suoni import Suoni
 
@@ -38,11 +38,12 @@ class Servizio(BaseHTTPRequestHandler):
         """Per la plancia: numeri e motivi generici, mai i ricordi né le parole di qualcuno. Gli eventi della guardia solo a Home Assistant, che controlla chi li chiede."""
         if not self.da_casa():
             return self.manda(404, {})
-        pezzi = self.path.strip("/").split("/")
-        if pezzi[0] == "eventi" and all(p.isdecimal() for p in pezzi[1:2]):
+        dove, _, cosa = self.path.partition("?cosa=")
+        pezzi = dove.strip("/").split("/")
+        if pezzi[0] == "eventi" and cosa in COSE and all(p.isdecimal() for p in pezzi[1:2]):
             with blocco:          # si spedisce fuori dal blocco: uno scaricamento lento non deve far aspettare il bot
                 f = eventi.file(pezzi[1], pezzi[2]) if len(pezzi) == 3 else None
-                l = eventi.lista(int(pezzi[1]) if len(pezzi) == 2 else 0) | {"animali": [{"id": a["id"], "nome": a["nome"]} for a in mem.animali.tutti()]} if len(pezzi) < 3 else None
+                l = eventi.lista(int(pezzi[1]) if len(pezzi) == 2 else 0, cosa=cosa) | {"animali": [{"id": a["id"], "nome": a["nome"]} for a in mem.animali.tutti()]} if len(pezzi) < 3 else None
             return self.manda(200, l) if l else self.manda(200, f[1], f[0]) if f else self.manda(404, {})
         if pezzi[0] == "suoni" and len(pezzi) in (1, 2) and all(p.isdecimal() for p in pezzi[1:]):
             with blocco:
@@ -174,7 +175,7 @@ class Servizio(BaseHTTPRequestHandler):
         if self.path == "/eventi/cancella":
             if not d.get("tutti"):
                 int(d["id"])
-            return {"tolti": eventi.cancella(None if d.get("tutti") else d["id"])}
+            return {"tolti": eventi.cancella(None, d.get("cosa", "")) if d.get("tutti") else eventi.cancella(d["id"])}
         if self.path == "/dimentica":
             a = mem.animali.chiamato(d["persona"])
             if a:

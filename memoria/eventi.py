@@ -13,6 +13,9 @@ CHIEDE = re.compile(r"success|novita|\b(hai|avete) (visto|sentito|notato)|e (pas
 TIPI = {"gatto": "gatt mici", "cane": "cane cani abbai", "rumore": "rumor sentit suon", "vetro": "vetr rott", "allarme": "allarm siren", "sconosciuto": "sconosciut estrane", "persona": "qualcun person", "campanello": "campanell suonat", "oggetto": "oggett comparso",
         "urlo": "urlo urla urlat grid", "pianto": "piant piang", "telefono": "telefon squill", "porta": "porta porte bussat", "colpo": "colpo colpi bott tonf", "voci": "voci televis",
         "segnale": "svegli bip suoneri", "insiste": "allarm bip", "ignoto": "rumor suon", "gatto_voce": "gatt miagol"}
+# in plancia la telecamera e i suoni hanno liste separate; un miagolio è un «gatto» sentito, non visto
+VISTI = "(tipo in ('persona','sconosciuto','oggetto','falso','diretta') or tipo='gatto' and suono=0 and testo not like 'ho sentito%')"
+COSE = {"": "1", "visti": VISTI, "sentiti": f"not {VISTI}"}
 VAGO = re.compile(r"\b(qualcosa|qualcuno|niente|nulla|nessuno|cosa|chi|oggi|ieri|stanotte|stamattina|settimana|guardia|casa)\b")          # «hai visto il film?» non chiede della guardia
 
 
@@ -91,9 +94,10 @@ class Eventi:
         detto = ", ".join(frasi[:-1]) + (" e " if len(frasi) > 1 else "") + frasi[-1]
         return f"Stanotte, {detto}." + (" Il resto è nella plancia." if len(fatti) > len(scelti) else "")
 
-    def lista(self, prima=0, quanti=40):
-        righe = self.db.execute("select * from guardia where (?=0 or id<?) order by id desc limit ?", (prima, prima, min(quanti, 100))).fetchall()
-        return {"eventi": [{k: r[k] for k in r.keys() if k != "impronta"} | {"impara": r["impronta"] is not None} for r in righe], "tutti": self.db.execute("select count(*) from guardia").fetchone()[0]}
+    def lista(self, prima=0, quanti=40, cosa=""):
+        """[cosa]: «visti», «sentiti» o tutto."""
+        righe = self.db.execute(f"select * from guardia where {COSE[cosa]} and (?=0 or id<?) order by id desc limit ?", (prima, prima, min(quanti, 100))).fetchall()
+        return {"eventi": [{k: r[k] for k in r.keys() if k != "impronta"} | {"impara": r["impronta"] is not None} for r in righe], "tutti": self.db.execute(f"select count(*) from guardia where {COSE[cosa]}").fetchone()[0]}
 
     def file(self, n, cosa):
         if cosa not in FILE or not self.db.execute(f"select 1 from guardia where id=? and {cosa}=1", (int(n),)).fetchone():
@@ -116,9 +120,9 @@ class Eventi:
                 self.db.execute("delete from guardia where id=?", (r["id"],))
         return len(righe)
 
-    def cancella(self, n=None):
-        """Uno, o tutti se [n] manca."""
-        return self._via(self.db.execute("select * from guardia where ? is null or id=?", (n, n)).fetchall())
+    def cancella(self, n=None, cosa=""):
+        """Uno, o tutti se [n] manca: con [cosa] solo quelli di una lista."""
+        return self._via(self.db.execute(f"select * from guardia where {COSE[cosa]} and (? is null or id=?)", (n, n)).fetchall())
 
     def dimentica(self, persona):
         return self._via(self.db.execute("select * from guardia where chi=? collate nocase", (persona,)).fetchall())

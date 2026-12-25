@@ -71,13 +71,17 @@ class _Memoria(HomeAssistantView):
             raise web.HTTPBadGateway from None
 
 
+LISTE = ("visti", "sentiti")          # la telecamera e i suoni, separati in plancia
+
+
 class Elenco(_Memoria):
     url = "/api/bot_occhi/eventi/{prima}"
     name = "api:bot_occhi:eventi"
 
     async def get(self, request, prima):
         adulto(self.hass, request)
-        return await self.chiedi("GET", f"eventi/{int(prima) if prima.isdecimal() else 0}")
+        cosa = request.query.get("cosa", "")
+        return await self.chiedi("GET", f"eventi/{int(prima) if prima.isdecimal() else 0}" + (f"?cosa={cosa}" if cosa in LISTE else ""))
 
 
 class Pezzo(_Memoria):
@@ -97,9 +101,9 @@ class Cancella(_Memoria):
 
     async def post(self, request, numero):
         adulto(self.hass, request)
-        if numero != "tutti" and not numero.isdecimal():
+        if numero != "tutti" and numero not in LISTE and not numero.isdecimal():
             raise web.HTTPNotFound
-        return await self.chiedi("POST", "eventi/cancella", json={"tutti": True} if numero == "tutti" else {"id": int(numero)})
+        return await self.chiedi("POST", "eventi/cancella", json={"id": int(numero)} if numero.isdecimal() else {"tutti": True} | ({"cosa": numero} if numero in LISTE else {}))
 
 
 class Pesa(_Memoria):
@@ -173,7 +177,7 @@ async def reagisci(hass, d, prova=False):
     tardi = time.time() - quando > 120          # era scollegato: l'avviso serve ancora, accendere una luce no
     nome = str(d.get("nome") or "un suono")[:40]
     fai = [("notify", n, {"title": f"🔔 {nome}", "message": f"Il bot l'ha sentito alle {time.strftime('%H:%M', time.localtime(quando))}.",
-                          "data": {"ttl": 0, "priority": "high", "clickAction": "/bot-casa/guardia", "url": "/bot-casa/guardia"}}) for p in r.get("avvisa", []) for n in telefoni(hass, p)]
+                          "data": {"ttl": 0, "priority": "high", "clickAction": "/bot-casa/suoni", "url": "/bot-casa/suoni"}}) for p in r.get("avvisa", []) for n in telefoni(hass, p)]
     if not tardi:
         if "frase" in r:
             if r.get("casse") and hass.services.has_service("script", "annuncio"):

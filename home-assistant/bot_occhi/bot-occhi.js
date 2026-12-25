@@ -27,15 +27,17 @@ const STILE = `<style>
   dialog { border: 0; padding: 0; background: #000; max-width: 96vw } dialog img { display: block; max-width: 96vw; max-height: 90vh }
 </style>`;
 
+/** Le due liste separate: che cosa ha visto e che cosa ha sentito. Senza [solo], tutto insieme. */
+const LISTE = { "": ["evento", "eventi", "Ancora nessun evento.", "tutti gli eventi, visti e sentiti"], visti: ["rilevazione", "rilevazioni", "Non ha ancora visto niente.", "tutto quello che ha visto la telecamera"], sentiti: ["suono sentito", "suoni sentiti", "Non ha ancora sentito niente.", "tutti i suoni sentiti"] };
 class BotOcchi extends HTMLElement {
-  setConfig(c) { this.cosa = c.mostra === "diretta" ? "diretta" : "eventi"; this.quanti = c.quanti || 0; if (!this.shadowRoot) this.attachShadow({ mode: "open" }); else if (this._hass) this.cosa === "diretta" ? this.diretta() : this.eventi(); }
+  setConfig(c) { this.cosa = c.mostra === "diretta" ? "diretta" : "eventi"; this.quanti = c.quanti || 0; this.solo = LISTE[c.solo] ? c.solo : ""; if (!this.shadowRoot) this.attachShadow({ mode: "open" }); else if (this._hass) this.cosa === "diretta" ? this.diretta() : this.eventi(); }
   getCardSize() { return 6; }
   getGridOptions() { return { columns: "full" }; }
   set hass(h) { const primo = !this._hass; this._hass = h; if (primo) this.cosa === "diretta" ? this.diretta() : this.eventi(); }
   // un evento nuovo compare da solo, ma non mentre si ascolta un audio o si guarda una foto grande
   async novita() {
     if (this.cosa !== "eventi" || document.hidden || !this._hass || !this.$(".lista") || this.$("dialog").open || this.$("audio") || this.vecchie) return;
-    try { const r = await this._hass.callApi("GET", api + "eventi/0"); if (r.tutti !== this.totale || (r.eventi[0]?.id ?? 0) !== this.primo) this.eventi(); } catch { /* si riprova fra un minuto */ }
+    try { const r = await this._hass.callApi("GET", this.dove(0)); if (r.tutti !== this.totale || (r.eventi[0]?.id ?? 0) !== this.primo) this.eventi(); } catch { /* si riprova fra un minuto */ }
   }
   connectedCallback() { this.ogni = setInterval(() => this.novita(), 30000); this.vedi = () => { if (document.hidden) this.chiudi(); else this.novita(); }; document.addEventListener("visibilitychange", this.vedi); if (this._hass && this.cosa === "eventi") this.eventi(); }
   disconnectedCallback() { clearInterval(this.ogni); document.removeEventListener("visibilitychange", this.vedi); this.chiudi(); (this.url || []).forEach(URL.revokeObjectURL); this.url = []; }
@@ -93,18 +95,19 @@ class BotOcchi extends HTMLElement {
   chiudi() { if (this.cosa === "diretta" && this.vuole && (this.vuole.video || this.vuole.audio)) { this.vuole = { video: false, audio: false }; this.apri(); } }
 
   // ---- eventi
+  dove(n) { return `${api}eventi/${n}${this.solo ? "?cosa=" + this.solo : ""}`; }
   async eventi() {
     if (this.leggo) return; this.leggo = true;
     this.shadowRoot.innerHTML = `${STILE}<ha-card><div class="fila" style="justify-content:space-between"><span class="nota" role="status">Leggo gli eventi…</span><button class="agg"><ha-icon icon="mdi:refresh"></ha-icon>Aggiorna</button></div><div class="lista"></div><div class="fila" style="margin-top:12px"><button class="altri" hidden>Mostra i precedenti</button><button class="tutti" hidden>Cancella tutto</button></div><dialog><img alt="Foto dell'evento, ingrandita"></dialog></ha-card>`;
     this.giorno = ""; this.ultimo = 0; this.vecchie = false; (this.url || []).forEach(URL.revokeObjectURL); this.url = []; this.$(".agg").onclick = () => this.eventi(); this.$(".altri").onclick = () => { this.vecchie = true; this.pagina(); }; this.$("dialog").onclick = () => this.$("dialog").close();
-    this.$(".tutti").onclick = async () => { if (confirm("Cancello per sempre tutti gli eventi, con foto e audio?")) { await this._hass.callApi("POST", api + "cancella/tutti"); this.eventi(); } };
+    this.$(".tutti").onclick = async () => { if (confirm(`Cancello per sempre ${LISTE[this.solo][3]}, con foto e audio?`)) { await this._hass.callApi("POST", api + "cancella/" + (this.solo || "tutti")); this.eventi(); } };
     this.leggo = false; await this.pagina();
   }
   async pagina() {
-    const l = this.$(".lista"); let r; try { r = await this._hass.callApi("GET", api + "eventi/" + this.ultimo); } catch (e) { this.$(".nota").textContent = e.status_code === 403 ? "Gli eventi li vedono solo gli adulti di casa." : "La memoria del bot non risponde."; return; }
+    const l = this.$(".lista"); let r; try { r = await this._hass.callApi("GET", this.dove(this.ultimo)); } catch (e) { this.$(".nota").textContent = e.status_code === 403 ? "Gli eventi li vedono solo gli adulti di casa." : "La memoria del bot non risponde."; return; }
     if (l !== this.$(".lista")) return;          // intanto è ricominciato da capo
     if (!this.ultimo) { this.totale = r.tutti; this.primo = r.eventi[0]?.id ?? 0; }
-    this.$(".nota").textContent = r.tutti ? `${r.tutti} event${r.tutti === 1 ? "o" : "i"}` : "Ancora nessun evento.";
+    this.$(".nota").textContent = r.tutti ? `${r.tutti} ${LISTE[this.solo][r.tutti === 1 ? 0 : 1]}` : LISTE[this.solo][2];
     this.animali = r.animali || [];
     for (const e of this.quanti ? r.eventi.slice(0, this.quanti) : r.eventi) this.riga(e);
     this.ultimo = r.eventi.at(-1)?.id ?? 0; this.$(".altri").hidden = this.quanti || r.eventi.length < 40; this.$(".tutti").hidden = this.quanti || !r.tutti;
@@ -253,10 +256,10 @@ class BotGatti extends HTMLElement {
     r.innerHTML = `${STILE}<style>.dubbi:not(:empty){padding-bottom:16px;margin-bottom:16px;border-bottom:1px solid var(--divider-color)}.passaggi{grid-column:1/-1}.passaggi summary{min-height:44px;display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:500}.passaggi summary:focus-visible{outline:3px solid var(--primary-color)}.pas{padding:10px 0;border-top:1px solid var(--divider-color)}.scatto{display:grid;grid-template-columns:132px 1fr;gap:12px;align-items:center;margin-top:8px}.scatto .viso{width:132px;height:99px;padding:0;border:0;border-radius:12px}.gatto{display:grid;grid-template-columns:96px 1fr;gap:12px;padding:16px 0;border-top:1px solid var(--divider-color)}.gatto:first-child{border:0;padding-top:0}.viso{width:96px;height:96px;border-radius:12px;background:var(--secondary-background-color);display:grid;place-items:center;overflow:hidden}.viso img{width:100%;height:100%;object-fit:cover}.gatto h2{margin:0;font-size:1.25rem}.gatto p{margin:4px 0}.settimana{grid-column:1/-1;display:grid;grid-template-columns:auto 1fr;gap:4px 8px;align-items:center;font-size:.8rem}.riga{position:relative;height:14px;border-radius:7px;background:var(--secondary-background-color)}.riga i{position:absolute;top:0;bottom:0;min-width:6px;border-radius:3px;background:var(--primary-color)}.ore{display:flex;justify-content:space-between;color:var(--secondary-text-color)}</style><ha-card><div class="dubbi"></div><div class="tutti"></div><div class="fila" style="margin-top:12px"><button class="ok nuovo"><ha-icon icon="mdi:plus"></ha-icon>Aggiungi un animale</button></div><dialog class="grande"><img alt="Foto del passaggio, ingrandita"></dialog></ha-card>`;
     r.querySelector(".grande").onclick = (e) => e.currentTarget.close();
     r.querySelector(".nuovo").onclick = () => this.apri(null); const l = r.querySelector(".tutti");
-    if (!d.animali.length) l.innerHTML = `<p class="nota">Ancora nessuno. Aggiungi un nome, poi nella vista Guardia indicalo nelle foto.</p>`;
+    if (!d.animali.length) l.innerHTML = `<p class="nota">Ancora nessuno. Aggiungi un nome, poi nella vista Telecamera indicalo nelle foto.</p>`;
     for (const a of d.animali) {
       const x = document.createElement("div"); x.className = "gatto";
-      x.innerHTML = `<div class="viso"><ha-icon icon="${a.specie === "cane" ? "mdi:dog" : a.specie === "gatto" ? "mdi:cat" : "mdi:paw"}"></ha-icon></div><div><h2>${testo(a.nome)}</h2><p><b class="ultimo">${testo(this.quando(a.ultimo).replace(/^./, (c) => c.toUpperCase()))}</b></p><p class="nota">${testo([a.aspetto, a.solito.length && "di solito passa verso le " + a.solito.join(" e le "), a.esempi ? (a.esempi === 1 ? "1 esempio" : a.esempi + " esempi") + " per riconoscerlo" : "da insegnare: indicalo nelle foto della Guardia"].filter(Boolean).join(" · "))}</p>${a.scheda ? `<p>${testo(a.scheda)}</p>` : ""}<button class="mod">Modifica</button></div><div class="settimana"></div>`;
+      x.innerHTML = `<div class="viso"><ha-icon icon="${a.specie === "cane" ? "mdi:dog" : a.specie === "gatto" ? "mdi:cat" : "mdi:paw"}"></ha-icon></div><div><h2>${testo(a.nome)}</h2><p><b class="ultimo">${testo(this.quando(a.ultimo).replace(/^./, (c) => c.toUpperCase()))}</b></p><p class="nota">${testo([a.aspetto, a.solito.length && "di solito passa verso le " + a.solito.join(" e le "), a.esempi ? (a.esempi === 1 ? "1 esempio" : a.esempi + " esempi") + " per riconoscerlo" : "da insegnare: indicalo nelle foto della Telecamera"].filter(Boolean).join(" · "))}</p>${a.scheda ? `<p>${testo(a.scheda)}</p>` : ""}<button class="mod">Modifica</button></div><div class="settimana"></div>`;
       x.querySelector(".mod").onclick = () => this.apri(a); const s = x.querySelector(".settimana");
       for (let g = 6; g >= 0; g--) {
         const da = new Date(); da.setHours(0, 0, 0, 0); da.setDate(da.getDate() - g); const i = da / 1000, p = a.passaggi.filter((q) => q.a >= i && q.da < i + 86400);
@@ -301,7 +304,7 @@ class BotGatti extends HTMLElement {
   apri(a) {
     const d = foglio(this.shadowRoot, `<h2>${a ? testo(a.nome) : "Un animale di casa"}</h2><label class="su">Nome<input type="text" class="nome" maxlength="40"></label>${a ? "" : `<label class="su">Che animale è<select class="specie"><option value="gatto">Gatto</option><option value="cane">Cane</option><option value="altro">Altro</option></select></label>`}<label class="su">Com'è fatto<input type="text" class="aspetto" maxlength="80" placeholder="Nero, con una macchia bianca"></label>
       ${a ? `<label class="su">Avvisa se il bot non lo vede da<select class="ore">${[[0, "Mai"], [12, "12 ore"], [24, "24 ore"], [36, "un giorno e mezzo"], [48, "due giorni"], [72, "tre giorni"]].map(([v, t]) => `<option value="${v}" ${v === a.ore ? "selected" : ""}>${t}</option>`).join("")}</select></label>${this.persone.map((p) => `<label><input type="checkbox" class="chi" value="${testo(p.id)}" ${a.avvisa.includes(p.id) ? "checked" : ""}>Notifica sul telefono di ${testo(p.nome)}</label>`).join("")}` : ""}
-      <p class="nota" role="status">${a ? "Il bot vede solo la stanza dove sta: può essere semplicemente altrove." : "Poi indicalo nelle foto della vista Guardia, così impara a riconoscerlo."}</p><div class="fila"><button class="ok salva">Salva</button><button class="chiudi">Chiudi</button>${a ? `<button class="togli">Elimina</button>` : ""}</div>`);
+      <p class="nota" role="status">${a ? "Il bot vede solo la stanza dove sta: può essere semplicemente altrove." : "Poi indicalo nelle foto della vista Telecamera, così impara a riconoscerlo."}</p><div class="fila"><button class="ok salva">Salva</button><button class="chiudi">Chiudi</button>${a ? `<button class="togli">Elimina</button>` : ""}</div>`);
     const $ = (q) => d.querySelector(q); $(".nome").value = a?.nome || ""; $(".aspetto").value = a?.aspetto || ""; $(".chiudi").onclick = () => d.close();
     $(".salva").onclick = async () => { const v = { nome: $(".nome").value, aspetto: $(".aspetto").value }; try { await (a ? animali(this._hass, "cambia", { ...v, id: a.id, ore: +$(".ore").value, avvisa: [...d.querySelectorAll(".chi:checked")].map((x) => x.value) }) : animali(this._hass, "nuovo", { ...v, specie: $(".specie").value })); d.close(); this.leggi(); } catch { $(".nota").textContent = "Non ci sono riuscito. Serve un nome che non abbia già qualcun altro."; } };
     if (a) $(".togli").onclick = async () => { if (!confirm(`Elimino ${a.nome}, con i suoi ricordi e il registro?`)) return; await animali(this._hass, "togli", { id: a.id }); d.close(); this.leggi(); };

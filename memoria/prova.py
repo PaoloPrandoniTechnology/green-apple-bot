@@ -270,6 +270,10 @@ with tempfile.TemporaryDirectory() as dove:
     n = s.eventi.aggiungi({"tipo": "gatto", "testo": "è passato Micio", "foto": jpg}); w = s.ThreadingHTTPServer(("127.0.0.1", 0), s.Servizio); threading.Thread(target=w.serve_forever, daemon=True).start()
     leggi = lambda x: urllib.request.urlopen(f"http://127.0.0.1:{w.server_port}/{x}").read()
     assert leggi(f"eventi/{n}/foto")[:2] == b"\xff\xd8" and json.loads(leggi("eventi/0"))["tutti"] == 1
+    # le due liste della plancia: un miagolio sta fra i suoni, e svuotarne una non tocca l'altra
+    x = [s.eventi.aggiungi(d) for d in ({"tipo": "gatto", "testo": "ho sentito un gatto che miagola", "suono": 3}, {"tipo": "porta", "testo": "ho sentito una porta"})]
+    assert [e["id"] for e in json.loads(leggi("eventi/0?cosa=visti"))["eventi"]] == [n] and [e["id"] for e in json.loads(leggi("eventi/0?cosa=sentiti"))["eventi"]] == x[::-1] and json.loads(leggi("eventi/0?cosa=sentiti"))["tutti"] == 2
+    assert s.eventi.cancella(cosa="sentiti") == 2 and s.eventi.lista()["tutti"] == 1
     try: leggi("eventi/99/foto"); assert False
     except urllib.error.HTTPError as e: assert e.code == 404
     manda = lambda x, d, h={}: json.loads(urllib.request.urlopen(urllib.request.Request(f"http://127.0.0.1:{w.server_port}/{x}", json.dumps(d).encode(), h)).read())

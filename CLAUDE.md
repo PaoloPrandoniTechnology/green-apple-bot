@@ -76,6 +76,7 @@ App Android (Kotlin, View/Canvas) per un Galaxy Note 8 su una mensola. Codice, p
 
 ## Impara i suoni di casa (richiesta del proprietario, 24/12/2026)
 
+- **Visti e sentiti mai insieme** (richiesta del proprietario, 25/12/2026): la vista Suoni mostra solo i suoni, la vista Telecamera solo quello che ha visto. Le canzoni, quando ci saranno, avranno una scheda loro.
 - In plancia (vista Suoni): elenco dei suoni riconosciuti, insegnamento, reazione precisa per ogni suono (per esempio: citofono → notifica a chi si vuole).
 - **Non deve sbagliarsi**, e deve affinarsi a ogni esempio: se è sicuro reagisce, se è in dubbio **chiede e non fa niente**. Ogni risposta diventa un esempio, giusto o sbagliato.
 - Una reazione non può mai toccare cose delicate: un suono si può imitare. Il controllo sta in `bot_occhi`, non nella plancia.

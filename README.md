@@ -255,14 +255,14 @@ Con **Occhi e bocca** ha un viso intero, con le guance che arrossiscono. Con **O
 
 ## 🎛 I comandi
 
-Tutte le impostazioni stanno in una plancia di Home Assistant, che si apre dal computer o dal telefono. Le modifiche arrivano subito al bot. Ha cinque pagine.
+Tutte le impostazioni stanno in una plancia di Home Assistant, che si apre dal computer o dal telefono. Le modifiche arrivano subito al bot. Ha sette pagine: la prima dice come sta e le ultime cose che ha visto e sentito, le altre servono per approfondire. Nelle immagini qui sotto i dati sono inventati.
 
-<p align="center"><img src="docs/schermate/plancia.png" width="900" alt="La prima pagina della plancia: telecamera in diretta, ultimi eventi della guardia, timer"></p>
+<p align="center"><img src="docs/schermate/plancia.png" width="900" alt="La prima pagina della plancia: il bot adesso, che cosa ha visto, che cosa ha sentito, timer"></p>
 <p align="center"><i>La prima pagina: diretta, ultimi eventi, timer. In queste immagini nomi, orari e foto degli eventi sono inventati.</i></p>
 
-Più in basso ci sono i comandi:
+I comandi stanno nella pagina **Impostazioni**; gli interruttori di guardia, telecamera e microfono sono già nella prima:
 
-<p align="center"><img src="docs/schermate/plancia-volto.png" width="900" alt="I comandi del bot divisi in Volto, Voce e Privacy"></p>
+<p align="center"><img src="docs/schermate/plancia-volto.png" width="900" alt="La pagina Impostazioni: Volto, Voce, I suoi suoni e Privacy"></p>
 
 | | Comando | Che cosa cambia |
 |---|---|---|
@@ -288,21 +288,21 @@ Volto, colore, voce, nome, volume e luminosità si cambiano anche **a voce**: «
 
 <p align="center"><img src="docs/schermate/plancia-carattere.png" width="860" alt="La pagina Carattere: umore, cinque tratti, crescita, confidenza con due persone"></p>
 
-**Guardia** 🧩: la diretta e tutti gli eventi. Con la stella decidi quanto conservarli, con il cestino li cancelli.
+**Telecamera** 🧩: la diretta e tutto quello che ha visto, con le foto. I suoni hanno la loro pagina. Con la stella decidi quanto conservarli, con il cestino li cancelli.
 
-<p align="center"><img src="docs/schermate/plancia-guardia.png" width="820" alt="La pagina Guardia: diretta chiusa a sinistra, elenco degli eventi a destra"></p>
+<p align="center"><img src="docs/schermate/plancia-guardia.png" width="820" alt="La pagina Telecamera: diretta chiusa a sinistra, a destra persone, gatti e oggetti visti"></p>
 
 **Gatti** 🧩: gli animali di casa, i passaggi degli ultimi sette giorni con le foto da confermare o correggere, e l'avviso se uno non si vede. Vale anche per un cane, che però per ora non riconosce da solo.
 
 <p align="center"><img src="docs/schermate/plancia-gatti.png" width="560" alt="La pagina Gatti con dati e disegni inventati: un gatto da riconoscere, la scheda di Luna, i suoi passaggi con le foto e i tasti Giusto e Sbagliato"></p>
 
-**Suoni** 🧩: quelli che riconosce da solo, quelli che gli hai insegnato, e che cosa fare quando li sente.
+**Suoni** 🧩: tutto quello che ha sentito, da riascoltare e correggere, e solo quello; poi i suoni che riconosce da solo, quelli che gli hai insegnato, e che cosa fare quando li sente.
 
-<p align="center"><img src="docs/schermate/plancia-suoni.png" width="820" alt="La pagina Suoni: elenco dei suoni riconosciuti e istruzioni per insegnarne uno"></p>
+<p align="center"><img src="docs/schermate/plancia-suoni.png" width="820" alt="La pagina Suoni: i suoni sentiti, quelli che riconosce e le istruzioni per insegnarne uno"></p>
 
 **Assistente**: timer, promemoria e gli ultimi avvisi della casa.
 
-<p align="center"><img src="docs/schermate/plancia-assistente.png" width="860" alt="La pagina Assistente: timer, che cosa è successo, stato del telefono"></p>
+<p align="center"><img src="docs/schermate/plancia-assistente.png" width="860" alt="La pagina Assistente: timer, che cosa è successo, quando chiede conferma"></p>
 
 ## 🧠 Come funziona
 

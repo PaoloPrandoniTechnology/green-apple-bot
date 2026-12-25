@@ -185,7 +185,9 @@ Metodo e misure: [insegnargli un suono](ricerche/suoni.md).
 - **A voce**: «metti la barra di Supercar», «diventa azzurro», «cambia voce», «parla più piano», «da oggi ti chiami…».
 - **Dalla plancia** Green Apple di Home Assistant (`/bot-casa`): volto (Occhi, Occhi e bocca, Bocca, Supercar), colore, nome,
   parola di attivazione, volume, luminosità, secondi prima di dormire, interruttori di microfono, telecamera e sottofondo.
-  In cima alla prima vista: diretta, ultimi 4 eventi (`quanti: 4` nella carta `bot-occhi`) e timer. Altre viste: Carattere, Assistente, Guardia.
+  Viste, dal 25/12/2026: Green Apple (come sta, interruttori, ultime cose viste e sentite, timer), Telecamera (indirizzo `guardia`, com'era prima, così gli avvisi già arrivati si aprono), Suoni, Gatti, Assistente, Carattere, Impostazioni.
+  **Visti e sentiti sono liste separate**: opzione `solo: visti` o `solo: sentiti` della carta `bot-occhi` (`quanti: 3` per le ultime), che diventa `GET /eventi/N?cosa=…` nel server. Il filtro sta nel server (`COSE` in `eventi.py`), così numero e pagine tornano; un miagolio sta fra i suoni.
+  «Cancella tutto» toglie solo la lista che si guarda. Le immagini della plancia nel README sono disegnate dalla carta vera con dati inventati, non fotografate in casa.
 
 Le voci sono in [`home-assistant/bot.yaml`](../home-assistant/bot.yaml); a voce le cambia `script.bot_imposta`, esposto ad Assist.
 Il carattere del bot è in [`istruzioni.txt`](../home-assistant/istruzioni.txt), cioè nelle istruzioni degli agenti "Green Apple" e "Green Apple riserva", dentro l'integrazione Google Gemini di Home

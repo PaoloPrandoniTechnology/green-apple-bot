@@ -1,5 +1,5 @@
 # Plancia del bot. In Home Assistant: Impostazioni → Plance → Aggiungi plancia → Nuova da zero, poi matita →
-# tre puntini → Editor di configurazione testuale, e incolla tutto. Se non usi la memoria togli le viste Carattere, Guardia e Suoni
+# tre puntini → Editor di configurazione testuale, e incolla tutto. Se non usi la memoria togli le viste Telecamera, Suoni, Gatti e Carattere
 # e, nella prima, le sezioni con le carte custom:bot-occhi.
 views:
 - title: Green Apple
@@ -47,10 +47,22 @@ views:
   - type: grid
     cards:
     - type: heading
-      heading: Telecamera e audio in diretta
-      icon: mdi:broadcast
-    - type: custom:bot-occhi
-      mostra: diretta
+      heading: Il bot adesso
+      icon: mdi:robot-happy
+    - type: tile
+      entity: binary_sensor.bot_acceso
+      name: App del bot
+    - type: markdown
+      content: '{% if is_state(''binary_sensor.bot_acceso'', ''on'') %}Batteria al {{ state_attr(''binary_sensor.bot_acceso'', ''carica'') }}%{{ '', in carica'' if
+        state_attr(''binary_sensor.bot_acceso'', ''in_carica'') }}.{% else %}Non dà segni di vita da più di dieci minuti: gli avvisi arrivano da telefono e altoparlanti.{%
+        endif %}'
+    - type: tile
+      entity: input_boolean.bot_sorveglia
+      name: Fa la guardia
+      grid_options:
+        columns: full
+      features:
+      - type: toggle
     - type: tile
       entity: input_boolean.bot_telecamera
       name: Telecamera
@@ -65,43 +77,64 @@ views:
         columns: 6
       features:
       - type: toggle
+    - type: shortcut
+      label: Carattere
+      icon: mdi:heart-pulse
+      grid_options:
+        columns: 6
+      tap_action:
+        action: navigate
+        navigation_path: /bot-casa/carattere
+    - type: shortcut
+      label: Impostazioni
+      icon: mdi:cog
+      grid_options:
+        columns: 6
+      tap_action:
+        action: navigate
+        navigation_path: /bot-casa/impostazioni
   - type: grid
     cards:
     - type: heading
-      heading: Che cosa ha notato
-      icon: mdi:shield-search
-    - type: tile
-      entity: input_boolean.bot_sorveglia
-      name: Fa la guardia
-      features:
-      - type: toggle
+      heading: Che cosa ha visto
+      icon: mdi:cctv
     - type: custom:bot-occhi
       mostra: eventi
-      quanti: 4
+      solo: visti
+      quanti: 3
     - type: shortcut
-      label: Tutti gli eventi
-      icon: mdi:format-list-bulleted
+      label: Diretta e foto
+      icon: mdi:cctv
       grid_options:
         columns: 6
       tap_action:
         action: navigate
         navigation_path: /bot-casa/guardia
     - type: shortcut
-      label: Suoni
-      icon: mdi:ear-hearing
+      label: Gatti
+      icon: mdi:cat
       grid_options:
         columns: 6
       tap_action:
         action: navigate
-        navigation_path: /bot-casa/suoni
+        navigation_path: /bot-casa/gatti
+  - type: grid
+    cards:
+    - type: heading
+      heading: Che cosa ha sentito
+      icon: mdi:ear-hearing
+    - type: custom:bot-occhi
+      mostra: eventi
+      solo: sentiti
+      quanti: 3
     - type: shortcut
-      label: Gatti
-      icon: mdi:cat
+      label: Tutti i suoni
+      icon: mdi:ear-hearing
       grid_options:
         columns: full
       tap_action:
         action: navigate
-        navigation_path: /bot-casa/gatti
+        navigation_path: /bot-casa/suoni
   - type: grid
     cards:
     - type: heading
@@ -112,115 +145,180 @@ views:
         {% set ns = namespace(l=[]) %}{% for n in range(1, 6) if is_state('timer.bot_' ~ n, 'active') %}{% set ns.l = ns.l + [{'nome': states('input_text.bot_timer_' ~ n), 'fine': as_local(as_datetime(state_attr('timer.bot_' ~ n, 'finishes_at')))}] %}{% endfor %}{% for t in ns.l | sort(attribute='fine') %}- **{{ t.nome }}** · {{ t.fine.strftime('%H:%M' if t.fine.date() == now().date() else '%d/%m alle %H:%M') }}
         {% else %}Nessuno. Digli «metti un timer di dieci minuti per la pasta» oppure «ricordami alle sei di chiamare il dentista».{% endfor %}
     - type: shortcut
-      label: Avvisi e timer
+      label: Timer e avvisi
       icon: mdi:home-heart
       grid_options:
-        columns: 6
+        columns: full
       tap_action:
         action: navigate
         navigation_path: /bot-casa/assistente
-    - type: shortcut
-      label: Carattere
-      icon: mdi:heart-pulse
-      grid_options:
-        columns: 6
-      tap_action:
-        action: navigate
-        navigation_path: /bot-casa/carattere
     - type: markdown
       text_only: true
       content: 'Puoi chiedergli anche: «che cosa è successo oggi?», «che cosa c''è nel piatto?», «che cosa posso cucinare?», «questo è il gatto …».'
-  - type: grid
-    cards:
-    - type: heading
-      heading: Volto
-      icon: mdi:robot-happy
-    - type: tile
-      entity: input_select.bot_volto
-      name: Cosa mostra
-      features:
-      - type: select-options
-    - type: tile
-      entity: input_select.bot_colore
-      name: Colore
-      features:
-      - type: select-options
-    - type: tile
-      entity: input_number.bot_luminosita
-      name: Luminosità
-      features:
-      - type: numeric-input
-        style: slider
-    - type: tile
-      entity: input_number.bot_riposo
-      name: Si addormenta se non vede nessuno per
-      features:
-      - type: numeric-input
-        style: buttons
-  - type: grid
-    cards:
-    - type: heading
-      heading: Voce
-      icon: mdi:account-voice
-    - type: tile
-      entity: input_select.bot_voce
-      name: Con che voce parla
-      features:
-      - type: select-options
-    - type: tile
-      entity: input_number.bot_volume
-      name: Volume
-      features:
-      - type: numeric-input
-        style: slider
-    - type: entities
-      entities:
-      - entity: input_text.bot_nome
-        name: Nome
-      - entity: input_text.bot_parola
-        name: Parola di attivazione
-    - type: tile
-      entity: input_select.bot_suono_risveglio
-      name: Quando si sveglia
-      features:
-      - type: select-options
-    - type: tile
-      entity: input_select.bot_suono_nanna
-      name: Quando si addormenta
-      features:
-      - type: select-options
-    - type: tile
-      entity: input_select.bot_suono_pensiero
-      name: Mentre pensa
-      features:
-      - type: select-options
-    - type: markdown
-      text_only: true
-      content: 'Più modi di chiamarlo si separano con la virgola. Si può anche chiedere a voce: «metti la barra di Supercar», «diventa azzurro», «parla più piano».'
-  - type: grid
-    cards:
-    - type: heading
-      heading: Privacy
-      icon: mdi:shield-lock
-    - type: tile
-      entity: input_boolean.bot_foto
-      name: Foto a Gemini
-      features:
-      - type: toggle
-    - type: tile
-      entity: input_boolean.bot_sottofondo
-      name: Sottofondo
-      features:
-      - type: toggle
-    - type: markdown
-      text_only: true
-      content: |-
-        Quando dorme, l'audio esce dal telefono solo dopo la parola di attivazione. Quando è sveglio, quello che si dice nella stanza va a Google per essere capito.
-
-        **Guardia**: le foto e i rumori degli eventi restano in casa, sul computer della memoria. Le voci non vengono mai salvate.
-
-        **Foto a Gemini**: solo se è acceso una foto può andare a Google, coi visi coperti, quando gli chiedi che cosa vede o per descrivere un evento.
   icon: mdi:robot-happy
+- title: Telecamera
+  path: guardia
+  icon: mdi:cctv
+  type: sections
+  max_columns: 2
+  sections:
+  - type: grid
+    cards:
+    - type: heading
+      heading: In diretta
+      icon: mdi:broadcast
+    - type: custom:bot-occhi
+      mostra: diretta
+    - type: markdown
+      text_only: true
+      content: Mentre guardi o ascolti, sul volto del bot compare «IN DIRETTA» e resta un evento con il tuo nome. La diretta non viene registrata e si chiude da sola
+        dopo mezz'ora.
+  - type: grid
+    cards:
+    - type: heading
+      heading: Che cosa ha visto
+      icon: mdi:eye-outline
+    - type: custom:bot-occhi
+      mostra: eventi
+      solo: visti
+    - type: markdown
+      text_only: true
+      content: 'La stella dice quanto conta: vuota resta 30 giorni, mezza un anno, piena per sempre. Toccala per cambiarla.'
+- title: Suoni
+  path: suoni
+  icon: mdi:ear-hearing
+  type: sections
+  max_columns: 3
+  sections:
+  - type: grid
+    cards:
+    - type: heading
+      heading: Che cosa ha sentito
+      icon: mdi:history
+    - type: custom:bot-occhi
+      mostra: eventi
+      solo: sentiti
+    - type: markdown
+      text_only: true
+      content: 'La stella dice quanto conta: vuota resta 30 giorni, mezza un anno, piena per sempre. Toccala per cambiarla.'
+  - type: grid
+    cards:
+    - type: heading
+      heading: Suoni che riconosce
+      icon: mdi:ear-hearing
+    - type: custom:bot-suoni
+  - type: grid
+    cards:
+    - type: heading
+      heading: Come si insegna
+      icon: mdi:school
+    - type: markdown
+      content: |-
+        1. Tocca «Insegna un suono» e scrivi come si chiama, per esempio **Citofono**.
+        2. Fallo suonare tre volte, in silenzio, con un paio di secondi di pausa. Il bot deve stare al suo solito posto.
+        3. Scegli che cosa deve fare quando lo sente.
+
+        **Se non è sicuro non fa niente**: te lo chiede nella lista dei suoni sentiti, con «Sì, era lui» o «No». Ogni risposta lo rende più preciso.
+    - type: markdown
+      text_only: true
+      content: 'Riconosce bene i suoni con delle note: citofono, campanello, lavatrice, forno. I rumori senza note, come un colpo o l''acqua che scorre, non si possono
+        insegnare. Le voci non vengono mai salvate.'
+- title: Gatti
+  path: gatti
+  icon: mdi:cat
+  type: sections
+  max_columns: 2
+  sections:
+  - type: grid
+    cards:
+    - type: heading
+      heading: Gli animali di casa
+      icon: mdi:cat
+    - type: custom:bot-gatti
+  - type: grid
+    cards:
+    - type: heading
+      heading: Come impara a riconoscerli
+      icon: mdi:school
+    - type: markdown
+      content: |-
+        1. Tocca «Aggiungi un animale» e scrivi come si chiama. Oppure diglielo a voce: «il gatto nero si chiama …».
+        2. Nelle foto della **Telecamera** tocca il nome giusto sotto «è passato un gatto». Bastano tre o quattro foto, con luci diverse.
+        3. Apri **i passaggi** di un gatto: sotto ogni foto tocca «Giusto» o «Sbagliato». Anche «Non è un gatto» gli insegna qualcosa.
+
+        **Se non è sicuro non dà un nome**: scrive solo «un gatto».
+    - type: markdown
+      text_only: true
+      content: 'Il bot vede solo la stanza dove sta e al buio non distingue i colori: se non vede un gatto da un giorno, può essere semplicemente altrove. L''avviso
+        arriva una volta sola, finché non lo rivede. Le ore si cambiano con «Modifica».'
+- title: Assistente
+  path: assistente
+  icon: mdi:home-heart
+  type: sections
+  max_columns: 3
+  sections:
+  - type: grid
+    cards:
+    - type: heading
+      heading: Timer e promemoria
+      icon: mdi:timer-outline
+    - type: markdown
+      content: |-
+        {% set ns = namespace(l=[]) %}{% for n in range(1, 6) if is_state('timer.bot_' ~ n, 'active') %}{% set ns.l = ns.l + [{'nome': states('input_text.bot_timer_' ~ n), 'fine': as_local(as_datetime(state_attr('timer.bot_' ~ n, 'finishes_at')))}] %}{% endfor %}{% for t in ns.l | sort(attribute='fine') %}- **{{ t.nome }}** · {{ t.fine.strftime('%H:%M' if t.fine.date() == now().date() else '%d/%m alle %H:%M') }}
+        {% else %}Nessuno. Digli «metti un timer di dieci minuti per la pasta» oppure «ricordami alle sei di chiamare il dentista».{% endfor %}
+    - type: tile
+      entity: timer.bot_1
+      name: Primo
+      visibility:
+      - condition: state
+        entity: timer.bot_1
+        state: active
+    - type: tile
+      entity: timer.bot_2
+      name: Secondo
+      visibility:
+      - condition: state
+        entity: timer.bot_2
+        state: active
+    - type: tile
+      entity: timer.bot_3
+      name: Terzo
+      visibility:
+      - condition: state
+        entity: timer.bot_3
+        state: active
+    - type: tile
+      entity: timer.bot_4
+      name: Quarto
+      visibility:
+      - condition: state
+        entity: timer.bot_4
+        state: active
+    - type: tile
+      entity: timer.bot_5
+      name: Quinto
+      visibility:
+      - condition: state
+        entity: timer.bot_5
+        state: active
+  - type: grid
+    cards:
+    - type: heading
+      heading: Che cosa è successo
+      icon: mdi:bell-outline
+    - type: markdown
+      content: |-
+        {% for r in (state_attr('sensor.bot_ultimi_avvisi', 'righe') or [])[:12] %}{% set q = as_datetime(r.quando) %}- **{{ q.strftime('%H:%M' if q.date() == now().date() else '%d/%m %H:%M') }}** · {{ r.testo }}
+        {% else %}Ancora nessun avviso.{% endfor %}
+  - type: grid
+    cards:
+    - type: heading
+      heading: Quando chiede conferma
+      icon: mdi:shield-key
+    - type: markdown
+      text_only: true
+      content: Le operazioni con l'etichetta «Delicato» chiedono sempre un sì. Con «Delicato da acceso» lo chiede solo per accendere. Le etichette si cambiano da
+        Impostazioni → Etichette.
 - title: Carattere
   path: carattere
   icon: mdi:heart-pulse
@@ -393,218 +491,104 @@ views:
     - type: markdown
       text_only: true
       content: '«Calmalo» chiude la giornata storta: l''umore riparte da quello di sempre. «Torna indietro» toglie i cambiamenti di carattere dei giorni scelti.'
-- title: Assistente
-  path: assistente
-  icon: mdi:home-heart
+- title: Impostazioni
+  path: impostazioni
+  icon: mdi:cog
   type: sections
   max_columns: 3
   sections:
   - type: grid
-    visibility:
-    - condition: state
-      entity: input_text.bot_sospeso
-      state_not:
-      - ''
-      - unknown
-      - unavailable
     cards:
     - type: heading
-      heading: Aspetta la tua conferma
-      icon: mdi:shield-key
-    - type: markdown
-      content: '{% set p = states(''input_text.bot_sospeso'').split(''|'') %}{% if p | length == 4 %}**{{ state_attr(p[1], ''friendly_name'') or p[1] }}**: {{ p[2]
-        }}? Scade dopo un minuto e mezzo.{% endif %}'
-    - type: button
-      name: Sì, fallo
-      icon: mdi:check-bold
-      grid_options:
-        columns: 6
-        rows: 2
-      tap_action:
-        action: perform-action
-        perform_action: script.bot_esegui
-    - type: button
-      name: Lascia stare
-      icon: mdi:close-thick
-      grid_options:
-        columns: 6
-        rows: 2
-      tap_action:
-        action: perform-action
-        perform_action: input_text.set_value
-        target:
-          entity_id: input_text.bot_sospeso
-        data:
-          value: ''
+      heading: Volto
+      icon: mdi:robot-happy
+    - type: tile
+      entity: input_select.bot_volto
+      name: Cosa mostra
+      features:
+      - type: select-options
+    - type: tile
+      entity: input_select.bot_colore
+      name: Colore
+      features:
+      - type: select-options
+    - type: tile
+      entity: input_number.bot_luminosita
+      name: Luminosità
+      features:
+      - type: numeric-input
+        style: slider
+    - type: tile
+      entity: input_number.bot_riposo
+      name: Si addormenta se non vede nessuno per
+      features:
+      - type: numeric-input
+        style: buttons
   - type: grid
     cards:
     - type: heading
-      heading: Timer e promemoria
-      icon: mdi:timer-outline
-    - type: markdown
-      content: |-
-        {% set ns = namespace(l=[]) %}{% for n in range(1, 6) if is_state('timer.bot_' ~ n, 'active') %}{% set ns.l = ns.l + [{'nome': states('input_text.bot_timer_' ~ n), 'fine': as_local(as_datetime(state_attr('timer.bot_' ~ n, 'finishes_at')))}] %}{% endfor %}{% for t in ns.l | sort(attribute='fine') %}- **{{ t.nome }}** · {{ t.fine.strftime('%H:%M' if t.fine.date() == now().date() else '%d/%m alle %H:%M') }}
-        {% else %}Nessuno. Digli «metti un timer di dieci minuti per la pasta» oppure «ricordami alle sei di chiamare il dentista».{% endfor %}
+      heading: Voce
+      icon: mdi:account-voice
     - type: tile
-      entity: timer.bot_1
-      name: Primo
-      visibility:
-      - condition: state
-        entity: timer.bot_1
-        state: active
+      entity: input_select.bot_voce
+      name: Con che voce parla
+      features:
+      - type: select-options
     - type: tile
-      entity: timer.bot_2
-      name: Secondo
-      visibility:
-      - condition: state
-        entity: timer.bot_2
-        state: active
-    - type: tile
-      entity: timer.bot_3
-      name: Terzo
-      visibility:
-      - condition: state
-        entity: timer.bot_3
-        state: active
-    - type: tile
-      entity: timer.bot_4
-      name: Quarto
-      visibility:
-      - condition: state
-        entity: timer.bot_4
-        state: active
-    - type: tile
-      entity: timer.bot_5
-      name: Quinto
-      visibility:
-      - condition: state
-        entity: timer.bot_5
-        state: active
-  - type: grid
-    cards:
-    - type: heading
-      heading: Che cosa è successo
-      icon: mdi:bell-outline
-    - type: markdown
-      content: |-
-        {% for r in (state_attr('sensor.bot_ultimi_avvisi', 'righe') or [])[:12] %}{% set q = as_datetime(r.quando) %}- **{{ q.strftime('%H:%M' if q.date() == now().date() else '%d/%m %H:%M') }}** · {{ r.testo }}
-        {% else %}Ancora nessun avviso.{% endfor %}
-  - type: grid
-    cards:
-    - type: heading
-      heading: Il bot
-      icon: mdi:cellphone
-    - type: tile
-      entity: binary_sensor.bot_acceso
-      name: App del bot
-    - type: markdown
-      content: '{% if is_state(''binary_sensor.bot_acceso'', ''on'') %}Batteria al {{ state_attr(''binary_sensor.bot_acceso'', ''carica'') }}%{{ '', in carica'' if
-        state_attr(''binary_sensor.bot_acceso'', ''in_carica'') }}.{% else %}Non dà segni di vita da più di dieci minuti: gli avvisi arrivano da telefono e altoparlanti.{%
-        endif %}'
+      entity: input_number.bot_volume
+      name: Volume
+      features:
+      - type: numeric-input
+        style: slider
+    - type: entities
+      entities:
+      - entity: input_text.bot_nome
+        name: Nome
+      - entity: input_text.bot_parola
+        name: Parola di attivazione
     - type: markdown
       text_only: true
-      content: Le operazioni con l'etichetta «Delicato» chiedono sempre un sì. Con «Delicato da acceso» lo chiede solo per accendere. Le etichette si cambiano da
-        Impostazioni → Etichette.
-- title: Guardia
-  path: guardia
-  icon: mdi:shield-search
-  type: sections
-  max_columns: 2
-  sections:
+      content: 'Più modi di chiamarlo si separano con la virgola. Si può anche chiedere a voce: «metti la barra di Supercar», «diventa azzurro», «parla più piano».'
   - type: grid
     cards:
     - type: heading
-      heading: In diretta
-      icon: mdi:broadcast
-    - type: custom:bot-occhi
-      mostra: diretta
-    - type: markdown
-      text_only: true
-      content: Mentre guardi o ascolti, sul volto del bot compare «IN DIRETTA» e resta un evento con il tuo nome. La diretta non viene registrata e si chiude da sola
-        dopo mezz'ora.
+      heading: I suoi suoni
+      icon: mdi:music-note
     - type: tile
-      entity: input_boolean.bot_sorveglia
-      name: Fa la guardia
+      entity: input_select.bot_suono_risveglio
+      name: Quando si sveglia
       features:
-      - type: toggle
+      - type: select-options
     - type: tile
-      entity: input_boolean.bot_telecamera
-      name: Telecamera
+      entity: input_select.bot_suono_nanna
+      name: Quando si addormenta
       features:
-      - type: toggle
+      - type: select-options
     - type: tile
-      entity: input_boolean.bot_microfono
-      name: Microfono
+      entity: input_select.bot_suono_pensiero
+      name: Mentre pensa
+      features:
+      - type: select-options
+    - type: tile
+      entity: input_boolean.bot_sottofondo
+      name: Sottofondo
       features:
       - type: toggle
   - type: grid
     cards:
     - type: heading
-      heading: Che cosa ha notato
-      icon: mdi:eye-outline
-    - type: custom:bot-occhi
-      mostra: eventi
+      heading: Privacy
+      icon: mdi:shield-lock
+    - type: tile
+      entity: input_boolean.bot_foto
+      name: Foto a Gemini
+      features:
+      - type: toggle
     - type: markdown
       text_only: true
-      content: 'La stella dice quanto conta: vuota resta 30 giorni, mezza un anno, piena per sempre. Toccala per cambiarla.'
-- title: Suoni
-  path: suoni
-  icon: mdi:ear-hearing
-  type: sections
-  max_columns: 2
-  sections:
-  - type: grid
-    cards:
-    - type: heading
-      heading: Suoni che riconosce
-      icon: mdi:ear-hearing
-    - type: custom:bot-suoni
-  - type: grid
-    cards:
-    - type: heading
-      heading: Come si insegna
-      icon: mdi:school
-    - type: markdown
       content: |-
-        1. Tocca «Insegna un suono» e scrivi come si chiama, per esempio **Citofono**.
-        2. Fallo suonare tre volte, in silenzio, con un paio di secondi di pausa. Il bot deve stare al suo solito posto.
-        3. Scegli che cosa deve fare quando lo sente.
+        Quando dorme, l'audio esce dal telefono solo dopo la parola di attivazione. Quando è sveglio, quello che si dice nella stanza va a Google per essere capito.
 
-        **Se non è sicuro non fa niente**: te lo chiede qui sotto, con «Sì, era lui» o «No». Ogni risposta lo rende più preciso.
-    - type: heading
-      heading: Gli ultimi eventi
-      heading_style: subtitle
-      icon: mdi:history
-    - type: custom:bot-occhi
-      mostra: eventi
-      quanti: 6
-    - type: markdown
-      text_only: true
-      content: 'Riconosce bene i suoni con delle note: citofono, campanello, lavatrice, forno. I rumori senza note, come un colpo o l''acqua che scorre, non si possono insegnare. Le voci non vengono mai salvate.'
-- title: Gatti
-  path: gatti
-  icon: mdi:cat
-  type: sections
-  max_columns: 2
-  sections:
-  - type: grid
-    cards:
-    - type: heading
-      heading: Gli animali di casa
-      icon: mdi:cat
-    - type: custom:bot-gatti
-  - type: grid
-    cards:
-    - type: heading
-      heading: Come impara a riconoscerli
-      icon: mdi:school
-    - type: markdown
-      content: |-
-        1. Tocca «Aggiungi un animale» e scrivi come si chiama. Oppure diglielo a voce: «il gatto nero si chiama …».
-        2. Nelle foto della **Guardia** tocca il nome giusto sotto «è passato un gatto». Bastano tre o quattro foto, con luci diverse.
-        3. Apri **i passaggi** di un gatto: sotto ogni foto tocca «Giusto» o «Sbagliato». Anche «Non è un gatto» gli insegna qualcosa.
+        **Guardia**: le foto e i rumori degli eventi restano in casa, sul computer della memoria. Le voci non vengono mai salvate.
 
-        **Se non è sicuro non dà un nome**: scrive solo «un gatto».
-    - type: markdown
-      text_only: true
-      content: 'Il bot vede solo la stanza dove sta e al buio non distingue i colori: se non vede un gatto da un giorno, può essere semplicemente altrove. L''avviso arriva una volta sola, finché non lo rivede. Le ore si cambiano con «Modifica».'
+        **Foto a Gemini**: solo se è acceso una foto può andare a Google, coi visi coperti, quando gli chiedi che cosa vede o per descrivere un evento.
