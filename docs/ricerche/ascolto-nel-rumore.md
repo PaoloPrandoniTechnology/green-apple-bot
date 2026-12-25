@@ -53,6 +53,24 @@ Registrazioni al posto del microfono, Home Assistant e Gemini veri:
 
 Le istruzioni per la trascrizione sono state cambiate due volte: «scrivi solo la voce più vicina» **buttava via la domanda** quando la TV parlava più a lungo. Funziona «se c'è una domanda o una richiesta al robot, scrivi solo quella».
 
+## Frasi della TV con un viso noto davanti (1.11)
+
+Con davanti qualcuno che conosce, rispondeva anche alla televisione, e a una ricetta («lasciate riposare l'impasto per mezz'ora») ha messo **un timer vero**. La causa era la nota aggiunta in fondo alla frase:
+diceva a Gemini «probabilmente parla con te: capisci il senso e rispondi». Prove: frasi scritte al posto dell'audio, Home Assistant e Gemini veri, conversazione nuova ogni volta.
+
+| Nota | Risponde alla TV | Ignora una frase vera |
+|---|---|---|
+| Prima (1.10) | 14 su 26 | 0 su 26 |
+| Severa: «prima decidi da dove viene» | 0 su 10 | 5 su 10 |
+| Sospettosa: «direbbe questa frase a te?» | 1 su 18 | 2 su 18 |
+| Permissiva, TV in fondo | 2 su 26 | 5 su 26 |
+| **Scelta**: prima che cosa è per lui, poi l'elenco di che cosa è TV | 0 su 26 | 1 su 26 |
+
+Quelle 26 coppie sono servite anche a scriverla. Su 8 frasi di TV e 8 vere **mai viste prima**: 1 e 0. Aggiunto «mi racconti…» per l'unica persa, il testo finale nell'app, sugli ultimi due gruppi: TV 1 su 16, vere ignorate 0 su 16.
+Le risposte cambiano un po' da una volta all'altra: una frase di differenza non vuol dire niente.
+
+**Attenzione alle prove**: la modalità finta non scrive nei ricordi, ma gli strumenti di Home Assistant li usa davvero. Dopo ogni giro guardare i timer.
+
 ## Che cosa resta
 
 - Voci sintetiche: da confermare con quelle vere, leggendo nel diario «qualcuno parla» e «voce lontana».

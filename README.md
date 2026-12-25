@@ -9,7 +9,7 @@
 ![Android 9 o più nuovo](https://img.shields.io/badge/Android-9%20o%20pi%C3%B9%20nuovo-3DDC84?logo=android&logoColor=white)
 ![Home Assistant](https://img.shields.io/badge/Home%20Assistant-necessario-18BCF2?logo=homeassistant&logoColor=white)
 ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-piano%20gratuito-8E75B2?logo=googlegemini&logoColor=white)
-![Versione 1.10](https://img.shields.io/badge/versione-1.10-6cc04a)
+![Versione 1.11](https://img.shields.io/badge/versione-1.11-6cc04a)
 
 **[Perché è speciale](#-perché-è-speciale)** · **[Una giornata con lui](#-una-giornata-con-lui)** · **[È vivo](#-è-vivo)** · **[Ti conosce](#-ti-conosce)** · **[Lavora per te](#-lavora-per-te)** · **[I volti](#-i-suoi-volti)** · **[Come si usa](#-come-si-usa)** · **[I comandi](#-i-comandi)** · **[Come funziona](#-come-funziona)** · **[Per gli smanettoni](#-per-gli-smanettoni)** · **[Privacy](#-la-tua-privacy)** · **[Installalo](#-installalo-a-casa-tua)** · **[Problemi](#-se-qualcosa-non-va)**
 
@@ -147,6 +147,7 @@ Se accendi **Foto a Gemini** puoi chiedergli
 ### Comanda la casa e ti avvisa
 
 - **Anche con un po' di rumore** (dalla 1.8): impara quanto è rumorosa la stanza e dà retta a chi parla più forte del fondo. Con la televisione forte quanto te, chiamalo per nome.
+- **Non risponde alla televisione** (dalla 1.11): se ti ha davanti e in TV danno notizie, pubblicità, film o ricette, di solito tace. Ogni tanto può ancora sbagliarsi.
 - **Luci, prese, televisione, riscaldamento**: «accendi la luce della camera», «quanti gradi ci sono in sala?».
 - **Timer e promemoria**: «ricordami alle sei di chiamare il dentista».
 - **Avvisi**: dice a voce che cosa succede in casa e se qualcosa non va.
@@ -577,6 +578,7 @@ Prima di costruire ogni pezzo si è studiato come farlo. Per il carattere sono s
 - [Riconoscere cose, gatti e cibo](docs/ricerche/vista.md): che cosa si capisce nel telefono, che cosa serve mandare a Google, le prove.
 - [Gli animali di casa](docs/ricerche/gatti.md): perché dimenticava i nomi dei gatti, come li riconosce, le prove e quando avvisare.
 - [Ascoltare nel rumore](docs/ricerche/ascolto-nel-rumore.md): perché perdeva le domande con la televisione accesa, perché un filtro antirumore peggiora le cose, le soglie e le prove.
+- [Riconoscere le canzoni](docs/ricerche/musica.md): se il bot sente la musica e quale servizio può dirgli il titolo. È uno studio, la funzione non c'è ancora.
 - [La guardia](docs/ricerche/guardia.md): che cosa vale un ricordo, come si riconoscono i rumori, i limiti di legge e le misure, comprese quelle deludenti.
 - [Insegnargli un suono](docs/ricerche/suoni.md): come riconosce proprio il tuo citofono, i due metodi provati e quante volte sbaglia.
 - [L'analisi completa della 1.5](docs/ricerche/analisi-1.5.md): tutti i difetti trovati, i tempi veri di risposta e come può migliorare.

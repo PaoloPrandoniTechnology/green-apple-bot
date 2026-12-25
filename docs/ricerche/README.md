@@ -10,7 +10,8 @@ Tutto quello che è stato studiato prima di costruire il robot, intero e con le 
 | [Da robot che chiacchiera ad assistente di casa](assistente-di-casa.md) | comandi, conferme, timer, avvisi, anomalie: che cosa mancava e perché si è scelto così | la versione 1.4 |
 | [Riconoscere cose, gatti e cibo](vista.md) | che cosa si può capire nel telefono e che cosa con Gemini, privacy delle foto, prove | la versione 1.4 |
 | [Gli animali di casa](gatti.md) | perché dimenticava i nomi, come si riconosce un gatto, misure su 63 foto, il registro dei passaggi e l'avviso | la versione 1.10 |
-| [Ascoltare nel rumore](ascolto-nel-rumore.md) | perché perdeva le domande con TV e rumori, filtri antirumore, soglie simulate e prove sul telefono | la versione 1.8 |
+| [Ascoltare nel rumore](ascolto-nel-rumore.md) | perché perdeva le domande con TV e rumori, filtri antirumore, soglie simulate e prove sul telefono | le versioni 1.8 e 1.11 |
+| [Riconoscere le canzoni](musica.md) | se il bot sente la musica, la prova con Shazam, i servizi a confronto | ancora niente: è il prossimo passo |
 | [La guardia](guardia.md) | eventi con foto e rumori, quanto tenerli, riconoscere i suoni, diretta, limiti di legge; chi era, dal viso e dai vestiti; il banco dei vetri | le versioni 1.5 e 1.7 |
 | [Insegnargli un suono](suoni.md) | due modi di riconoscere un suono preciso da tre esempi, misurati; quando essere sicuri e quando chiedere | la versione 1.6 |
 | [Analisi completa della 1.5](analisi-1.5.md) | i difetti trovati, i tempi veri di risposta, dodici proposte in ordine di importanza | le correzioni della 1.6 e le novità della 1.7 |

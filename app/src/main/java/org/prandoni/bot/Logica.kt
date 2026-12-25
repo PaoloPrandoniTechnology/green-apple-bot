@@ -154,9 +154,11 @@ object Logica {
     const val PER_ME = "\n[ascolto] Prima decidi se quella frase era detta a te. Se chi parla ti chiede qualcosa o racconta di sé, rispondi. " +
         "Se sembra televisione, una telefonata o un discorso con altri, rispondi solo con tre puntini."
 
-    /** Come [PER_ME], ma chi parla è un viso noto lì davanti: col rumore qualche parola può essere sbagliata, e la domanda non va persa. */
-    const val DAVANTI = "\n[ascolto] Chi parla è davanti a te, quindi probabilmente parla con te; per il rumore qualche parola può essere trascritta male: capisci il senso e rispondi. " +
-        "Se è chiaro che parla con te ma non capisci che cosa vuole, chiedigli di ripetere. Se è pubblicità, televisione, una telefonata o un discorso con altri, rispondi solo con tre puntini."
+    /** Come [PER_ME], ma con un viso noto davanti: la domanda non va persa, però la voce può essere lo stesso della TV. Provata su 68 frasi (docs/ricerche/ascolto-nel-rumore.md): se la cambi, rifalle. */
+    const val DAVANTI = "\n[ascolto] Davanti a te c'è una persona che conosci, ma nella stanza può esserci anche la televisione. Rispondi normalmente se la frase è una domanda, una richiesta («mi racconti…»), un saluto, " +
+        "o se chi parla dice qualcosa di sé, di come sta, della sua giornata, della sua casa o dei suoi parenti («io», «mio», «ho», «stasera viene…»); qualche parola può essere trascritta male: capisci il senso. " +
+        "Rispondi solo con tre puntini, senza usare nessuno strumento, se è una notizia, una cronaca, una pubblicità, un annuncio, una frase da film o d'amore, una ricetta, se parla a un pubblico («voi», «lasciate», «vi aspettiamo»), " +
+        "se parla di «lui», «lei», «loro» senza dire chi sono, o chiama per nome qualcun altro: quella è la televisione, e non si commenta."
 
     /** Gli chiede di guardare qualcosa: vero = con la telecamera dietro (il telefono in mano davanti al frigo), falso = davanti, null = non è questo. */
     fun guarda(testo: String): Boolean? {

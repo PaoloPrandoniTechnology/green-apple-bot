@@ -4,7 +4,7 @@ Per chi vuole cambiare il codice: file, prove e misure. Gli schemi e le formule 
 
 App Android in Kotlin, scritta da zero. L'idea viene da [Orbit](https://github.com/dinosaurmike/Orbit); il codice è tutto nostro.
 
-> Stato al 25/12/2026: versione 1.10 installata sul Note 8 e collegata a Home Assistant. **Da fare:** taratura con le voci di casa
+> Stato al 25/12/2026: versione 1.11 installata sul Note 8 e collegata a Home Assistant. **Da fare:** taratura con le voci di casa
 > sulla mensola vera (parola di attivazione e riconoscimento della voce), verso dello sguardo (destra/sinistra) da controllare.
 
 ## Come funziona
@@ -233,7 +233,7 @@ Perché, misure e fonti: [`ricerche/ascolto-nel-rumore.md`](ricerche/ascolto-nel
 - **Mentre pensa** a una frase forse non sua (`incerto`) continua a sentire: il nome o una voce 1,5 volte più forte lo interrompono; una voce simile resta da parte in memoria (7 secondi) e si ascolta appena ha finito.
 - Se Gemini risponde coi tre puntini, il volume di quella frase diventa fondo (`eraRumore`).
 - **Limite del giorno finito**: se la trascrizione viene rifiutata, per dieci minuti si parte dall'altro modello, come già per le risposte.
-- Con un viso noto davanti la nota è `Logica.DAVANTI`: capire il senso anche con parole storpiate, chiedere di ripetere nel dubbio. Chiamato, se ha sentito una voce ma nessuna parola, chiede di ripetere.
+- Con un viso noto davanti la nota è `Logica.DAVANTI`: capire il senso anche con parole storpiate, ma tacere su notizie, pubblicità, film e ricette (1.11: da 14 risposte sbagliate su 26 a 0). Se la cambi, rifai le 68 frasi. In queste prove gli strumenti di Home Assistant partono davvero: dopo, controlla i timer. Chiamato, se ha sentito una voce ma nessuna parola, chiede di ripetere.
 - Nel diario: «qualcuno parla: volume, fondo» e «voce lontana: volume, fondo», per tarare le soglie. Mai le parole (solo la versione di prova le scrive nel log).
 
 ## Prove della parola di attivazione
