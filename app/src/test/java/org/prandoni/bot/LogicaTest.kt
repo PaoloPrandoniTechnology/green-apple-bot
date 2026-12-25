@@ -410,6 +410,9 @@ class LogicaTest {
         val stanza = FloatArray(900) { r.nextGaussian().toFloat() * Math.exp(-it / 150.0).toFloat() * .05f }
         val mic = FloatArray(voce.size) { i -> var s = r.nextGaussian().toFloat() * 8; for (k in stanza.indices) if (i - 300 - k >= 0) s += voce[i - 300 - k] * stanza[k]; s + if (i > 16000 * 11) altro[i] else 0f }
         val quando = sente(mic, voce); assertTrue("senza nessuno non si ferma, con qualcuno sì: $quando", quando.isNotEmpty() && quando.first() in 11.0..11.8)
+        // a volume pieno l'altoparlante fischia sopra i 5 kHz, dove il filtro non guarda: non deve sembrare che filtri male
+        val fischi = FloatArray(mic.size) { mic[it] + 3000 * sillabe(it, 2500) * Math.sin(2 * Math.PI * 6500 * it / 16000).toFloat() }
+        val e = Eco(); val coiFischi = sente(fischi, voce, e); assertTrue("resa ${e.resa}", e.resa > 5); assertTrue("coi fischi: $coiFischi", coiFischi.isNotEmpty() && coiFischi.first() in 11.0..12.0)
         assertTrue("a volume zero", sente(FloatArray(voce.size) { if (it > 16000) altro[it] else 5f }, FloatArray(voce.size)).isNotEmpty())
     }
     /** Finito il limite del primo modello, la stessa frase va alla scorta e non di nuovo a chi ha appena rifiutato. */

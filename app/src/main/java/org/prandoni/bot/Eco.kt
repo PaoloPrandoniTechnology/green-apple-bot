@@ -83,22 +83,21 @@ class Eco {
         val er = FloatArray(N); val ei = FloatArray(N)          // resto nella parte vera, eco nell'immaginaria: una trasformata per due
         for (i in 0 until B) { er[i] = eo[i] * FIN[i]; ei[i] = yo[i] * FIN[i]; er[i + B] = e[i] * FIN[i + B]; ei[i + B] = y[i] * FIN[i + B]; eo[i] = e[i]; yo[i] = y[i] }
         f.fai(er, ei)
-        var quante = 0; var sommaE = 1f; var sommaY = 0f
+        var quante = 0; var sommaE = 1f; var sommaY = 0f; var sommaD = 1f; var sommaR = 1f          // prima e dopo, solo nelle bande che guarda: a volume alto il microfono sente soprattutto fischi sopra i 5 kHz
         for (q in 0 until BANDE) {
             var pe = 0f; var py = 0f
-            for (k in LIMITI[q] until LIMITI[q + 1]) { val m = N - k; val a = (er[k] + er[m]) / 2; val c = (ei[k] - ei[m]) / 2; val u = (ei[k] + ei[m]) / 2; val v = (er[m] - er[k]) / 2; pe += a * a + c * c; py += u * u + v * v }
+            for (k in LIMITI[q] until LIMITI[q + 1]) { val m = N - k; val a = (er[k] + er[m]) / 2; val c = (ei[k] - ei[m]) / 2; val u = (ei[k] + ei[m]) / 2; val v = (er[m] - er[k]) / 2; pe += a * a + c * c; py += u * u + v * v; sommaD += (a + u) * (a + u) + (c + v) * (c + v); sommaR += a * a + c * c }
             val l = LIMITI[q + 1] - LIMITI[q]; pe /= l; py /= l; sommaE += pe; sommaY += py
             yb[q] = max(py, yb[q] * .88f); eb[q] += .35f * (pe - eb[q])
             if (eb[q] > MARGINE * g[q] * yb[q] + max(PIANO, 4 * amb[q])) quante++
         }
         if (sommaE.isNaN()) return dimentica()
-        val dd = d.fold(0f) { s, v -> s + v * v } / B; val ee = e.fold(0f) { s, v -> s + v * v } / B
         val parla = x.fold(0f) { s, v -> s + v * v } / B > 100f          // adesso dall'altoparlante esce qualcosa
         punti = (punti + (quante - 4) / BANDE.toFloat() * .8f).coerceIn(0f, 4f); if (++passi < 50) punti = 0f          // i primi quattro decimi: la voce attacca di colpo e il filtro si sta assestando
         if (punti < .5f) {
             for (q in 0 until BANDE) if (yb[q] > 1e5f) { if (eb[q] > g[q] * yb[q]) g[q] = min(g[q] * 1.04f, 3f) else g[q] *= .99f } else if (!parla) amb[q] += .003f * (eb[q] - amb[q])
         }
-        if (parla) { imparato += B / 16000f; if (punti < .2f || imparato < 3) { sd += .02f * (dd - sd); se += .02f * (ee - se) } }          // chi parla sopra non dice niente su quanto filtra bene
+        if (parla) { imparato += B / 16000f; if (punti < .2f || imparato < 3) { sd += .02f * (sommaD - sd); se += .02f * (sommaR - se) } }          // chi parla sopra non dice niente su quanto filtra bene
         // finché non toglie bene la sua voce non può dire se ce n'è un'altra
         val muto = !parla && yb.all { it < 1e3f }
         massimo = max(massimo, punti)
@@ -120,7 +119,7 @@ class Eco {
 
     private companion object {
         const val B = 128; const val N = 2 * B; const val P = 16          // 128 ms di stanza
-        const val MARGINE = 2.5f; const val SOGLIA = 2.2f; const val PIANO = 6e4f
+        const val MARGINE = 2.5f; const val SOGLIA = 3f; const val PIANO = 6e4f
         val LIMITI = intArrayOf(3, 6, 8, 11, 14, 18, 22, 27, 34, 42, 51); val BANDE = LIMITI.size - 1          // da 190 a 3200 Hz
         val FIN = FloatArray(N) { (.5 - .5 * cos(2 * PI * it / (N - 1))).toFloat() }
     }

@@ -9,7 +9,7 @@
 ![Android 9 o più nuovo](https://img.shields.io/badge/Android-9%20o%20pi%C3%B9%20nuovo-3DDC84?logo=android&logoColor=white)
 ![Home Assistant](https://img.shields.io/badge/Home%20Assistant-necessario-18BCF2?logo=homeassistant&logoColor=white)
 ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-piano%20gratuito-8E75B2?logo=googlegemini&logoColor=white)
-![Versione 1.15](https://img.shields.io/badge/versione-1.15-6cc04a)
+![Versione 1.16](https://img.shields.io/badge/versione-1.16-6cc04a)
 
 **[Perché è speciale](#-perché-è-speciale)** · **[Una giornata con lui](#-una-giornata-con-lui)** · **[È vivo](#-è-vivo)** · **[Ti conosce](#-ti-conosce)** · **[Lavora per te](#-lavora-per-te)** · **[I volti](#-i-suoi-volti)** · **[Come si usa](#-come-si-usa)** · **[I comandi](#-i-comandi)** · **[Come funziona](#-come-funziona)** · **[Per gli smanettoni](#-per-gli-smanettoni)** · **[Privacy](#-la-tua-privacy)** · **[Installalo](#-installalo-a-casa-tua)** · **[Problemi](#-se-qualcosa-non-va)**
 
@@ -26,7 +26,7 @@ Lo appoggi su una mensola, collegato alla corrente, e sullo schermo si aprono **
 |---|---|
 | 👁 **La tua stanza si riflette nei suoi occhi** | Non è un disegno: è quello che vede davvero in quel momento, te compreso |
 | 🗣 **Gli parli e basta** | Finché ha gli occhi aperti non serve chiamarlo per nome. Risponde di solito in 2-5 secondi |
-| ✋ **Puoi interromperlo** | Toccalo o metti la mano davanti e si ferma. Parlandogli sopra, col volume normale, non ci riesce ancora |
+| ✋ **Puoi interromperlo** | Parlagli sopra a voce normale: si ferma, ti ascolta e risponde alla domanda nuova. Se non era per lui riprende da dov'era. In alternativa toccalo |
 | 🎭 **Ha 18 espressioni** | Ride, si commuove, arrossisce, si preoccupa. E se gli metti un dito nell'occhio protesta |
 | 🌱 **Ha un carattere che cresce** 🧩 | È curioso, ha giornate sì e giornate no, e cambia vivendo con te |
 | 🙂 **Sa chi sei** | Ti riconosce dal viso e dalla voce, ti saluta per nome e si ricorda che cosa gli hai raccontato 🧩 |
@@ -575,7 +575,7 @@ Comandi, copie di sicurezza e come cambiare telefono: [guida della memoria](memo
 | Le carte degli eventi o dei suoni danno errore | Manca la risorsa `/local/bot-occhi.js`: passo 5, punto 3. Poi ricarica la pagina |
 | «Che canzone è?» e dice che non riesce a cercarla | Il riconoscimento non è installato (passo 5, `MUSICA=si`), oppure gli hai chiesto troppe canzoni di fila: riprova fra qualche minuto |
 | Telecamera e Suoni mostrano la stessa lista | L'app di Home Assistant è rimasta aperta con la carta vecchia: chiudila e riaprila |
-| Gli parlo sopra e **non si ferma** | Col volume normale **non funziona ancora**: ci stiamo lavorando. Intanto tocca lo schermo o metti la mano davanti |
+| Gli parlo sopra e **non si ferma** | Serve almeno la 1.16. Parla un po' più forte: a bassa voce non ti sente. Oppure tocca lo schermo o metti la mano davanti. Nei primi secondi della prima frase, e con la voce di riserva del telefono, non ci riesce |
 | Si ferma a metà frase e poi **riprende** | Ha sentito una voce o della musica e ha controllato se era per lui |
 | Risponde solo con la faccia, senza voce | È negli orari di silenzio della notte: guarda «Di notte è muto» |
 

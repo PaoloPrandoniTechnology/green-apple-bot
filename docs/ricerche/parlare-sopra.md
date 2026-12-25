@@ -1,6 +1,6 @@
 # Parlargli sopra: smettere di parlare e ascoltare
 
-Studio e misure del 25/12/2026, versioni **1.13**, **1.14** e **1.15**. La richiesta: se il robot sta parlando e qualcuno gli parla sopra, deve fermarsi ad ascoltare. Se c'è una domanda nuova risponde a quella, se no riprende da dov'era.
+Studio e misure del 25/12/2026, versioni dalla **1.13** alla **1.16**. La richiesta: se il robot sta parlando e qualcuno gli parla sopra, deve fermarsi ad ascoltare. Se c'è una domanda nuova risponde a quella, se no riprende da dov'era.
 
 ## Il problema
 
@@ -93,10 +93,31 @@ Il 25/12/2026, con la 1.15 e il volume al massimo:
 - **Non basta**: servono 5 dB, quindi il robot non si fida e non si ferma.
 - Nella registrazione usata per la 1.13 il filtro toglieva 8-10 dB. Perché qui ne tolga così pochi non è ancora chiaro: può essere l'altoparlante che distorce al massimo del volume, oppure il filtro di Android che ha già tolto la parte facile. Per capirlo servono i segnali veri di voce e microfono.
 
+## La seconda causa, trovata su una registrazione vera
+
+Con il permesso del proprietario si è registrata una frase di 21 secondi a volume pieno (voce e microfono insieme), cancellata a fine lavoro.
+
+- Il filtro funzionava: nelle bande della voce può togliere 9-12 dB.
+- **Era sbagliata la misura.** «Quanto toglie» era calcolato su tutto il suono, ma a volume pieno il microfono sente soprattutto fischi fra 5 e 8 kHz, dove il filtro non guarda. Sembrava 1-2 dB, e il robot non si fidava.
+- La 1.16 misura solo fra 190 e 3200 Hz: sulla stessa registrazione la resa passa da 1,5 a **9 dB**. La soglia per fermarsi sale da 2,2 a 3, perché la voce del robot da sola arrivava a 2,6.
+
+Sulla registrazione vera, aggiungendo sopra frasi sintetiche in sei punti diversi:
+
+| Volume di chi parla | 1.15 | 1.16 |
+|---|---|---|
+| nessuno (tre passaggi) | nessuna fermata | nessuna fermata |
+| 150 | 0 su 6 | 0 su 6 |
+| 250 | 0 su 6 | 1 su 6 |
+| 400, normale | 1 su 6 | 5 su 6 |
+| 700, forte | 1 su 6 | 6 su 6 |
+
+Di solito si ferma in 0,2-0,5 secondi; il caso peggiore 1,4. Sul telefono, in silenzio e con l'eco simulata 250 ms fuori tempo, si è fermato 2 volte su 2.
+
 ## Che cosa non è provato
 
-- **Le soglie nuove con le registrazioni vere**: quelle usate per la 1.13 erano state cancellate, quindi le soglie della 1.14 sono provate solo con stanze simulate. Possono rivelarsi troppo prudenti.
-- **Parlargli sopra col volume normale: non funziona ancora.** Vedi le misure qui sotto.
+- **Una persona vera che gli parla sopra a volume pieno**: le voci sono state aggiunte al computer. Il filtro di Android potrebbe abbassare anche chi parla, e allora servirebbe parlare più forte.
+- La registrazione è una sola, in una stanza sola: il margine fra la voce del robot (2,6) e la soglia (3) è piccolo, quindi ogni tanto può fermarsi per niente e riprendere.
+
 - Con musica nella stanza può fermarsi per poco più di un secondo e riprendere, al massimo due volte per risposta. Nelle prove a volume zero, in una stanza vera, ogni tanto è successo.
 - La voce di riserva del telefono non si può interrompere così: resta il tocco o la mano davanti.
 

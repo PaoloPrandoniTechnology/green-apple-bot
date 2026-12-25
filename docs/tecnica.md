@@ -4,7 +4,7 @@ Per chi vuole cambiare il codice: file, prove e misure. Gli schemi e le formule 
 
 App Android in Kotlin, scritta da zero. L'idea viene da [Orbit](https://github.com/dinosaurmike/Orbit); il codice è tutto nostro.
 
-> Stato al 25/12/2026: versione 1.15 installata sul Note 8 e collegata a Home Assistant. **Da fare:** interruzione a volume normale: allineamento giusto (253 ms corretti), ma il filtro toglie 1-3 dB e ne servono 5, taratura con le voci di casa
+> Stato al 25/12/2026: versione 1.16 installata sul Note 8 e collegata a Home Assistant. **Da fare:** confermare l'interruzione con una persona vera a volume normale (al computer, su una registrazione vera, 9 dB e 5 voci su 6), taratura con le voci di casa
 > sulla mensola vera (parola di attivazione e riconoscimento della voce), verso dello sguardo (destra/sinistra) da controllare.
 
 ## Come funziona
@@ -192,11 +192,11 @@ Scelte e misure: [riconoscere le canzoni](ricerche/musica.md).
 Scelte e misure: [parlargli sopra](ricerche/parlare-sopra.md).
 
 - `Voce.kt`: la voce di Google passa da `synthesizeToFile` e la suona l'app (`Frase`, un `AudioTrack`), così si può fermare e riprendere. La voce Samsung di riserva parla come prima e non si interrompe.
-- `Eco.kt`: toglie dal microfono quello che sta uscendo dall'altoparlante e dice se `sopra` c'è qualcuno. Vale solo dopo 3 secondi di parlato e con almeno 5 dB di resa, o a volume zero.
+- `Eco.kt`: toglie dal microfono quello che sta uscendo dall'altoparlante e dice se `sopra` c'è qualcuno. Vale solo dopo 3 secondi di parlato e con almeno 5 dB di resa, misurati solo fra 190 e 3200 Hz (dalla 1.16: a volume pieno l'altoparlante fischia fra 5 e 8 kHz e falsava la misura), o a volume zero.
 - `Ritardo` (in `Eco.kt`, dalla 1.14): a ogni frase misura di quanto gli orari di `AudioTrack` e `AudioRecord` sono fuori tempo (GCC-PHAT, ±400 ms); `Orecchio` corregge `scarto` e reimpara. Senza questa misura non si ferma; se non riesce ci riprova dopo un paio di secondi (dalla 1.15). `Frase.usciva` ricontrolla l'orario ogni secondo: se la rete fa arrivare la voce a singhiozzo scrive «eco: la voce ha saltato di N ms» e si riallinea.
 - Prova in silenzio (solo debug): `--es eco 120` simula la sua voce che torna nel microfono 120 ms fuori tempo, `--es eco no` la toglie; poi `--es dici` e `--es senti`. Banco sul computer: `bancoEco` in `LogicaTest`, con `ECO` = cartelle separate da `;`.
 - Si ferma al sospetto e controlla dopo: persona, ascolta; se no riprende. La voce sentita così non serve a imparare il timbro.
-- Nel diario: «eco: fuori tempo di Z ms», «eco: X dB in meno, dopo Y ms, picco P» (si ferma da 2,2 in su), «eco: ritardo non trovato», «mi parlano sopra?», «interrotto mentre parlava», «riprendo da dov'ero», «zittito a voce».
+- Nel diario: «eco: fuori tempo di Z ms», «eco: X dB in meno, dopo Y ms, picco P» (si ferma da 3 in su), «eco: ritardo non trovato», «mi parlano sopra?», «interrotto mentre parlava», «riprendo da dov'ero», «zittito a voce».
 - **La versione debug è muta**: volume sempre zero, così le prove non disturbano. La release riprende il volume da Home Assistant.
 
 ## Chi era, che suono è, il mattino (dalla 1.7)
