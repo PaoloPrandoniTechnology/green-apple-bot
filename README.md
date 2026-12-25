@@ -9,7 +9,7 @@
 ![Android 9 o più nuovo](https://img.shields.io/badge/Android-9%20o%20pi%C3%B9%20nuovo-3DDC84?logo=android&logoColor=white)
 ![Home Assistant](https://img.shields.io/badge/Home%20Assistant-necessario-18BCF2?logo=homeassistant&logoColor=white)
 ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-piano%20gratuito-8E75B2?logo=googlegemini&logoColor=white)
-![Versione 1.9](https://img.shields.io/badge/versione-1.9-6cc04a)
+![Versione 1.10](https://img.shields.io/badge/versione-1.10-6cc04a)
 
 **[Perché è speciale](#-perché-è-speciale)** · **[Una giornata con lui](#-una-giornata-con-lui)** · **[È vivo](#-è-vivo)** · **[Ti conosce](#-ti-conosce)** · **[Lavora per te](#-lavora-per-te)** · **[I volti](#-i-suoi-volti)** · **[Come si usa](#-come-si-usa)** · **[I comandi](#-i-comandi)** · **[Come funziona](#-come-funziona)** · **[Per gli smanettoni](#-per-gli-smanettoni)** · **[Privacy](#-la-tua-privacy)** · **[Installalo](#-installalo-a-casa-tua)** · **[Problemi](#-se-qualcosa-non-va)**
 
@@ -32,7 +32,8 @@ Lo appoggi su una mensola, collegato alla corrente, e sullo schermo si aprono **
 | 💡 **Comanda la casa** | Luci, prese, televisione, riscaldamento. Per le cose delicate, come un cancello, aspetta il tuo sì |
 | 🔔 **Impara i suoni di casa** 🧩 | Gli insegni il citofono o il forno: quando li sente ti avvisa sul telefono |
 | 🛡 **Fa la guardia** 🧩 | Segna chi è passato, dice chi era se lo conosce, e al mattino ti racconta la notte |
-| 🐈 **Capisce che cosa vede** | Riconosce i tuoi gatti, il piatto che hai davanti, che cosa c'è nel frigorifero |
+| 🐈 **I tuoi animali sono di famiglia** 🧩 | Li riconosce, non dimentica i loro nomi e sa dirti quando li ha visti |
+| 🍝 **Capisce che cosa vede** | Il piatto che hai davanti, che cosa c'è nel frigorifero |
 | 🌙 **Di notte non disturba** | Resta attento e fa tutto, ma in silenzio: risponde solo con la faccia |
 
 🧩 = serve anche **la memoria**, un piccolo programma da mettere su un computer sempre acceso, per esempio un Proxmox o un Raspberry Pi. È compresa qui e si installa [per ultima](#passo-5-la-memoria-la-guardia-e-i-suoni-). Tutto il resto funziona senza.
@@ -124,9 +125,21 @@ Se oggi gli dici che domani hai un colloquio, la volta dopo può chiederti com'�
 - con chi parla spesso prende **confidenza**, e ancora di più se si parla di cose personali;
 - se gli dici «**dimentica che…**» lo cancella davvero.
 
-### Riconosce i gatti e quello che mangi
+### I tuoi animali sono di famiglia 🧩
 
-Mettigli davanti il gatto e di' «**questo è il gatto …**»: poi lo saluta per nome. Due gatti dello stesso colore può confonderli. Se accendi **Foto a Gemini** puoi chiedergli
+Digli «**il gatto nero si chiama Romeo**»: da quel momento lo sa, per sempre e con chiunque glielo chieda. Per insegnargli a riconoscerlo apri **Gatti** nella plancia e, sotto una foto, tocca «**È Romeo**».
+Bastano tre o quattro foto, con luci diverse. Anche a voce, col gatto davanti: «**questo è il gatto Romeo**».
+
+- «**Dov'è Romeo?**», «**che cosa ha fatto oggi Luna?**»: ti dice quando li ha visti passare.
+- **Rivedi ogni passaggio** con la sua foto e tocca «**Giusto**» o «**Sbagliato**»: impara da tutte e due le risposte, anche da «Non è un gatto».
+- **Se non è sicuro non inventa**: dice «un gatto» e aspetta che tu gli dica quale.
+- **Ti avvisa** sul telefono se uno non si vede da 24 ore. Le ore le scegli tu, oppure lo spegni.
+
+Vede solo la stanza dove sta, al buio non li distingue, e due gatti dello stesso colore può confonderli.
+
+### Riconosce quello che mangi
+
+Se accendi **Foto a Gemini** puoi chiedergli
 «**che cosa c'è nel piatto?**» o «**che cosa posso cucinare?**» davanti al frigorifero.
 
 ## 🏠 Lavora per te
@@ -277,6 +290,10 @@ Volto, colore, voce, nome, volume e luminosità si cambiano anche **a voce**: «
 **Guardia** 🧩: la diretta e tutti gli eventi. Con la stella decidi quanto conservarli, con il cestino li cancelli.
 
 <p align="center"><img src="docs/schermate/plancia-guardia.png" width="820" alt="La pagina Guardia: diretta chiusa a sinistra, elenco degli eventi a destra"></p>
+
+**Gatti** 🧩: gli animali di casa, i passaggi degli ultimi sette giorni con le foto da confermare o correggere, e l'avviso se uno non si vede. Vale anche per un cane, che però per ora non riconosce da solo.
+
+<p align="center"><img src="docs/schermate/plancia-gatti.png" width="560" alt="La pagina Gatti con dati e disegni inventati: un gatto da riconoscere, la scheda di Luna, i suoi passaggi con le foto e i tasti Giusto e Sbagliato"></p>
 
 **Suoni** 🧩: quelli che riconosce da solo, quelli che gli hai insegnato, e che cosa fare quando li sente.
 
@@ -558,6 +575,7 @@ Prima di costruire ogni pezzo si è studiato come farlo. Per il carattere sono s
 - [Il progetto del carattere e della memoria](docs/ricerche/progetto-carattere-e-memoria.md): le scelte fatte, i numeri e le prove, comprese quelle andate male.
 - [Da robot che chiacchiera ad assistente di casa](docs/ricerche/assistente-di-casa.md): conferme, timer, avvisi, e perché il sì a un'operazione delicata non lo decide l'intelligenza artificiale.
 - [Riconoscere cose, gatti e cibo](docs/ricerche/vista.md): che cosa si capisce nel telefono, che cosa serve mandare a Google, le prove.
+- [Gli animali di casa](docs/ricerche/gatti.md): perché dimenticava i nomi dei gatti, come li riconosce, le prove e quando avvisare.
 - [Ascoltare nel rumore](docs/ricerche/ascolto-nel-rumore.md): perché perdeva le domande con la televisione accesa, perché un filtro antirumore peggiora le cose, le soglie e le prove.
 - [La guardia](docs/ricerche/guardia.md): che cosa vale un ricordo, come si riconoscono i rumori, i limiti di legge e le misure, comprese quelle deludenti.
 - [Insegnargli un suono](docs/ricerche/suoni.md): come riconosce proprio il tuo citofono, i due metodi provati e quante volte sbaglia.

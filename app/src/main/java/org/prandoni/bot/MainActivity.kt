@@ -600,8 +600,8 @@ class MainActivity : Activity(), Casa.Eventi {
                 perRumore?.let { p -> perRumore = null; p(s.foto) }
                 val certo = !davanti.isNullOrEmpty() && ora - confermato < 5000
                 if (certo && s.vestiti != null) vestiti.impara(davanti!!, s.vestiti, ora)
-                if (vigila()) { vedetta.guarda(SystemClock.elapsedRealtime(), if (davanti != null && ora - confermato < 5000) 1f else s.persona, davanti, s.foto, s.vestiti?.takeIf { davanti == null }?.let { vestiti.chi(it, ora) }); if (quieta && s.persona < .3f && s.gatto == null && volto.lux >= 3 && !vedetta.stanza(ora, s.oggetti, s.foto)) ferma = 0L }
-                s.gatto?.let { gatto(it, s.foto) }
+                if (vigila()) { vedetta.guarda(SystemClock.elapsedRealtime(), if (davanti != null && ora - confermato < 5000) 1f else s.persona, davanti, s.foto, s.vestiti?.takeIf { davanti == null }?.let { vestiti.chi(it, ora) }); if (quieta && s.persona < .3f && s.gatti.isEmpty() && volto.lux >= 3 && !vedetta.stanza(ora, s.oggetti, s.foto)) ferma = 0L }
+                if (s.gatti.isNotEmpty()) gatti(s.gatti, s.foto)
                 pausa = if (vigila() && s.persona >= .5f && vedetta.guardaMeglio) 2000 else if (vigila() && s.persona >= .5f) 10_000 else if (calma(ora)) 6000 else 2000
             }) gattoCercato = ora
         val evento = vigila() && vedetta.chiSara && davanti == null
@@ -660,9 +660,13 @@ class MainActivity : Activity(), Casa.Eventi {
     @Volatile private var udito = false; private var parlato = 0L; private var spiegato = -10_000L
     private var imparando = 0; private var mancano = 0; private var imparaFino = 0L; private val reagito = HashMap<Int, Long>()
     private val elenco by lazy { java.io.File(filesDir, "suoni.json") }          // così li riconosce anche se il Proxmox è spento
-    private fun usa(testo: String) = try { campioni.suoni = Suono.leggi(org.json.JSONObject(testo)); true } catch (e: org.json.JSONException) { false }
+    private fun usa(testo: String) = try {
+        val j = org.json.JSONObject(testo); campioni.suoni = Suono.leggi(j)
+        j.optJSONArray("animali")?.let { l -> cose.noti = (0 until l.length()).map { l.getJSONObject(it) }.associate { a -> a.getString("nome") to mantelli(a.getJSONArray("colori")) } }; cose.falsi = j.optJSONArray("falsi")?.let(::mantelli).orEmpty()
+        true
+    } catch (e: org.json.JSONException) { false }
     override fun suoni() = casa.suoni { j ->
-        if (j != null) { if (usa(j.toString())) { elenco.writeText(j.toString()); Diario.scrivi("suoni insegnati: ${campioni.suoni.count { it.si.isNotEmpty() }}") } }
+        if (j != null) { if (usa(j.toString())) { elenco.writeText(j.toString()); Diario.scrivi("suoni insegnati: ${campioni.suoni.count { it.si.isNotEmpty() }}, animali che riconosce: ${cose.noti.count { it.value.isNotEmpty() }}") } }
         else if (campioni.suoni.isEmpty() && elenco.exists()) usa(elenco.readText())
     }
 
@@ -765,7 +769,7 @@ class MainActivity : Activity(), Casa.Eventi {
             // le richieste gratuite del giorno servono soprattutto per parlare: qui al massimo trenta, non più di una ogni due minuti
             if (id == 0 || !foto || e.foto == null || e.tipo == "diretta" || descritti.size >= 30 || descritti.lastOrNull()?.let { ora - it < 120_000 } == true) return@guardia
             descritti.add(ora)
-            cose.copri(e.foto, 0) { f -> if (f != null && foto) casa.guarda(f, "Facevi la guardia da solo e hai notato questo: «${e.testo.replace(e.chi.ifEmpty { "\u0000" }, "qualcuno di casa")}». In una frase sola di massimo venti parole, chi c'è e che cosa fa? Non descrivere la stanza, i mobili o i quadri. Solo la frase.") { t -> if (t.isNotBlank()) casa.descrivi(id, t) } }
+            cose.copri(e.foto, 0) { f -> if (f != null && foto) casa.guarda(f, "Facevi la guardia da solo e hai notato questo: «${e.testo.replace(e.chi.ifEmpty { "\u0000" }, if (e.tipo == "gatto") "un gatto" else "qualcuno di casa")}». In una frase sola di massimo venti parole, chi c'è e che cosa fa? Non descrivere la stanza, i mobili o i quadri. Solo la frase.") { t -> if (t.isNotBlank()) casa.descrivi(id, t) } }
         }
     }
 
@@ -807,18 +811,28 @@ class MainActivity : Activity(), Casa.Eventi {
     private var moto = 0L; private var daMoto = 0L          // ultimo movimento, e da quando si muove qualcosa senza soste
     /** Appena arriva qualcuno guarda spesso; se dopo venti secondi si muove ancora (chi lavora lì davanti, la TV) rallenta: prima si prendeva mezzo core. */
     private fun calma(ora: Long) = ora - daMoto > 20_000 && ora - dalle > 20_000
-    private val mantelli = ArrayList<Pair<Long, FloatArray>>()          // il gatto davanti adesso
-    private val passati = HashMap<String, Long>()                       // gatto → ultima volta che l'ha visto; "" = non sa quale
-    private val gattiSalutati = HashMap<String, Long>()
+    private val mantelli = ArrayList<Pair<Long, FloatArray>>()          // il gatto davanti adesso, quando è uno solo
+    private var insieme = -60_000L                                      // quando ne ha visti due nella stessa occhiata
+    private val gattiVisti = ArrayList<Pair<Long, String>>()            // occhiate dell'ultimo mezzo minuto → chi c'era, "" = non sa quale
+    private val gattiSegnati = HashMap<String, Long>(); private val gattiSalutati = HashMap<String, Long>()
 
-    private fun gatto(g: Cose.Gatto, scatto: ByteArray?) {
+    private fun mantelli(c: org.json.JSONArray) = (0 until c.length()).map { i -> c.getJSONArray(i).let { x -> FloatArray(x.length()) { k -> x.getDouble(k).toFloat() } } }
+
+    private fun gatti(tutti: List<Cose.Gatto>, scatto: ByteArray?) {
+        val l = tutti.filterNot { Logica.falso(it.colori, cose.noti, cose.falsi) }.ifEmpty { return }
         val ora = SystemClock.elapsedRealtime()
-        mantelli.removeAll { ora - it.first > 30_000 }; mantelli.add(ora to g.colori); if (mantelli.size > 8) mantelli.removeAt(0)
-        if (mantelli.count { ora - it.first < 8000 } < 2) return          // una volta sola può essere un cuscino
-        val chi = mantelli.takeLast(3).mapNotNull { Logica.gatto(it.second, cose.noti) }.groupingBy { it }.eachCount().filter { it.value >= 2 }.keys.firstOrNull().orEmpty()
-        if (passati[chi].let { it == null || ora - it > 60_000 }) Diario.scrivi(if (chi.isEmpty()) "gatto visto" else "gatto riconosciuto")
-        passati[chi] = ora
-        if (vigila()) vedetta.gatto(ora, chi, scatto)
+        mantelli.removeAll { ora - it.first > 30_000 }
+        if (l.size > 1) { insieme = ora; mantelli.clear() } else { mantelli.add(ora to l[0].colori); if (mantelli.size > 8) mantelli.removeAt(0) }
+        // con qualcuno davanti si guarda ogni dieci secondi: due occhiate devono starci
+        gattiVisti.removeAll { ora - it.first > 25_000 }
+        val chi = l.map { it to Logica.gatto(it.colori, cose.noti).orEmpty() }.distinctBy { it.second }; chi.forEach { gattiVisti.add(ora to it.second) }
+        // una volta sola può essere un cuscino; «un gatto» senza nome solo se intanto non ne ha riconosciuto nessuno
+        for ((g, n) in chi) if (if (n.isEmpty()) gattiVisti.distinctBy { it.first }.size >= 2 && gattiVisti.all { it.second.isEmpty() } else gattiVisti.count { it.second == n } >= 2) gatto(g, n, scatto, ora)
+    }
+
+    private fun gatto(g: Cose.Gatto, chi: String, scatto: ByteArray?, ora: Long) {
+        if (gattiSegnati[chi].let { it == null || ora - it > 5 * 60_000 }) { gattiSegnati[chi] = ora; Diario.scrivi(if (chi.isEmpty()) "gatto visto" else "gatto riconosciuto"); if (chi.isNotEmpty()) casa.visto(chi) }
+        if (vigila()) vedetta.gatto(ora, chi, scatto, java.nio.ByteBuffer.allocate(4 * g.colori.size).order(java.nio.ByteOrder.LITTLE_ENDIAN).also { b -> g.colori.forEach { b.putFloat(it) } }.array())
         if (stato != Stato.RIPOSO) return
         val verso = verso(); presenza = ora; volto.guarda(-g.x * verso, g.y * verso); volto.risposta = Umore.TENEREZZA
         if (!diGiorno() || ora - (gattiSalutati[chi] ?: -SALUTO) < SALUTO || chi.isEmpty() && gattiSalutati.values.any { ora - it < 60_000 }) return
@@ -847,14 +861,16 @@ class MainActivity : Activity(), Casa.Eventi {
         val ora = SystemClock.elapsedRealtime()
         val vicini = mantelli.filter { ora - it.first < 30_000 }.map { it.second }
         Logica.presentaGatto(testo, vicini.isNotEmpty())?.let { n ->
-            if (vicini.size < 2) { risposta("Adesso non lo vedo bene. Tienilo qui davanti per qualche secondo e ridimmelo.", false); return true }
-            cose.impara(n, vicini); passati[n] = ora; gattiSalutati[n] = ora; Diario.scrivi("gatto imparato")
-            risposta("Ciao $n, piacere di conoscerti!", false); volto.risposta = Umore.TENEREZZA; return true
-        }
-        Logica.cercaGatto(testo, cose.noti.keys)?.let { n ->
-            val (chi, quando) = passati.filter { n.isEmpty() || it.key == n }.maxByOrNull { it.value } ?: run { risposta("No, da quando sono acceso non l'ho visto passare.", false); return true }
-            val m = ((ora - quando) / 60_000).toInt()
-            risposta("Sì, ${if (chi.isEmpty()) "è passato un gatto" else "ho visto $chi"} ${if (m < 2) "proprio adesso" else if (m < 60) "$m minuti fa" else if (m < 120) "un'ora fa" else "${m / 60} ore fa"}.", false); return true
+            if (ora - insieme < 30_000) { risposta("Ne vedo due insieme. Fammene vedere uno solo e ridimmelo.", false); return true }
+            val visto = vicini.size >= 2
+            if (!visto && !fidato()) return false          // può essere la televisione
+            capito(testo)
+            casa.animale(n, if (visto) vicini else emptyList()) { fatto ->
+                if (fatto) { Diario.scrivi(if (visto) "gatto imparato" else "gatto conosciuto solo di nome"); if (visto) gattiSalutati[n] = ora; suoni() }
+                risposta(if (!fatto) "Adesso la memoria non mi risponde. Ridimmelo fra un po'." else if (visto) "Ciao $n, piacere di conoscerti!" else "Va bene, $n me lo ricordo. Per riconoscerlo fammelo vedere da vicino e ridimmelo, oppure indicamelo nelle foto della plancia.", false)
+                if (fatto && visto) volto.risposta = Umore.TENEREZZA
+            }
+            return true
         }
         val dietro = Logica.guarda(testo) ?: return false
         // la TV può dire «guarda qui»: la foto parte solo se lo chiedono a lui
@@ -929,7 +945,7 @@ class MainActivity : Activity(), Casa.Eventi {
         daCancellare?.let { nome ->
             daCancellare = null
             if (!Logica.conferma(testo)) { if (Logica.comando(testo) || testo.split(' ').size > 4) return false; risposta("Va bene, quelli li tengo.", false); return true }
-            casa.dimentica(nome) { fatto -> risposta(if (fatto) "Fatto, ho cancellato anche i ricordi." else "Adesso non ci riesco, la memoria non risponde. Riprova più tardi.", false) }
+            casa.dimentica(nome) { fatto -> suoni(); risposta(if (fatto) "Fatto, ho cancellato anche i ricordi." else "Adesso non ci riesco, la memoria non risponde. Riprova più tardi.", false) }
             return true
         }
         if (mieiSuoni(testo) || mieCose(testo)) { domanda = false; return true }
@@ -946,7 +962,7 @@ class MainActivity : Activity(), Casa.Eventi {
         if (davanti == "" && viste.isNotEmpty()) Logica.presenta(testo)?.let { impara(it); return true }
         val via = Logica.dimentica(testo)?.ifEmpty { chi() } ?: return false
         if (via.isEmpty()) { risposta("Ora non ti riconosco: dimmi «dimentica» e il tuo nome.", false); return true }
-        if (volti.noti.keys.none { it.equals(via, true) } && cose.dimentica(via)) { risposta("Fatto, l'ho dimenticato.", false); return true }
+        if (fidato() && volti.noti.keys.none { it.equals(via, true) }) cose.noti.keys.firstOrNull { it.equals(via, true) }?.let { a -> risposta("Vuoi che dimentichi $a, con tutti i suoi ricordi?", true); daCancellare = a; return true }
         val nome = volti.noti.keys.firstOrNull { it.equals(via, true) } ?: return false
         val suo = nome == chi()
         voci.dimentica(nome); vestiti.dimentica(nome); parla = null

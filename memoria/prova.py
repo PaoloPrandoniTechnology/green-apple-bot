@@ -279,7 +279,70 @@ with tempfile.TemporaryDirectory() as dove:
     assert manda("eventi/etichetta", {"evento": e, "suono": c})["impara"] and len(json.loads(leggi("suoni"))["suoni"][0]["esempi"]) == 2
     try: manda("suoni", {}); assert False, "le impronte solo con la chiave"
     except urllib.error.HTTPError as e: assert e.code == 401
+    g = manda("animali/esempio", {"nome": "Romeo", "colori": [[1.0] + [0.0] * 27]}, chiave)["id"]; manda("animali/visto", {"nome": "romeo"}, chiave); assert json.loads(leggi("animali"))["animali"][0]["passaggi"] and manda("suoni", {}, chiave)["animali"][0]["nome"] == "Romeo"
+    e = manda("guardia", {"tipo": "gatto", "testo": "è passato un gatto", "foto": jpg}, chiave)["id"]; assert manda("animali/etichetta", {"evento": e, "animale": g}) == {"impara": False} and json.loads(leggi("eventi/0"))["animali"] == [{"id": g, "nome": "Romeo"}]
+    e = manda("guardia", {"tipo": "gatto", "testo": "è passato Romeo", "chi": "Romeo", "foto": jpg}, chiave)["id"]; r = json.loads(leggi("animali")); assert e in [f["id"] for f in r["animali"][0]["passaggi"][0]["foto"]] and e not in r["dubbi"] and manda("suoni", {}, chiave)["falsi"] == []
+    manda("animali/togli", {"passaggio": r["animali"][0]["passaggi"][0]["id"]}); r = json.loads(leggi("animali"))["animali"]; assert r[0]["passaggi"] == [], "via il passaggio, non l'animale"
+    manda("animali/cambia", {"id": g, "ore": 48}); manda("animali/togli", {"id": g}); assert manda("animali/assenti", {}) == {"assenti": []} and json.loads(leggi("animali"))["animali"] == []
+    for storta in ({"nome": "Romeo", "colori": [[1]]}, {"nome": "Romeo", "colori": [["x"] * 28]}, {"nome": ""}):
+        try: manda("animali/esempio", storta, chiave); assert False, storta
+        except urllib.error.HTTPError as x: assert x.code == 400
     w.shutdown(); s.mem.db.close()
+# ---- animali di casa: come le persone, e per tutti
+from animali import SOSTA, presenta
+import struct
+for frase, prima, atteso in (("Allora, segnatelo bene, quello nero si chiama Romeo, invece quella più chiara si chiama Luna.", "il nome del nostro gatto è importante", [("Romeo", "gatto", "nero"), ("Luna", "gatto", "più chiara")]),
+        ("I miei gatti si chiamano Romeo e Luna.", "", [("Romeo", "gatto", ""), ("Luna", "gatto", "")]), ("Il gatto nero è Romeo, la gatta bianca e grigia si chiama Luna", "", [("Romeo", "gatto", "nero"), ("Luna", "gatto", "bianca e grigia")]),
+        ("Abbiamo un cane che si chiama Fido", "", [("Fido", "cane", "")]), ("Romeo è il nostro gatto grigio", "", [("Romeo", "gatto", "grigio")]), ("Quello nero si chiama Romeo", "", []), ("Il gatto si chiama Romeo?", "", []),
+        ("Il gatto è fuori", "", []), ("Lui è Marco", "il gatto dorme", []), ("Il mio collega si chiama Marco", "", []), ("Il gatto di Marta si chiama Fufi", "", []), ("Mi piacciono i gatti, e lei è Anna", "", []), ("quello nero si chiama ancora così", "il gatto", [])):
+    assert presenta(frase, prima) == atteso, (frase, presenta(frase, prima))
+ora = [time.mktime((2026, 12, 24, 20, 57, 0, 0, 0, -1))]; m = Memoria(adesso=lambda: ora[0]); an = m.animali
+m.ricorda("", "guarda i miei gatti", "g1"); m.scambio("", "g1", "guarda i miei gatti", "Che belli!"); m.scambio("", "g1", "Quello nero si chiama Romeo, quella chiara si chiama Luna", "Me li segno")
+assert [a["nome"] for a in an.tutti()] == ["Luna", "Romeo"] and m.conta()["scambi"] == 0, "i nomi restano anche se non sa chi parla, il resto no"
+for giorni in (1, 400):          # il difetto del 25/12/2026: il giorno dopo non li sapeva più
+    ora[0] += giorni * GIORNO
+    for i, chi in enumerate(("Marco", "Anna", "")):
+        for j, q in enumerate(("Come si chiamano i miei gatti?", "Ti ricordi i nomi dei gatti?", "Chi è Romeo?", "Hai visto Luna?", "Parlami degli animali di casa")):
+            n = m.ricorda(chi, q, f"h{giorni}{i}{j}"); assert "Romeo" in n and "Luna" in n, (chi, q, n)
+    assert "Romeo" in m.ricorda("Marco", "ciao", f"s{giorni}"), "a chi conosce li tiene presenti subito"
+    assert m.ricorda("", "stasera a Londra piove", f"t{giorni}") == "", "alla TV niente"
+m.scambio("", "u1", "ti ho parlato dei gatti", "Certo"); assert "Romeo" in m.ricorda("", "E come si chiamano?", "u1"), "continua il discorso di prima"
+m.scambio("Marco", "u2", "Romeo ha paura dell'aspirapolvere", "Poverino"); ora[0] += 300; q = m.compito(); assert "Romeo (gatto, nero)" in q["domanda"]
+assert m.esito("u2", q["fino"], json.dumps({"animali": [{"nome": "Birba", "specie": "gatto"}, {"nome": "Marco"}, "x"], "nuovi": [{"testo": "Romeo ha paura dell'aspirapolvere", "di": "romeo", "tipo": "fatto", "importanza": 3, "parole": "timore rumore"}]}), "Marco") == 1
+assert [a["nome"] for a in an.tutti()] == ["Birba", "Luna", "Romeo"], "una persona non diventa un animale"
+ora[0] += 900 * GIORNO; assert "aspirapolvere" in m.ricorda("Anna", "di che cosa ha paura Romeo?", "u3") and "sbiadito" not in m.ricorda("Anna", "di che cosa ha paura Romeo?", "u4")
+m.dimentica("Marco"); assert "aspirapolvere" in m.ricorda("Anna", "di che cosa ha paura Romeo?", "u5"), "i ricordi del gatto non se ne vanno con chi li ha raccontati"
+with tempfile.TemporaryDirectory() as dove:
+    v = ev.Eventi(m.db, dove, lambda: ora[0]); romeo, luna = an.chiamato("romeo")["id"], an.chiamato("Luna")["id"]; tinta = lambda k: struct.pack("<28f", *[float(i == k) for i in range(28)]); b = lambda x: base64.b64encode(x).decode()
+    assert "mai riconosciuto" in m.ricorda("Anna", "dov'è Romeo?", "v0") and an.assenti() == []
+    ora[0] = time.mktime((2027, 1, 10, 8, 0, 0, 0, 0, -1)); e = v.aggiungi({"tipo": "gatto", "testo": "è passato un gatto. Dorme", "foto": jpg, "impronta": b(tinta(0))}); ora[0] += 3600
+    assert an.etichetta(e, luna) and an.etichetta(e, romeo) and [len(a["colori"]) for a in an.lista(True)] == [0, 0, 1], "ha cambiato idea: vale l'ultima"
+    assert v.lista()["eventi"][0]["testo"] == "è passato Romeo. Dorme" and an.lista()[1]["ultimo"] == 0 and an.lista()[2]["foto"] == e
+    assert "Romeo: ultimo passaggio oggi alle 08:00, oggi 1 volta" in m.ricorda("", "Hai visto Romeo?", "v1"), m.ricorda("", "Hai visto Romeo?", "v1b")
+    assert an.etichetta(e, luna) and v.lista()["eventi"][0]["testo"] == "è passata Luna. Dorme" and an.etichetta(e, romeo)
+    an.visto(romeo); ora[0] += SOSTA - 1; an.visto(romeo); assert "adesso, oggi 2 volte" in m.ricorda("Anna", "dov'è Romeo?", "v2"), "restare lì è un passaggio solo"
+    falso = v.aggiungi({"tipo": "gatto", "testo": "è passato Romeo", "chi": "Romeo", "foto": jpg, "impronta": b(tinta(3))}); assert an.etichetta(falso, 0) and "falso" == v.lista()["eventi"][0]["tipo"] and an.falsi() == [[float(i == 3) for i in range(28)]], "anche un errore insegna"
+    p = an.lista()[2]["passaggi"]; assert [[f["ok"] for f in x["foto"]] for x in p] == [[True]], "la foto col suo passaggio, confermata; quello con la sola foto sbagliata non c'è più"
+    uno, due = (v.aggiungi({"tipo": "gatto", "testo": "è passata Luna", "chi": "Luna", "foto": jpg, "impronta": b(tinta(k))}) for k in (4, 5)); an.visto(luna)
+    assert [f["ok"] for f in an.lista()[1]["passaggi"][0]["foto"]] == [False, False] and an.etichetta(uno, 0) and [f["id"] for f in an.lista()[1]["passaggi"][0]["foto"]] == [due], "una foto sbagliata su due: il passaggio resta"
+    assert an.etichetta(due, 0) and an.lista()[1]["passaggi"] == [], "tutte sbagliate: non c'è mai stata"
+    an.visto(luna); an.togli_passaggio(an.lista()[1]["passaggi"][0]["id"]); assert an.lista()[1]["passaggi"] == []
+    dubbio = v.aggiungi({"tipo": "gatto", "testo": "è passato un gatto", "foto": jpg}); v.aggiungi({"tipo": "gatto", "testo": "ho sentito un gatto che miagola", "foto": jpg}); assert an.dubbi() == [dubbio]
+    for storto in (lambda: an.esempio(romeo, b"x"), lambda: an.esempio(romeo, bytes(112)), lambda: an.esempio(99, tinta(1)), lambda: an.etichetta(999, romeo), lambda: an.nuovo("casa"), lambda: an.nuovo(" "), lambda: an.cambia(romeo, {"nome": "luna"}), lambda: an.cambia(romeo, {"ore": "x"})):
+        try: storto(); assert False, "accettato"
+        except (ValueError, struct.error): pass
+    for i in range(40): an.esempio(romeo, tinta(i % 28))
+    assert len(an.lista(True)[2]["colori"]) == 24 and [1.0] + [0.0] * 27 in an.lista(True)[2]["colori"], "l'esempio confermato su una foto resta"
+    assert len({tuple(c) for c in an.lista(True)[2]["colori"]}) == 24, "via i doppioni, restano le luci diverse"
+    ora[0] += 23 * 3600; assert an.assenti() == [], "non ancora"
+    ora[0] += 2 * 3600; assert an.assenti() == [], "il bot in questo tempo non ha visto niente: era spento"
+    v.aggiungi({"tipo": "persona", "testo": "ho visto Anna", "chi": "Anna", "foto": jpg}); an.cambia(romeo, {"avvisa": ["person.x"]}); assert [(x["nome"], x["avvisa"]) for x in an.assenti()] == [("Romeo", ["person.x"])] and an.assenti() == [], "una volta sola"
+    an.visto(romeo); ora[0] += 25 * 3600; v.aggiungi({"tipo": "voci", "testo": "voci", "foto": jpg}); assert len(an.assenti()) == 1, "è tornato e poi sparito ancora"
+    an.cambia(romeo, {"ore": 0}); an.visto(romeo); ora[0] += 99 * 3600; v.aggiungi({"tipo": "voci", "testo": "voci", "foto": jpg}); assert an.assenti() == [], "avviso spento"
+    for g in range(1, 4):
+        ora[0] = time.mktime((2027, 2, g, 7, 10, 0, 0, 0, -1)); an.visto(luna)
+    assert an.solito(luna) == [7] and "di solito passa verso le 7" in m.ricorda("Anna", "quando passa Luna?", "v9")
+    an.cambia(romeo, {"nome": "Romeone"}); assert "aspirapolvere" in m.ricorda("Anna", "di che cosa ha paura Romeone?", "v10"); m.dimentica(an.togli(romeo)); assert "aspirapolvere" not in m.ricorda("Anna", "di che cosa ha paura Romeone?", "v11") and an.lista(True)[0]["nome"] == "Birba"
 print("esempio di nota:", k.nota("Marco", "w6")); print("prove superate")
 
 if "peso" in sys.argv:

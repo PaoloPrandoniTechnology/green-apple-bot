@@ -1,5 +1,5 @@
 """Servizio HTTP della memoria (porta 8098). L'app riceve la chiave una volta sola, al primo collegamento; poi serve sempre."""
-import base64, glob, json, os, secrets, sqlite3, threading, time
+import base64, glob, json, os, secrets, sqlite3, struct, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from eventi import Eventi
 from memoria import Memoria
@@ -14,7 +14,7 @@ ultima = ["mai"]          # ultima copia riuscita da quando è acceso
 mem = Memoria(os.path.join(DATI, "memoria.db"))
 eventi = Eventi(mem.db, os.path.join(COPIE, "eventi"))          # foto e rumori sul disco grande
 suoni = Suoni(mem.db, os.path.join(COPIE, "suoni"), eventi)
-PLANCIA = ("/calma", "/indietro", "/eventi/cancella", "/eventi/pesa", "/eventi/etichetta", "/suoni/nuovo", "/suoni/cambia", "/suoni/togli", "/suoni/esempio/togli")
+PLANCIA = ("/calma", "/indietro", "/eventi/cancella", "/eventi/pesa", "/eventi/etichetta", "/suoni/nuovo", "/suoni/cambia", "/suoni/togli", "/suoni/esempio/togli", "/animali/nuovo", "/animali/cambia", "/animali/togli", "/animali/etichetta", "/animali/assenti")
 CASA = os.environ.get("CASA", "")          # indirizzo di Home Assistant: solo da lì, senza chiave, si vede e si rimette a posto il carattere
 
 
@@ -42,13 +42,17 @@ class Servizio(BaseHTTPRequestHandler):
         if pezzi[0] == "eventi" and all(p.isdecimal() for p in pezzi[1:2]):
             with blocco:          # si spedisce fuori dal blocco: uno scaricamento lento non deve far aspettare il bot
                 f = eventi.file(pezzi[1], pezzi[2]) if len(pezzi) == 3 else None
-                l = eventi.lista(int(pezzi[1]) if len(pezzi) == 2 else 0) if len(pezzi) < 3 else None
+                l = eventi.lista(int(pezzi[1]) if len(pezzi) == 2 else 0) | {"animali": [{"id": a["id"], "nome": a["nome"]} for a in mem.animali.tutti()]} if len(pezzi) < 3 else None
             return self.manda(200, l) if l else self.manda(200, f[1], f[0]) if f else self.manda(404, {})
         if pezzi[0] == "suoni" and len(pezzi) in (1, 2) and all(p.isdecimal() for p in pezzi[1:]):
             with blocco:
                 f = suoni.audio(pezzi[1]) if len(pezzi) == 2 else None
                 l = suoni.lista() if len(pezzi) == 1 else None
             return self.manda(200, l) if l else self.manda(200, f[1], f[0]) if f else self.manda(404, {})
+        if self.path == "/animali":
+            with blocco:
+                l = {"animali": mem.animali.lista(), "dubbi": mem.animali.dubbi()}
+            return self.manda(200, l)
         if self.path != "/plancia":
             return self.manda(404, {})
         with blocco:
@@ -82,7 +86,7 @@ class Servizio(BaseHTTPRequestHandler):
                     open(USATA, "w").close()
                 esito = self.fai(json.loads(corpo or b"{}"))
             self.manda(200, esito)
-        except (ValueError, KeyError, TypeError, AttributeError, OverflowError, RecursionError) as e:
+        except (ValueError, KeyError, TypeError, AttributeError, OverflowError, RecursionError, struct.error) as e:
             self.manda(400, {"errore": type(e).__name__})
         except (sqlite3.Error, OSError) as e:
             print("errore:", type(e).__name__, flush=True)
@@ -114,11 +118,41 @@ class Servizio(BaseHTTPRequestHandler):
             d["suono"] = int(d.get("suono") or 0)
             if d["suono"] and d.get("sicuro", True):
                 suoni.sentito(d["suono"])
-            return {"id": eventi.aggiungi(d)}
+            n = eventi.aggiungi(d); a = d["tipo"] == "gatto" and d.get("chi") and mem.animali.chiamato(d["chi"])
+            if a:          # la foto sta sempre dentro un passaggio
+                mem.animali.visto(a["id"])
+            return {"id": n}
         if self.path == "/mattino":
             return {"testo": eventi.mattino(str(d.get("persona") or ""))}
         if self.path == "/suoni":
-            return suoni.lista(impronte=True)
+            return suoni.lista(impronte=True) | {"animali": mem.animali.lista(impronte=True), "falsi": mem.animali.falsi()}
+        if self.path == "/animali/visto":
+            a = mem.animali.chiamato(d["nome"])
+            if a:
+                mem.animali.visto(a["id"])
+            return {}
+        if self.path == "/animali/esempio":          # insegnato a voce, con l'animale davanti
+            n = mem.animali.nuovo(d["nome"], d.get("specie") or "gatto")
+            for c in d.get("colori") or []:
+                mem.animali.esempio(n, struct.pack("<28f", *c))
+            return {"id": n}
+        if self.path == "/animali/nuovo":
+            return {"id": mem.animali.nuovo(d["nome"], d.get("specie") or "gatto", d.get("aspetto") or "")}
+        if self.path == "/animali/cambia":
+            mem.animali.cambia(d["id"], d)
+            return {}
+        if self.path == "/animali/togli":
+            if "passaggio" in d:
+                mem.animali.togli_passaggio(d["passaggio"])
+                return {}
+            a = mem.animali.chiamato(d["nome"]) if "nome" in d else None
+            nome = mem.animali.togli(a["id"] if a else d["id"])
+            mem.dimentica(nome)
+            return {}
+        if self.path == "/animali/etichetta":
+            return {"impara": mem.animali.etichetta(d["evento"], d["animale"])}
+        if self.path == "/animali/assenti":
+            return {"assenti": mem.animali.assenti()}
         if self.path == "/suoni/esempio":
             return {"id": suoni.esempio(d["suono"], base64.b64decode(d["impronta"], validate=True), True, base64.b64decode(d["audio"], validate=True) if d.get("audio") else None, d.get("simile") or 0)}
         if self.path == "/suoni/nuovo":
@@ -142,6 +176,9 @@ class Servizio(BaseHTTPRequestHandler):
                 int(d["id"])
             return {"tolti": eventi.cancella(None if d.get("tutti") else d["id"])}
         if self.path == "/dimentica":
+            a = mem.animali.chiamato(d["persona"])
+            if a:
+                mem.animali.togli(a["id"])
             eventi.dimentica(d["persona"])
             mem.dimentica(d["persona"])
             threading.Thread(target=dimentica_copie, args=(d["persona"],), daemon=True).start()

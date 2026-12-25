@@ -178,24 +178,27 @@ object Logica {
 
     /** Quale gatto è: il più simile, se lo è abbastanza e si stacca dall'altro; null se non è sicuro. */
     fun gatto(colori: FloatArray, noti: Map<String, List<FloatArray>>): String? {
-        val l = noti.map { (n, c) -> n to c.maxOf { simili(colori, it) } }.sortedByDescending { it.second }
-        return l.firstOrNull()?.takeIf { it.second >= .75f && it.second - (l.getOrNull(1)?.second ?: 0f) >= .06f }?.first
+        val l = noti.filterValues { it.isNotEmpty() }.map { (n, c) -> n to c.maxOf { simili(colori, it) } }.sortedByDescending { it.second }
+        return l.firstOrNull()?.takeIf { it.second >= .65f && it.second - (l.getOrNull(1)?.second ?: 0f) >= .1f }?.first
+    }
+    /** Somiglia a uno sbaglio corretto in plancia, e nettamente più che a un gatto di casa: un maglione nero non deve far sparire il gatto nero. */
+    fun falso(colori: FloatArray, noti: Map<String, List<FloatArray>>, falsi: List<FloatArray>): Boolean {
+        val f = falsi.maxOfOrNull { simili(colori, it) } ?: return false
+        return f >= .65f && f - (noti.values.flatten().maxOfOrNull { simili(colori, it) } ?: 0f) >= .1f
+    }
+    /** Quanto due riquadri (sinistra, sopra, destra, sotto) sono lo stesso: 0 lontani, 1 uguali. */
+    fun sovrapposti(a: FloatArray, b: FloatArray): Float {
+        val c = maxOf(0f, minOf(a[2], b[2]) - maxOf(a[0], b[0])) * maxOf(0f, minOf(a[3], b[3]) - maxOf(a[1], b[1]))
+        return c / maxOf(1f, (a[2] - a[0]) * (a[3] - a[1]) + (b[2] - b[0]) * (b[3] - b[1]) - c)
     }
 
     /** «Questo è il gatto Romeo», «la gatta si chiama Luna» → il nome. Se nella frase non c'è «gatto», [visto] dice se ne ha uno davanti. */
     fun presentaGatto(testo: String, visto: Boolean): String? {
         val t = testo.trim().trimEnd('.', '!')
         val gatto = "(?:il |la )?(?:mio |mia |nostro |nostra )?(?:gatt[oa]|gattin[oa]|mici[oa])"
-        val m = Regex("(?:guarda,? )?(?:ti presento|(?:quest[oa]|lui|lei) (?:è|si chiama)) ($gatto )?(?:che si chiama |di nome )?((?-i:\\p{Lu})\\p{L}+)", RegexOption.IGNORE_CASE).matchEntire(t)
+        val m = Regex("(?:(?:guarda|ecco|allora|senti|vedi),? )*(?:ti presento|(?:quest[oa](?: qui| qua)?(?: in braccio| davanti)?|lui|lei) (?:è|si chiama)) ($gatto )?(?:che si chiama |di nome )?((?-i:\\p{Lu})\\p{L}+)", RegexOption.IGNORE_CASE).matchEntire(t)
         val n = if (m != null) m.groupValues[2].takeIf { visto || m.groupValues[1].isNotEmpty() } else Regex("(?:$gatto|quest[oa] (?:gatt|mic)\\p{L}+) (?:si chiama|è) (\\p{L}+)", RegexOption.IGNORE_CASE).matchEntire(t)?.groupValues?.get(1)
         return n?.lowercase()?.takeIf { it !in NON_NOMI && it !in setOf("bello", "bella", "gatto", "gatta", "micio", "micia", "fuori", "nero", "nera", "bianco", "bianca", "grigio", "grigia", "rosso", "rossa", "malato", "malata") }?.replaceFirstChar(Char::uppercase)
-    }
-
-    /** «Hai visto il gatto?», «è passata Luna?» → il nome, "" per tutti, null se non chiede questo. */
-    fun cercaGatto(testo: String, noti: Collection<String>): String? {
-        val t = testo.trim().trimEnd('.', '!', '?', ' ').replace('’', '\'')
-        if (!Regex("(?:hai visto|(?:è|sono) (?:passat|venut)[oaie]|quando (?:hai visto|è passat[oa])|dov'è|dove sono)(?!\\p{L}).*", RegexOption.IGNORE_CASE).matches(t)) return null
-        return noti.firstOrNull { Regex("\\b${Regex.escape(it)}\\b", RegexOption.IGNORE_CASE).containsMatchIn(t) } ?: "".takeIf { Regex("\\b(gatt|mic)[oaie]\\b|\\bgattin[oaie]\\b", RegexOption.IGNORE_CASE).containsMatchIn(t) }
     }
 
     /** Dice di aver fatto qualcosa in casa, o promette di avvisare: vero solo se ha usato uno strumento. */

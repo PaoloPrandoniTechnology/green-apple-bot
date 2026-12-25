@@ -2,6 +2,7 @@
 ricordare pensa Gemini, a conversazione finita, con le domande che questo servizio prepara e l'app gli gira."""
 import json, math, re, sqlite3, time, unicodedata
 from datetime import date
+from animali import DI_TUTTI, NE_PARLA, QUANDO, RIPRENDE, SCHEMA as SCHEMA_ANIMALI, Animali, presenta
 from carattere import AGGETTIVI, DI_LUI, TEMI, Carattere
 
 GIORNO = 86400
@@ -64,7 +65,7 @@ class Memoria:
     def __init__(self, dove=":memory:", adesso=time.time):
         self.db = sqlite3.connect(dove, check_same_thread=False)
         self.db.row_factory = sqlite3.Row
-        self.db.executescript("pragma journal_mode=wal; pragma synchronous=normal; pragma secure_delete=on;" + SCHEMA)
+        self.db.executescript("pragma journal_mode=wal; pragma synchronous=normal; pragma secure_delete=on;" + SCHEMA + SCHEMA_ANIMALI)
         for colonna in ("tono integer default 0", "da text default ''"):          # [da]: chi c'era quando il bot ha imparato una cosa di sé
             if colonna.split()[0] not in [r[1] for r in self.db.execute("pragma table_info(fatti)")]:
                 self.db.execute("alter table fatti add column " + colonna)
@@ -78,6 +79,8 @@ class Memoria:
         self.adesso = adesso
         self.carattere = Carattere(self.db, adesso)
         self.carattere.ritrova()
+        self.animali = Animali(self.db, adesso)
+        self.discorso = {}      # conversazione -> l'ultimo scambio, per capire «e come si chiamano?»; solo in memoria
         self.elencati = {}      # conversazione -> numeri dei ricordi mostrati a Gemini: può toccare solo quelli
         self.dati = {}          # conversazione -> fatti già suggeriti: non si ripetono, e se li usa si rinforzano
 
@@ -101,7 +104,7 @@ class Memoria:
         ora, usciti = self.adesso(), []
         intero = sum(sorted(peso.values(), reverse=True)[:6])          # a voce si gira intorno alle cose: contano le sei parole più rare
         righe = self.db.execute(f"""select f.*, cerca.radici from cerca join fatti f on f.id = cerca.rowid
-            where cerca match ? and f.persona in (?, 'casa', 'robot') {'' if tutti else 'and f.al is null'} order by cerca.rank limit 80""", (" OR ".join(f'"{p}"' for p in r), persona))
+            where cerca match ? and (f.{DI_TUTTI}) {'' if tutti else 'and f.al is null'} order by cerca.rank limit 80""", (" OR ".join(f'"{p}"' for p in r), persona))
         for f in righe:
             ha = set(f["radici"].split())
             rilevanza = sum(peso[p] for p in r if p in ha) / intero
@@ -117,6 +120,7 @@ class Memoria:
         dati = self.dati.setdefault(conv, {})
         if len(self.dati) > 50:
             self.dati.pop(next(iter(self.dati)))
+        prima = self.discorso.get(conv, "")
         note, tutto = [], re.search(r"(cosa|che) (altro )?(sai|ti ricordi|ricordi) (di|su) (di )?(me|noi)\b|\bchi sono io\b|\bmi conosci\b", domanda.lower())
         if persona and "scheda" not in dati:
             dati["scheda"] = 1
@@ -124,6 +128,22 @@ class Memoria:
             s = self.db.execute("select testo from schede where persona=?", (persona,)).fetchone()
             if s:
                 note.append(s[0])
+        # gli animali di casa li conosce chiunque: a chi è riconosciuto li dice subito, agli altri (o alla TV) solo se se ne parla
+        nominati = self.animali.nomina(domanda)
+        riprende = not nominati and bool(RIPRENDE.search(domanda))
+        parla = bool(nominati or NE_PARLA.search(domanda) or riprende and (NE_PARLA.search(prima) or self.animali.nomina(prima)))
+        if self.animali.tutti() and "animali" not in dati and (persona or parla):
+            dati["animali"] = 1
+            note.append(self.animali.chi_sono())
+        for a in nominati:
+            s = self.db.execute("select testo from schede where persona=?", (a["nome"],)).fetchone()
+            if s and ("scheda", a["id"]) not in dati:
+                dati["scheda", a["id"]] = 1
+                note.append(s[0])
+        if parla and QUANDO.search(domanda):          # cambia da un momento all'altro: si ridice ogni volta
+            note += [self.animali.stato(a) for a in nominati or self.animali.nomina(prima) * riprende or self.animali.tutti()]
+        if not iniziativa:
+            self._segui(conv, domanda)
         if iniziativa or tutto:
             # una cosa in sospeso si chiede una volta a settimana, e dopo due mesi non è più il caso
             q = f"tipo='aperto' and dal > {self.adesso() - 60 * GIORNO} and id not in (select fatto from proposti where quando > {self.adesso() - 7 * GIORNO})" if iniziativa else "1"
@@ -133,7 +153,7 @@ class Memoria:
                 with self.db:
                     self.db.execute("insert or replace into proposti values(?,?)", (trovati[0][2]["id"], self.adesso()))
         else:
-            trovati = self.trova(persona, domanda, sforzo=bool(re.search(r"\b(ricordi|ricorda|avevo detto|ho detto|dicevo)\b", domanda.lower())))
+            trovati = self.trova(persona, prima + " " + domanda if riprende and len(radici(domanda)) < 2 else domanda, sforzo=bool(re.search(r"\b(ricordi|ricorda|avevo detto|ho detto|dicevo)\b", domanda.lower())))
         if DI_LUI.search(domanda):          # «cosa ti piace?»: quello che sa di sé
             trovati += [(1, 1, f) for f in self.db.execute("select * from fatti where persona='robot' and al is null order by importanza desc, dal desc limit 5")]
         for _, facile, f in trovati:
@@ -141,6 +161,11 @@ class Memoria:
                 dati[f["id"]] = [p for p in radici(f["testo"]) if p not in radici(persona)]
                 note.append(("in sospeso: " if iniziativa else "di te: " if f["persona"] == "robot" else "") + f["testo"] + f" ({self._quando(f['dal'])}{', ricordo sbiadito' if facile < 0.5 else ''}{self._colore(f)})")
         return "; ".join(note)
+
+    def _segui(self, conv, *frasi):
+        self.discorso[conv] = " ".join(x for x in frasi if x)[-600:]
+        if len(self.discorso) > 50:
+            self.discorso.pop(next(iter(self.discorso)))
 
     def _colore(self, f):
         """Il fatto resta, l'emozione no: quella brutta svanisce in un paio di mesi, quella bella dura il triplo."""
@@ -154,7 +179,13 @@ class Memoria:
     # ---- imparare
 
     def scambio(self, persona, conv, detto, risposta):
-        """[detto] vuoto: ha attaccato discorso il bot. Di chi non è riconosciuto non si tiene niente."""
+        """[detto] vuoto: ha attaccato discorso il bot. Di chi non è riconosciuto non si tiene niente, tranne i nomi degli animali di casa: quelli sono di tutti."""
+        for nome, specie, aspetto in presenta(detto, self.discorso.get(conv, "")):
+            try:
+                self.animali.nuovo(nome, specie, aspetto)
+            except ValueError:
+                pass          # si chiama come una persona
+        self._segui(conv, detto, risposta)
         if not persona:
             return
         self.carattere.scambio(persona, conv, detto, risposta)
@@ -163,7 +194,7 @@ class Memoria:
             # un ricordo si rinforza solo se è servito davvero: la risposta ne riprende le parole, e non erano già nella domanda
             chieste, sue = set(radici(detto)), set(radici(risposta))
             for n, parole in self.dati.get(conv, {}).items():
-                nuove = set(parole) - chieste if n != "scheda" else set()
+                nuove = set(parole) - chieste if isinstance(n, int) else set()
                 if nuove and len(sue & nuove) >= min(2, len(nuove)):
                     f = self.db.execute("select richiami from fatti where id=?", (n,)).fetchone()
                     if f:
@@ -186,7 +217,7 @@ class Memoria:
         # frase per frase: tutte insieme annacquano le parole e non si trova più niente
         simili = {f["id"]: f for r in righe for _, _, f in self.trova(chi, r["detto"], 5, True, bool(re.search("dimentic|scord|cancell", r["detto"].lower())))}
         for n in self.dati.get(c["conv"], {}):          # quelli di cui si è parlato, anche se con altre parole
-            f = n != "scheda" and self.db.execute("select * from fatti where id=? and al is null", (n,)).fetchone()
+            f = isinstance(n, int) and self.db.execute("select * from fatti where id=? and al is null", (n,)).fetchone()
             if f:
                 simili[n] = f
         self.elencati[chiave] = set(simili)
@@ -194,7 +225,7 @@ class Memoria:
             self.elencati.pop(next(iter(self.elencati)))
         quando = time.localtime(righe[0]["quando"])
         return {"conv": c["conv"], "persona": chi, "fino": righe[-1]["id"], "domanda": DOMANDA.format(
-            chi=chi, oggi=SETTIMANA[quando.tm_wday] + time.strftime(" %d/%m/%Y", quando), scheda=noti[0] if noti else "(vuota)",
+            chi=chi, oggi=SETTIMANA[quando.tm_wday] + time.strftime(" %d/%m/%Y", quando), scheda=noti[0] if noti else "(vuota)", animali=self.animali.chi_sono() if self.animali.tutti() else "nessuno, per quello che ne sai",
             fatti="\n".join(f"{f['id']}: {f['testo']}" for f in simili.values()) or "(nessuno)", testo=testo, temi="; ".join(t for t, _ in TEMI), tratti=", ".join(AGGETTIVI))}
 
     def _notturno(self):
@@ -239,7 +270,13 @@ class Memoria:
                 self.db.execute("delete from diario where conv=? and persona=? and id<=?", (conv, persona, fino))          # c'è scritto anche qui
                 self.db.execute("delete from schede where persona=?", (persona,))                                       # la nuova arriva qui sotto
             for n in numeri("superati"):
-                self.db.execute("update fatti set al=? where id=? and persona in (?, 'casa', 'robot')", (self.adesso(), n, persona))
+                self.db.execute(f"update fatti set al=? where id=? and ({DI_TUTTI})", (self.adesso(), n, persona))
+            for a in [] if notte else lista("animali")[:6]:
+                if isinstance(a, dict) and isinstance(a.get("nome"), str):
+                    try:
+                        self.animali.nuovo(a["nome"], a.get("specie") or "gatto", a.get("aspetto") or "")
+                    except ValueError:
+                        pass
             for f in lista("nuovi")[:12]:
                 testo = f.get("testo") if isinstance(f, dict) else None
                 if not isinstance(testo, str) or not testo.strip():
@@ -247,7 +284,10 @@ class Memoria:
                 testo, parole = testo.strip()[:300], f.get("parole")
                 cifre = re.match(r"\d{1,2}", str(f.get("importanza")))
                 importanza, fissato = max(1, min(10, int(cifre.group()) if cifre else 3)), int(f.get("sempre") is True)
-                di = persona if notte else {"casa": "casa", "robot": "robot"}.get(f.get("di"), persona)
+                animale = None if notte else self.animali.chiamato(f.get("di"))
+                di = persona if notte else animale["nome"] if animale else {"casa": "casa", "robot": "robot"}.get(f.get("di"), persona)
+                if (animale or notte and self.animali.chiamato(persona)) and f.get("tipo") not in ("episodio", "aperto"):
+                    fissato = 1          # com'è fatto uno di casa non si dimentica
                 if di == "robot" and any(re.search(rf"\b{re.escape(x[0])}\b", testo, re.I) for x in self.db.execute("select persona from legami")):
                     continue          # quello che sa di sé lo racconta a tutti: niente nomi
                 tono = f.get("tono") if f.get("tono") in (-2, -1, 1, 2) else 0
@@ -271,7 +311,7 @@ class Memoria:
 
     def _cancella(self, persona, n):
         """Dimenticare davvero: il ricordo e le frasi del diario che ne parlano."""
-        f = self.db.execute("select * from fatti where id=? and persona in (?, 'casa', 'robot')", (n, persona)).fetchone()
+        f = self.db.execute(f"select * from fatti where id=? and ({DI_TUTTI})", (n, persona)).fetchone()
         if not f:
             return
         sue = set(radici(f["testo"])) - set(radici(persona))
@@ -318,6 +358,8 @@ Scheda attuale della persona:
 Ricordi che esistono già (numero: testo):
 {fatti}
 
+Animali: {animali}.
+
 Conversazione del {oggi} (al posto di «oggi», «domani», «sabato» scrivi la data):
 {testo}
 
@@ -326,7 +368,8 @@ Poi chiediti: c'è qualcosa di cui la prossima volta domanderei com'è andata? U
 Infine il robot: se ha detto un suo gusto o una sua opinione, ha sbagliato, o gli è successa una cosa per la prima volta, è un ricordo suo ("di": "robot"), senza nomi né fatti delle persone.
 
 Rispondi SOLO con un oggetto JSON:
-{{"nuovi": [{{"testo": "frase breve e completa in terza persona, col nome (per il robot: «Al robot piace la pioggia»)", "di": "persona" | "casa" | "robot", "tipo": "fatto" | "episodio" | "aperto", "importanza": 1-10, "tono": da -2 (doloroso) a 2 (bellissimo), 0 se neutro, "sempre": true solo se ha chiesto lui di ricordarlo o è un compleanno o un'allergia, "parole": "sinonimi, verbi e parole collegate, diverse da quelle del testo, con cui potrebbe tornare in mente (compleanno: nato, compiere, festa)"}}],
+{{"nuovi": [{{"testo": "frase breve e completa in terza persona, col nome (per il robot: «Al robot piace la pioggia»)", "di": "persona" | "casa" | "robot" | nome dell'animale di casa, "tipo": "fatto" | "episodio" | "aperto", "importanza": 1-10, "tono": da -2 (doloroso) a 2 (bellissimo), 0 se neutro, "sempre": true solo se ha chiesto lui di ricordarlo o è un compleanno o un'allergia, "parole": "sinonimi, verbi e parole collegate, diverse da quelle del testo, con cui potrebbe tornare in mente (compleanno: nato, compiere, festa)"}}],
+"animali": [{{"nome": "…", "specie": "gatto", "aspetto": "colore in poche parole"}}] solo gli animali che vivono in questa casa e di cui ha detto il nome,
 "superati": [numeri dei ricordi non più veri o temi aperti ormai chiusi],
 "dimentica": [numeri dei ricordi che ha chiesto di dimenticare; in questo caso riscrivi anche la scheda senza quella cosa],
 "scheda": "chi è, gusti, lavoro, persone care, progetti, come preferisce che gli si parli: massimo 100 parole, aggiornata; stringa vuota se non cambia",
@@ -340,6 +383,7 @@ Se un ricordo che esiste già è da correggere, mettilo in "superati" e scrivi q
 Regole: importanza 8-10: famiglia, lavoro, salute degli affetti, grandi progetti; 4-7: gusti, abitudini, programmi; 1-3: piccole cose del giorno.
 "confidenza" conta solo quello che ha raccontato la persona, non le domande del robot: 0 comandi, informazioni o non ha voluto dire niente; 1 gusti e cose leggere; 2 la sua vita, come lavoro, amici, ricordi, progetti; 3 cose personali, come famiglia, salute, preoccupazioni, di cosa va fiero; 4 cose intime dette a pochi, come paure, dolori, segreti. Nel dubbio il numero più basso.
 "segni" è quello che questa conversazione insegna al robot su come stare con gli altri: gli chiedono di fare meno domande (curiosità -1), si divertono quando è vivace (esuberanza 1), parla troppo (esuberanza -1), le sue domande fanno aprire l'altro (curiosità 1), un momento delicato trattato bene (gentilezza 1). Se non insegna niente, lista vuota. Non voler dire una cosa non è un segno.
+Gli animali di casa contano come le persone: carattere, abitudini, salute e storia di ognuno sono ricordi suoi ("di": il suo nome), non di chi li racconta.
 Usa "casa" solo per cose che valgono per chiunque abiti lì. Non salvare comandi alle luci, temperature, orari e domande generiche: se c'è solo quello, le liste restano vuote.
 Mai password, codici, soldi, indirizzi, diagnosi mediche o cose intime. Non ripetere ricordi che ci sono già."""
 NOTTE = """Sei la memoria di un piccolo robot di casa. È notte: ripensi a quello che sai di questa persona e metti ordine, come fa il sonno. La persona è: {chi}.

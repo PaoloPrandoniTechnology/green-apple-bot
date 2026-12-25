@@ -122,6 +122,7 @@ flowchart TD
     ME --> PL["Plancia, solo gli adulti di casa"]
 ```
 
+- **Che gatto era.** I colori del mantello, confrontati con gli esempi che stanno nella memoria; dove c'è una persona o è buio non si decide. Ogni passaggio finisce in un registro che non scade.
 - **Chi era.** Prima il viso. Se non si vede, il colore dei vestiti di chi è stato riconosciuto da poco: resta solo nella memoria del telefono per 4 ore, e la frase comincia con «credo».
 - **La diretta** è un WebSocket che passa da Home Assistant. Se la plancia smette di farsi viva per 25 secondi, l'app chiude da sola.
 

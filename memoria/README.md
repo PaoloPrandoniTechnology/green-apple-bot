@@ -78,6 +78,7 @@ Le formule sono in [come è costruito](../docs/architettura.md#la-memoria-la-mat
 | `memoria.py` | ricordi: ripescarli, salvarli, dimenticarli; le domande per Gemini |
 | `carattere.py` | cinque tratti, umore, confidenza per persona, 26 curiosità |
 | `eventi.py` | la guardia: eventi, foto, rumori, scadenze |
+| `animali.py` | animali di casa: scheda, colori, passaggi, chi manca da troppo |
 | `suoni.py` | suoni insegnati: esempi giusti e sbagliati, reazioni |
 | `cura.py` | guarda o rimette a posto il carattere |
 | `prova.py` | le prove; `installa.sh` le esegue prima di ripartire. `python3 prova.py peso` misura la velocità con 100.000 ricordi finti |
@@ -94,13 +95,14 @@ Tutto è JSON. Le richieste dell'app sono `POST` con `Authorization: Bearer` e l
 | `/evento` | app | una carezza, uno scossone, la batteria; risponde con l'umore |
 | `/guardia`, `/mattino` | app | segna o corregge un evento; il riassunto della notte |
 | `/suoni`, `/suoni/esempio` | app | le impronte dei suoni, un esempio nuovo |
+| `/animali/visto`, `/animali/esempio` | app | un gatto riconosciuto adesso, un esempio nuovo del mantello |
 | `/plancia` (`GET`) | solo l'indirizzo di Home Assistant | numeri del carattere, mai i ricordi |
-| `/eventi…`, `/suoni/…`, `/calma`, `/indietro` | solo l'indirizzo di Home Assistant (o l'app con la chiave) | la plancia; Home Assistant controlla chi è l'utente |
+| `/eventi…`, `/suoni/…`, `/animali…`, `/calma`, `/indietro` | solo l'indirizzo di Home Assistant (o l'app con la chiave) | la plancia; Home Assistant controlla chi è l'utente |
 | `/conta` | app | quanti ricordi ci sono, quando è l'ultima copia |
 
 ## La riservatezza
 
-- I ricordi di uno non vanno a un altro. Di chi non riconosce, dal viso o dalla voce, non tiene niente.
+- I ricordi di uno non vanno a un altro. Di chi non riconosce, dal viso o dalla voce, non tiene niente, tranne i nomi degli animali di casa.
 - Ha l'istruzione di non salvare password, codici, soldi, indirizzi, diagnosi e cose intime.
 - «**Dimentica che…**» cancella davvero il ricordo e lo scambio da cui veniva. «**Dimenticami**», dopo un sì, cancella tutto di quella persona.
 - Per capire le conversazioni il testo passa da Gemini, come già le domande al robot. Il database resta a casa tua.

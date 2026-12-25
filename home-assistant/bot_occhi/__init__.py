@@ -1,6 +1,7 @@
 """Eventi della guardia e diretta del bot, solo per gli adulti di casa: chi ha una «persona» in Home Assistant collegata al proprio utente.
 Chiosco, ospiti e altri utenti ricevono 403 anche chiedendo a mano. Niente viene registrato qui: la diretta passa e basta."""
 import asyncio
+from datetime import timedelta
 import logging
 import time
 
@@ -15,6 +16,7 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import label_registry as lr
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.event import async_track_time_interval
 
 DOMAIN = "bot_occhi"
 CONFIG_SCHEMA = vol.Schema({DOMAIN: vol.Schema({vol.Required("memoria"): cv.url})}, extra=vol.ALLOW_EXTRA)
@@ -35,7 +37,7 @@ def adulto(hass, request):
 async def async_setup(hass, config):
     diretta = Diretta(hass)
     memoria = config[DOMAIN]["memoria"].rstrip("/")
-    for vista in (Elenco(hass, memoria), Pezzo(hass, memoria), Cancella(hass, memoria), Pesa(hass, memoria), Guarda(hass, diretta), Manda(hass, diretta), Suoni(hass, memoria), Suono(hass, memoria), SuoniFai(hass, memoria)):
+    for vista in (Elenco(hass, memoria), Pezzo(hass, memoria), Cancella(hass, memoria), Pesa(hass, memoria), Guarda(hass, diretta), Manda(hass, diretta), Suoni(hass, memoria), Suono(hass, memoria), SuoniFai(hass, memoria), Animali(hass, memoria), AnimaliFai(hass, memoria)):
         hass.http.register_view(vista)
     hass.data[DOMAIN] = {}
 
@@ -46,6 +48,10 @@ async def async_setup(hass, config):
     def imparo(e):
         hass.data[DOMAIN] = {**e.data, "quando": time.time()}
 
+    async def assenti(_):
+        await cerca_assenti(hass, memoria)
+
+    async_track_time_interval(hass, assenti, timedelta(minutes=10))
     hass.bus.async_listen("bot_suono", sentito)
     hass.bus.async_listen("bot_imparo", imparo)
     return True
@@ -238,6 +244,62 @@ class SuoniFai(_Memoria):
             d["reazione"] = pulita(self.hass, d["reazione"])
         r = await self.chiedi("POST", self.DOVE[cosa], json=d)
         self.hass.bus.async_fire("bot_suoni")          # il telefono rilegge l'elenco
+        return r
+
+
+# ---- animali di casa: chi sono, quando sono passati, avviso se uno non si vede da troppo
+
+async def cerca_assenti(hass, memoria):
+    guardia = hass.states.get("input_boolean.bot_sorveglia")
+    if guardia is None or guardia.state != "on":          # se non guarda nessuno, «non visto» non vuol dire niente
+        return
+    try:
+        async with async_get_clientsession(hass).post(f"{memoria}/animali/assenti", json={}, timeout=ClientTimeout(total=15)) as r:
+            r.raise_for_status()
+            assenti = (await r.json())["assenti"]
+    except (ClientError, asyncio.TimeoutError):
+        return
+    for a in assenti:
+        for n in {n for p in a["avvisa"] for n in telefoni(hass, p)}:
+            try:
+                await hass.services.async_call("notify", n, {"title": f"🐾 {a['nome']}", "message": f"Sono {a['ore']} ore che non passa davanti al bot. Può essere solo in un'altra stanza: dai un'occhiata.",
+                                                             "data": {"clickAction": "/bot-casa/gatti", "url": "/bot-casa/gatti"}}, blocking=False)
+            except Exception:
+                LOG.exception("avviso %s non riuscito", n)
+
+
+class Animali(_Memoria):
+    url = "/api/bot_occhi/animali"
+    name = "api:bot_occhi:animali"
+
+    async def get(self, request):
+        adulto(self.hass, request)
+        try:
+            async with async_get_clientsession(self.hass).get(f"{self.memoria}/animali", timeout=ClientTimeout(total=15)) as r:
+                r.raise_for_status()
+                d = await r.json()
+        except (ClientError, asyncio.TimeoutError):
+            raise web.HTTPBadGateway from None
+        d["persone"] = [{"id": s.entity_id, "nome": s.name} for s in self.hass.states.async_all("person") if telefoni(self.hass, s.entity_id)]
+        return self.json(d, headers={"Cache-Control": "private, no-store"})
+
+
+class AnimaliFai(_Memoria):
+    url = "/api/bot_occhi/animali/{cosa}"
+    name = "api:bot_occhi:animali:fai"
+
+    async def post(self, request, cosa):
+        adulto(self.hass, request)
+        try:
+            d = await request.json()
+        except ValueError:
+            raise web.HTTPBadRequest from None
+        if not isinstance(d, dict) or cosa not in ("nuovo", "cambia", "togli", "etichetta"):
+            raise web.HTTPBadRequest
+        if "avvisa" in d:
+            d["avvisa"] = [p for p in d["avvisa"] or [] if isinstance(p, str) and telefoni(self.hass, p)]
+        r = await self.chiedi("POST", f"animali/{cosa}", json=d)
+        self.hass.bus.async_fire("bot_suoni")          # il telefono rilegge anche i colori
         return r
 
 

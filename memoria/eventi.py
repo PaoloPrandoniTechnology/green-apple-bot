@@ -79,7 +79,7 @@ class Eventi:
         """La notte in due frasi, da dire a [persona] al primo saluto; "" se non è successo niente."""
         ora = self.adesso(); g = time.localtime(ora); da = time.mktime((g.tm_year, g.tm_mon, g.tm_mday, 0, 0, 0, 0, 0, -1)) - 3600
         fatti = {}          # una riga per ogni cosa diversa; gli ultimi minuti sono già adesso, dopo le 8 è giorno
-        for r in self.db.execute("select * from guardia where quando>=? and quando<? and tipo not in ('diretta','ignoto') and (?='' or chi!=? collate nocase) order by quando", (da, min(ora - 600, da + 9 * 3600), persona, persona)):
+        for r in self.db.execute("select * from guardia where quando>=? and quando<? and tipo not in ('diretta','ignoto','falso') and (?='' or chi!=? collate nocase) order by quando", (da, min(ora - 600, da + 9 * 3600), persona, persona)):
             fatti.setdefault(re.sub(r" \(.*?\)", "", r["testo"].split(". ")[0]), r)
         if not fatti:
             return ""
@@ -143,7 +143,7 @@ class Eventi:
             return ""
         ora = self.adesso(); g = time.localtime(ora); oggi = time.mktime((g.tm_year, g.tm_mon, g.tm_mday, 0, 0, 0, 0, 0, -1))
         da, a = (oggi - GIORNO, oggi) if "ieri" in d.split() else (oggi - 7 * GIORNO, ora + 1) if "settimana" in d else (oggi if g.tm_hour >= 6 else oggi - GIORNO / 2, ora + 1)
-        righe = self.db.execute("select * from guardia where quando>=? and quando<? and tipo!='diretta' order by id desc", (da, a)).fetchall()
+        righe = self.db.execute("select * from guardia where quando>=? and quando<? and tipo not in ('diretta','falso') order by id desc", (da, a)).fetchall()
         cerca = [t for t, radici in TIPI.items() if any(p.startswith(x) for p in d.split() for x in radici.split())]
         nomi = [r for r in righe if r["chi"] and piano(r["chi"]) in d.split()]
         scelti = [r for r in righe if r["suono"] in suoni] if suoni else nomi or [r for r in righe if r["tipo"] in cerca or "rumore" in cerca and (r["audio"] or "ho sentito" in r["testo"]) or "persona" in cerca and r["tipo"] == "sconosciuto"] or ([] if cerca and "successo" not in d else righe)

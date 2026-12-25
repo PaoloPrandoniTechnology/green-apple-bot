@@ -55,6 +55,11 @@ class Memoria(private val pref: SharedPreferences, http: OkHttpClient) {
     fun guardia(e: Evento, poi: (Int) -> Unit) {
         chiama(calmo, "guardia", JSONObject().put("tipo", e.tipo).put("testo", e.testo).put("chi", e.chi).put("importanza", e.importanza).put("foto", b(e.foto)).put("audio", b(e.wav)).put("suono", e.suono).put("sicuro", e.sicuro).put("impronta", b(e.impronta))) { poi(it?.optInt("id") ?: 0) }
     }
+    /** Un animale di casa davanti alla telecamera, riconosciuto. */
+    fun visto(nome: String) = chiama(calmo, "animali/visto", JSONObject().put("nome", nome)) {}
+    /** Uno presentato a voce, coi colori del mantello se lo si vede. */
+    fun animale(nome: String, colori: List<FloatArray>, poi: (Boolean) -> Unit) =
+        chiama(calmo, "animali/esempio", JSONObject().put("nome", nome).put("colori", org.json.JSONArray(colori.map { c -> org.json.JSONArray(c.map { it.toDouble() }) }))) { poi(it != null) }
     fun identifica(id: Int, chi: String) = chiama(calmo, "guardia", JSONObject().put("id", id).put("chi", chi)) {}
     fun descrivi(id: Int, testo: String) = chiama(calmo, "guardia", JSONObject().put("id", id).put("testo", testo)) {}
 

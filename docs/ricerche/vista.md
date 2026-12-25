@@ -14,6 +14,8 @@ Nel piano gratuito Google può usare quello che riceve per migliorare i suoi pro
 
 ## I gatti
 
+> Dalla 1.10 è cambiato: vedi [gli animali di casa](gatti.md).
+
 NanoDet trova il gatto; per dire **quale** gatto si confrontano i colori del mantello, in un'impronta di numeri che resta nel telefono. Si insegna mettendogli il gatto davanti e
 dicendo «questo è il gatto …». La luce si pareggia prima del confronto.
 

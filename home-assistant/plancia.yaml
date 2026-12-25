@@ -94,6 +94,14 @@ views:
       tap_action:
         action: navigate
         navigation_path: /bot-casa/suoni
+    - type: shortcut
+      label: Gatti
+      icon: mdi:cat
+      grid_options:
+        columns: full
+      tap_action:
+        action: navigate
+        navigation_path: /bot-casa/gatti
   - type: grid
     cards:
     - type: heading
@@ -573,3 +581,30 @@ views:
     - type: markdown
       text_only: true
       content: 'Riconosce bene i suoni con delle note: citofono, campanello, lavatrice, forno. I rumori senza note, come un colpo o l''acqua che scorre, non si possono insegnare. Le voci non vengono mai salvate.'
+- title: Gatti
+  path: gatti
+  icon: mdi:cat
+  type: sections
+  max_columns: 2
+  sections:
+  - type: grid
+    cards:
+    - type: heading
+      heading: Gli animali di casa
+      icon: mdi:cat
+    - type: custom:bot-gatti
+  - type: grid
+    cards:
+    - type: heading
+      heading: Come impara a riconoscerli
+      icon: mdi:school
+    - type: markdown
+      content: |-
+        1. Tocca «Aggiungi un animale» e scrivi come si chiama. Oppure diglielo a voce: «il gatto nero si chiama …».
+        2. Nelle foto della **Guardia** tocca il nome giusto sotto «è passato un gatto». Bastano tre o quattro foto, con luci diverse.
+        3. Apri **i passaggi** di un gatto: sotto ogni foto tocca «Giusto» o «Sbagliato». Anche «Non è un gatto» gli insegna qualcosa.
+
+        **Se non è sicuro non dà un nome**: scrive solo «un gatto».
+    - type: markdown
+      text_only: true
+      content: 'Il bot vede solo la stanza dove sta e al buio non distingue i colori: se non vede un gatto da un giorno, può essere semplicemente altrove. L''avviso arriva una volta sola, finché non lo rivede. Le ore si cambiano con «Modifica».'

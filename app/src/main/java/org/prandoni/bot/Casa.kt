@@ -317,6 +317,8 @@ class Casa(private val pref: SharedPreferences, private val eventi: Eventi) {
     fun suoni(poi: (JSONObject?) -> Unit) = memoria.suoni(poi)
     fun esempio(suono: Int, impronta: ByteArray, wav: ByteArray?, simile: Float, poi: (Boolean) -> Unit) = memoria.esempio(suono, impronta, wav, simile, poi)
     fun identifica(id: Int, chi: String) = memoria.identifica(id, chi)
+    fun visto(nome: String) { if (!finta) memoria.visto(nome) }
+    fun animale(nome: String, colori: List<FloatArray>, poi: (Boolean) -> Unit) = if (finta) poi(true) else memoria.animale(nome, colori, poi)
     fun nuovoSuono(nome: String, poi: (Int) -> Unit) = memoria.nuovoSuono(nome, poi)
     fun frase(suono: Int, frase: String, poi: (Boolean) -> Unit) = memoria.frase(suono, frase, poi)
     fun mattino(persona: String, poi: (String) -> Unit) = memoria.mattino(persona, poi)
@@ -458,8 +460,8 @@ class Casa(private val pref: SharedPreferences, private val eventi: Eventi) {
                 if (c != null && !eventi.sospeso(c)) { rinuncia(); eventi.risposta("Per questa cosa chiamami per nome, così sono sicuro che lo chiedi a me.", false) }
                 else if (c != null) { eventi.risposta(if ('?' in parole) parole else "Prima di farlo mi serve un sì. Confermi?", true) }
                 else if (parole.isNotBlank()) eventi.risposta(parole, it.optBoolean("continue_conversation"))
-                // quello che non era per lui non si ricorda, e neanche gli ordini alla casa e chi non è riconosciuto; [detto] vuoto = ha cominciato lui
-                if (di.isNotEmpty() && !Logica.zitto(parole) && !Logica.comando(detto) && !d.optBoolean("processed_locally")) if (!finta) memoria.scambio(di, filo, detto, parole)
+                // quello che non era per lui non si ricorda, e neanche gli ordini alla casa; di chi non è riconosciuto il server tiene solo i nomi degli animali di casa; [detto] vuoto = ha cominciato lui
+                if (!Logica.zitto(parole) && !Logica.comando(detto) && !d.optBoolean("processed_locally")) if (!finta) memoria.scambio(di, filo, detto, parole)
             }
             "error" -> if (!altroModello()) { Diario.scrivi("pipeline: ${d.optString("code")}"); chiudiGiro(); eventi.finita(d.optString("code")) }
             "run-end" -> if (chiudiGiro()) eventi.finita(null)

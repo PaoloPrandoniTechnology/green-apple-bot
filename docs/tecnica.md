@@ -4,7 +4,7 @@ Per chi vuole cambiare il codice: file, prove e misure. Gli schemi e le formule 
 
 App Android in Kotlin, scritta da zero. L'idea viene da [Orbit](https://github.com/dinosaurmike/Orbit); il codice è tutto nostro.
 
-> Stato al 25/12/2026: versione 1.9 installata sul Note 8 e collegata a Home Assistant. **Da fare:** taratura con le voci di casa
+> Stato al 25/12/2026: versione 1.10 installata sul Note 8 e collegata a Home Assistant. **Da fare:** taratura con le voci di casa
 > sulla mensola vera (parola di attivazione e riconoscimento della voce), verso dello sguardo (destra/sinistra) da controllare.
 
 ## Come funziona
@@ -134,8 +134,16 @@ Un avviso arriva all'app con l'evento `bot_avviso`; se nessuno lo sente, l'app r
 
 ## La vista (dalla 1.4)
 
-`Cose.kt`: NanoDet con OpenCV, circa 200 ms per immagine, e impronta del mantello dei gatti (`gatti.json`, solo nel telefono). Le foto per Gemini passano da `copri` (visi coperti), poi
+`Cose.kt`: NanoDet con OpenCV, circa 200 ms per immagine, e impronta del mantello dei gatti. Le foto per Gemini passano da `copri` (visi coperti), poi
 `script.bot_guarda` ([`vista.yaml`](../home-assistant/vista.yaml)); Home Assistant le cancella appena arriva la risposta. Tutto spento se `input_boolean.bot_foto` è spento. Prove: [vista](ricerche/vista.md).
+
+## Gli animali di casa (dalla 1.10)
+
+Scelte e misure: [gli animali di casa](ricerche/gatti.md). Il server tiene tutto in `memoria/animali.py`: scheda, esempi del mantello, passaggi. I loro ricordi stanno in `fatti`, col nome dell'animale al posto
+della persona, e valgono per tutti (`DI_TUTTI`). `presenta()` capisce «il gatto nero si chiama …» senza passare da Gemini, così il nome è salvo subito.
+Il telefono prende nomi e colori da `/suoni` (`Cose.noti`), decide in `Logica.gatto` e manda i passaggi a `/animali/visto`; la foto di un evento porta con sé l'impronta, così in plancia basta toccare il nome.
+Un evento con un nome apre o allunga il passaggio, quindi la foto ci sta sempre dentro. `sicuro` = 2 vuol dire confermato da qualcuno; gli sbagli stanno in `mantelli` con `animale` = 0, vanno al telefono come `falsi` e li usa `Logica.falso`.
+In Home Assistant la carta `bot-gatti` e `cerca_assenti` in `bot_occhi`, ogni 10 minuti e solo con la guardia accesa. Il server sa accordare solo i nomi che finiscono in «a» («è passata Luna»).
 
 ## La guardia e la diretta (dalla 1.5)
 

@@ -82,10 +82,10 @@ class Vedetta(private val segnala: (Evento) -> Unit) {
         })
     }
 
-    fun gatto(ora: Long, nome: String, scatto: ByteArray?) {
+    fun gatto(ora: Long, nome: String, scatto: ByteArray?, colori: ByteArray? = null) {
         val k = "gatto $nome"; val gia = fresco(visti, k, ora, 10) || nome.isEmpty() && visti.any { it.key.startsWith("gatto ") && ora - it.value < 600_000 }
         visti[k] = ora
-        if (!gia) segnala(Evento("gatto", if (nome.isEmpty()) "è passato un gatto" else "è passato $nome", 1, nome, scatto))
+        if (!gia) segnala(Evento("gatto", if (nome.isEmpty()) "è passato un gatto" else "è passat${if (nome.endsWith("a")) "a" else "o"} $nome", 1, nome, scatto, impronta = colori))
     }
 
     fun rumore(ora: Long, r: Rumore, wav: ByteArray?, voci: Boolean, scatto: ByteArray?, suono: Int = 0, impronta: ByteArray? = null) {

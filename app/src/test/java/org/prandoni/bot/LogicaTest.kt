@@ -245,10 +245,14 @@ class LogicaTest {
         assertEquals("Romeo", Logica.presentaGatto("Questo è il gatto Romeo.", false)); assertEquals("Luna", Logica.presentaGatto("La gatta si chiama Luna", false)); assertEquals("Luna", Logica.presentaGatto("Lei è Luna!", true))
         for (t in listOf("Questo è Marco", "Il gatto è fuori", "Questo è bello")) assertNull(t, Logica.presentaGatto(t, false))
         for (t in listOf("Questo è bellissimo", "questa è casa mia", "Questa è buona!")) assertNull("$t, col gatto davanti", Logica.presentaGatto(t, true))
-        assertEquals("", Logica.cercaGatto("Hai visto il gatto?", listOf("Luna"))); assertEquals("Luna", Logica.cercaGatto("È passata Luna?", listOf("Luna"))); assertNull(Logica.cercaGatto("Hai visto che bel film?", listOf("Luna")))
+        for (t in listOf("Allora, questo è Romeo", "Questo qui in braccio si chiama Romeo", "Ecco, ti presento Romeo")) assertEquals(t, "Romeo", Logica.presentaGatto(t, true))
+        val a = floatArrayOf(0f, 0f, 10f, 10f); assertEquals(1f, Logica.sovrapposti(a, a), .01f); assertEquals(0f, Logica.sovrapposti(a, floatArrayOf(20f, 0f, 30f, 10f)), 0f); assertEquals(1 / 3f, Logica.sovrapposti(a, floatArrayOf(5f, 0f, 15f, 10f)), .01f)
+        assertNull("nessun esempio", Logica.gatto(FloatArray(28), mapOf("Luna" to emptyList())))
         fun tinta(vararg p: Triple<Int, Int, Int>) = Logica.mantello(ByteArray(300) { i -> p[i / 3 % p.size].toList()[i % 3].toByte() })
         val nero = tinta(Triple(0, 0, 20)); val rosso = tinta(Triple(10, 150, 180), Triple(10, 150, 120)); val noti = mapOf("Luna" to listOf(nero), "Romeo" to listOf(rosso))
         assertEquals("Romeo", Logica.gatto(tinta(Triple(12, 140, 170), Triple(10, 150, 120), Triple(0, 10, 200)), noti)); assertEquals("Luna", Logica.gatto(nero, noti)); assertNull(Logica.gatto(tinta(Triple(0, 10, 220)), noti))
+        val cuscino = tinta(Triple(100, 200, 200)); assertTrue(Logica.falso(cuscino, noti, listOf(cuscino))); assertFalse("mai corretto", Logica.falso(cuscino, noti, emptyList()))
+        assertFalse("un maglione nero non fa sparire il gatto nero", Logica.falso(nero, noti, listOf(nero))); assertFalse(Logica.falso(rosso, noti, listOf(cuscino)))
     }
 
     @Test fun assistente() {

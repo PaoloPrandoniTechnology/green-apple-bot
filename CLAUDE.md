@@ -55,7 +55,15 @@ App Android (Kotlin, View/Canvas) per un Galaxy Note 8 su una mensola. Codice, p
   Che cosa è delicato lo dicono le etichette in Home Assistant. Nelle prove mai muovere serrature o cancelli veri.
 - Timer, promemoria, avvisi su quello che succede e sulle anomalie.
 - **La confidenza** è diversa per ogni persona e cresce più in fretta se si parla di cose personali, non solo col numero di chiacchierate.
-- **Vista**: riconosce i due gatti, il piatto, il frigorifero. Le foto vanno a Google solo se `input_boolean.bot_foto` è acceso e coi visi coperti. I nomi dei gatti mai su GitHub.
+- **Vista**: riconosce i gatti, il piatto, il frigorifero. Le foto vanno a Google solo se `input_boolean.bot_foto` è acceso e coi visi coperti. I nomi dei gatti mai su GitHub.
+
+## Gli animali di casa sono come le persone (richiesta del proprietario, 25/12/2026)
+
+- I nomi non si dimenticano **mai** e valgono per chiunque chieda, anche una voce non riconosciuta. Tutto sta in `memoria/animali.py`; ricerca e misure in `docs/ricerche/gatti.md`.
+- Se non è sicuro dice «un gatto», mai un nome a caso. Se cambi soglie o impronta rifai il banco con foto vere: `COLORI` in `animali.py` e `mantello()` in `Logica.kt` devono avere gli stessi numeri.
+- **Ogni passaggio ha le foto e si conferma o si corregge** (richiesta del proprietario, 25/12/2026): ogni risposta deve migliorare il riconoscimento, anche «non è un gatto».
+- L'avviso «non si vede» è uno solo, regolabile, e dice sempre che può essere in un'altra stanza.
+- Nei documenti, nelle prove e nelle schermate solo nomi inventati (Luna, Romeo).
 
 ## Fa la guardia (richieste del proprietario, 24/12/2026)
 

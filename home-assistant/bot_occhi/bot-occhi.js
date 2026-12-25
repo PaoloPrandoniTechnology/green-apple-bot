@@ -1,7 +1,7 @@
 // Carta «bot-occhi» per la plancia del bot: diretta ed eventi della guardia. Va in /config/www/bot-occhi.js, risorsa di tipo modulo.
 const api = "bot_occhi/";
 const testo = (t) => { const d = document.createElement("span"); d.textContent = t; return d.innerHTML; };
-const ICONE = { persona: "mdi:account", sconosciuto: "mdi:account-question", gatto: "mdi:cat", oggetto: "mdi:package-variant", voci: "mdi:account-voice", suono: "mdi:music-note", ignoto: "mdi:help-circle-outline", rumore: "mdi:volume-medium", gatto_voce: "mdi:cat", segnale: "mdi:alarm", insiste: "mdi:alarm-light", vetro: "mdi:glass-fragile", allarme: "mdi:alarm-light", urlo: "mdi:bullhorn", cane: "mdi:dog", pianto: "mdi:emoticon-cry", campanello: "mdi:bell-ring", telefono: "mdi:phone-ring", porta: "mdi:door", colpo: "mdi:flash", diretta: "mdi:broadcast" };
+const ICONE = { persona: "mdi:account", sconosciuto: "mdi:account-question", gatto: "mdi:cat", oggetto: "mdi:package-variant", voci: "mdi:account-voice", suono: "mdi:music-note", ignoto: "mdi:help-circle-outline", rumore: "mdi:volume-medium", gatto_voce: "mdi:cat", segnale: "mdi:alarm", insiste: "mdi:alarm-light", vetro: "mdi:glass-fragile", allarme: "mdi:alarm-light", urlo: "mdi:bullhorn", cane: "mdi:dog", pianto: "mdi:emoticon-cry", campanello: "mdi:bell-ring", telefono: "mdi:phone-ring", porta: "mdi:door", colpo: "mdi:flash", diretta: "mdi:broadcast", falso: "mdi:eye-off-outline" };
 const LIVELLI = { 1: ['mdi:star-outline', 'Poco importante, resta 30 giorni'], 2: ['mdi:star-half-full', 'Medio, resta un anno'], 3: ['mdi:star', 'Importante, resta per sempre'] };
 const STILE = `<style>
   [hidden] { display: none !important }
@@ -105,6 +105,7 @@ class BotOcchi extends HTMLElement {
     if (l !== this.$(".lista")) return;          // intanto è ricominciato da capo
     if (!this.ultimo) { this.totale = r.tutti; this.primo = r.eventi[0]?.id ?? 0; }
     this.$(".nota").textContent = r.tutti ? `${r.tutti} event${r.tutti === 1 ? "o" : "i"}` : "Ancora nessun evento.";
+    this.animali = r.animali || [];
     for (const e of this.quanti ? r.eventi.slice(0, this.quanti) : r.eventi) this.riga(e);
     this.ultimo = r.eventi.at(-1)?.id ?? 0; this.$(".altri").hidden = this.quanti || r.eventi.length < 40; this.$(".tutti").hidden = this.quanti || !r.tutti;
   }
@@ -117,7 +118,8 @@ class BotOcchi extends HTMLElement {
     if (e.foto) { const b = d.querySelector(".img"); const o = new IntersectionObserver(async (v) => { if (!v[0].isIntersecting) return; o.disconnect(); const u = await this.scarica(e.id, "foto"); if (!u) return; b.innerHTML = `<img alt="">`; b.firstChild.src = u; b.onclick = () => { this.$("dialog img").src = u; this.$("dialog").showModal(); }; }); o.observe(d); }
     if (e.audio) { const b = document.createElement("button"); b.innerHTML = `<ha-icon icon="mdi:play"></ha-icon>Ascolta`; b.style.cssText = "display:flex;margin-top:6px"; b.onclick = async () => { const u = await this.scarica(e.id, "audio"); if (!u) return; const a = document.createElement("audio"); a.controls = true; a.src = u; b.replaceWith(a); a.play(); }; d.children[1].append(b); }
     // ogni risposta è un esempio in più: così la volta dopo si sbaglia meno
-    if (e.suono || e.impara) {
+    if ((e.tipo === "gatto" && !e.suono || e.tipo === "falso") && !e.testo.startsWith("ho sentito")) quale(this._hass, this.animali, e, d.children[1]);
+    else if (e.suono || e.impara) {
       const f = document.createElement("div"); f.className = "fila"; f.style.marginTop = "6px"; d.children[1].append(f);
       const di = async (n) => { f.textContent = "Un attimo…"; try { const r = await suoni(this._hass, "etichetta", { evento: e.id, suono: n }); f.textContent = r.impara ? "Grazie, ora lo riconosco meglio." : "Corretto. Senza audio però non posso impararlo."; } catch { f.textContent = "Non ci sono riuscito, riprova."; } };
       const b = (t, c, fai) => { const x = document.createElement("button"); x.textContent = t; x.className = c; x.onclick = fai; f.append(x); };
@@ -135,6 +137,18 @@ customElements.get("bot-occhi") || customElements.define("bot-occhi", BotOcchi);
 
 // ---- suoni: elenco, insegnamento e reazioni
 const suoni = (h, cosa, d) => h.callApi("POST", `${api}suoni/${cosa}`, d);
+const animali = (h, cosa, d) => h.callApi("POST", `${api}animali/${cosa}`, d);
+/** Era giusto? Ogni risposta, anche «non è un gatto», è un esempio in più con la luce di quel momento. [dopo] = ha risposto. */
+const quale = (h, tutti, e, dove, dopo) => {
+  const f = document.createElement("div"); f.className = "fila"; f.style.marginTop = "6px"; f.setAttribute("role", "status"); dove.append(f);
+  const di = async (n) => { f.textContent = "Un attimo…"; try { const r = await animali(h, "etichetta", { evento: e.id, animale: n }); f.textContent = r.impara ? "Grazie, ho imparato." : "Segnato. Questa foto è vecchia e non mi insegna i colori."; dopo?.(); } catch { f.textContent = "Non ci sono riuscito, riprova."; } };
+  const b = (t, icona, fai, si) => { const x = document.createElement("button"); x.innerHTML = icona ? `<ha-icon icon="${icona}"></ha-icon>` : ""; x.append(t); x.onclick = fai; if (si) x.className = "ok"; f.append(x); };
+  const chiedi = () => { f.textContent = ""; for (const a of tutti) if (a.nome !== e.chi) b(`È ${a.nome}`, "", () => di(a.id), true); if (!tutti.length) b("Dagli un nome", "", () => { location.href = "/bot-casa/gatti"; }); if (e.tipo !== "falso") b("Non è un gatto", "", () => di(0)); };
+  const lui = tutti.find((a) => a.nome === e.chi);
+  if (e.tipo === "falso" || e.sicuro === 2) { const t = document.createElement("small"); t.className = "nota"; t.textContent = e.tipo === "falso" ? "Corretto da voi" : "✓ Confermato"; f.append(t); b("Cambia", "", chiedi); }
+  else if (lui) { b("Giusto", "mdi:check", () => di(lui.id), true); b("Sbagliato", "mdi:close", chiedi); }
+  else chiedi();
+};
 const foglio = (dove, html) => { const d = document.createElement("dialog"); d.className = "foglio"; d.innerHTML = html; dove.append(d); d.addEventListener("close", () => d.remove()); d.showModal(); return d; };
 /** Che suono era? Il numero, 0 = nessuno di questi, null = ci ha ripensato. */
 const scegli = async (dove, h, adesso) => {
@@ -217,5 +231,82 @@ class BotSuoni extends HTMLElement {
     }, 1200);
   }
 }
+/** Gli animali di casa: chi sono, quando sono passati negli ultimi sette giorni, avviso se uno manca. */
+class BotGatti extends HTMLElement {
+  setConfig() { if (!this.shadowRoot) this.attachShadow({ mode: "open" }); }
+  getCardSize() { return 8; }
+  getGridOptions() { return { columns: "full" }; }
+  set hass(h) { const primo = !this._hass; this._hass = h; if (primo) this.leggi(); }
+  connectedCallback() { this.ogni = setInterval(() => { if (!document.hidden && !this.shadowRoot.querySelector("dialog[open]")) this.leggi(); }, 60000); if (this._hass) this.leggi(); }
+  disconnectedCallback() { clearInterval(this.ogni); Object.values(this.foto || {}).forEach(URL.revokeObjectURL); this.foto = {}; }
+  quando(t) {
+    if (!t) return "ancora nessun passaggio";
+    const m = Math.round((Date.now() / 1000 - t) / 60); if (m < 2) return "davanti al bot adesso"; if (m < 60) return `ultimo passaggio ${m} minuti fa`;
+    const g = new Date(t * 1000), oggi = new Date().toDateString() === g.toDateString(), ora = g.toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" });
+    return oggi ? `ultimo passaggio oggi alle ${ora}` : `ultimo passaggio ${g.toLocaleDateString("it-IT", { weekday: "long", day: "numeric", month: "long" })} alle ${ora}`;
+  }
+  async leggi() {
+    const r = this.shadowRoot; let d;
+    try { d = await this._hass.callApi("GET", api + "animali"); } catch (e) { r.innerHTML = `${STILE}<ha-card><span class="nota" role="status">${e.status_code === 403 ? "Li vedono solo gli adulti di casa." : "La memoria del bot non risponde."}</span></ha-card>`; return; }
+    const uguale = JSON.stringify(d); if (uguale === this.prima && r.querySelector(".tutti")) return this.quandi(d);          // niente di nuovo: non si tocca quello che si sta guardando
+    this.prima = uguale; this.persone = d.persone; this.d = d;
+    r.innerHTML = `${STILE}<style>.dubbi:not(:empty){padding-bottom:16px;margin-bottom:16px;border-bottom:1px solid var(--divider-color)}.passaggi{grid-column:1/-1}.passaggi summary{min-height:44px;display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:500}.passaggi summary:focus-visible{outline:3px solid var(--primary-color)}.pas{padding:10px 0;border-top:1px solid var(--divider-color)}.scatto{display:grid;grid-template-columns:132px 1fr;gap:12px;align-items:center;margin-top:8px}.scatto .viso{width:132px;height:99px;padding:0;border:0;border-radius:12px}.gatto{display:grid;grid-template-columns:96px 1fr;gap:12px;padding:16px 0;border-top:1px solid var(--divider-color)}.gatto:first-child{border:0;padding-top:0}.viso{width:96px;height:96px;border-radius:12px;background:var(--secondary-background-color);display:grid;place-items:center;overflow:hidden}.viso img{width:100%;height:100%;object-fit:cover}.gatto h2{margin:0;font-size:1.25rem}.gatto p{margin:4px 0}.settimana{grid-column:1/-1;display:grid;grid-template-columns:auto 1fr;gap:4px 8px;align-items:center;font-size:.8rem}.riga{position:relative;height:14px;border-radius:7px;background:var(--secondary-background-color)}.riga i{position:absolute;top:0;bottom:0;min-width:6px;border-radius:3px;background:var(--primary-color)}.ore{display:flex;justify-content:space-between;color:var(--secondary-text-color)}</style><ha-card><div class="dubbi"></div><div class="tutti"></div><div class="fila" style="margin-top:12px"><button class="ok nuovo"><ha-icon icon="mdi:plus"></ha-icon>Aggiungi un animale</button></div><dialog class="grande"><img alt="Foto del passaggio, ingrandita"></dialog></ha-card>`;
+    r.querySelector(".grande").onclick = (e) => e.currentTarget.close();
+    r.querySelector(".nuovo").onclick = () => this.apri(null); const l = r.querySelector(".tutti");
+    if (!d.animali.length) l.innerHTML = `<p class="nota">Ancora nessuno. Aggiungi un nome, poi nella vista Guardia indicalo nelle foto.</p>`;
+    for (const a of d.animali) {
+      const x = document.createElement("div"); x.className = "gatto";
+      x.innerHTML = `<div class="viso"><ha-icon icon="${a.specie === "cane" ? "mdi:dog" : a.specie === "gatto" ? "mdi:cat" : "mdi:paw"}"></ha-icon></div><div><h2>${testo(a.nome)}</h2><p><b class="ultimo">${testo(this.quando(a.ultimo).replace(/^./, (c) => c.toUpperCase()))}</b></p><p class="nota">${testo([a.aspetto, a.solito.length && "di solito passa verso le " + a.solito.join(" e le "), a.esempi ? (a.esempi === 1 ? "1 esempio" : a.esempi + " esempi") + " per riconoscerlo" : "da insegnare: indicalo nelle foto della Guardia"].filter(Boolean).join(" · "))}</p>${a.scheda ? `<p>${testo(a.scheda)}</p>` : ""}<button class="mod">Modifica</button></div><div class="settimana"></div>`;
+      x.querySelector(".mod").onclick = () => this.apri(a); const s = x.querySelector(".settimana");
+      for (let g = 6; g >= 0; g--) {
+        const da = new Date(); da.setHours(0, 0, 0, 0); da.setDate(da.getDate() - g); const i = da / 1000, p = a.passaggi.filter((q) => q.a >= i && q.da < i + 86400);
+        s.insertAdjacentHTML("beforeend", `<span>${g ? da.toLocaleDateString("it-IT", { weekday: "short", day: "numeric" }) : "Oggi"}</span><div class="riga" role="img" aria-label="${p.length === 1 ? "1 passaggio" : p.length + " passaggi"}">${p.map((q) => { const u = Math.max(0, (q.da - i) / 864), z = Math.min(100, (q.a - i) / 864); return `<i style="left:${u}%;width:${z - u}%" title="${new Date(q.da * 1000).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" })}"></i>`; }).join("")}</div>`);
+      }
+      s.insertAdjacentHTML("beforeend", `<span></span><div class="ore"><span>0</span><span>6</span><span>12</span><span>18</span><span>24</span></div>`); l.append(x);
+      if (a.foto) this.viso(a.foto, x.querySelector(".viso"));
+      if (a.passaggi.length) x.append(this.passaggi(a));
+    }
+    if (d.dubbi?.length && d.animali.length) {
+      const x = r.querySelector(".dubbi"); x.innerHTML = `<h3>Chi è?</h3><p class="nota">Questi non li ha riconosciuti. Dimmi tu chi sono, così impara.</p>`;
+      for (const n of d.dubbi) x.append(this.scatto({ id: n, chi: "", tipo: "gatto" }));
+    }
+  }
+  quandi(d) { this.shadowRoot.querySelectorAll(".ultimo").forEach((b, i) => (b.textContent = this.quando(d.animali[i].ultimo).replace(/^./, (c) => c.toUpperCase()))); }
+  /** I passaggi della settimana, dal più recente: le foto, e se il nome è giusto. */
+  passaggi(a) {
+    const s = document.createElement("details"), fare = a.passaggi.flatMap((p) => p.foto).filter((f) => !f.ok).length; s.className = "passaggi"; this.aperti ||= new Set(); s.open = this.aperti.has(a.id);
+    s.innerHTML = `<summary><ha-icon icon="mdi:image-multiple"></ha-icon>${a.passaggi.length === 1 ? "1 passaggio" : a.passaggi.length + " passaggi"}${fare ? ` · ${fare} foto da controllare` : ""}</summary>`;
+    s.ontoggle = () => { this.aperti[s.open ? "add" : "delete"](a.id); if (s.open && s.children.length === 1) riempi(); };
+    const ora = (t) => new Date(t * 1000).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" });
+    const riempi = () => { for (const p of [...a.passaggi].reverse()) {
+      const x = document.createElement("div"); x.className = "pas"; const g = new Date(p.da * 1000).toLocaleDateString("it-IT", { weekday: "long", day: "numeric", month: "long" });
+      x.innerHTML = `<b>${testo(g[0].toUpperCase() + g.slice(1))}, ${ora(p.da)}${ora(p.a) === ora(p.da) ? "" : "–" + ora(p.a)}</b>`; s.append(x);
+      for (const f of p.foto) x.append(this.scatto({ id: f.id, chi: a.nome, tipo: "gatto", sicuro: f.ok ? 2 : 1 }));
+      if (!p.foto.length) { const q = document.createElement("div"); q.className = "fila"; q.innerHTML = `<span class="nota">Senza foto</span><button>Togli questo passaggio</button>`; q.lastChild.onclick = async () => { try { await animali(this._hass, "togli", { passaggio: p.id }); this.leggi(); } catch { q.firstChild.textContent = "Non ci sono riuscito, riprova."; } }; x.append(q); }
+    } };
+    if (s.open) riempi();
+    return s;
+  }
+  scatto(e) {
+    const x = document.createElement("div"); x.className = "scatto"; x.innerHTML = `<button class="viso" aria-label="Ingrandisci la foto"><ha-icon icon="mdi:cat"></ha-icon></button><div></div>`;
+    const v = x.firstChild, o = new IntersectionObserver((q) => { if (q[0].isIntersecting) { o.disconnect(); this.viso(e.id, v); } }); o.observe(x);
+    v.onclick = () => { const u = this.foto?.[e.id], g = this.shadowRoot.querySelector(".grande"); if (u) { g.firstChild.src = u; g.showModal(); } };
+    quale(this._hass, this.d.animali, e, x.lastChild, () => setTimeout(() => { if (!this.shadowRoot.querySelector("dialog[open]")) this.leggi(); }, 1500));
+    return x;
+  }
+  async viso(n, dove) {
+    this.foto ||= {}; if (!this.foto[n]) { const r = await this._hass.fetchWithAuth(`/api/${api}evento/${n}/foto`); if (!r.ok) return; this.foto[n] = URL.createObjectURL(await r.blob()); }
+    const i = document.createElement("img"); i.alt = ""; i.src = this.foto[n]; dove.replaceChildren(i);
+  }
+  apri(a) {
+    const d = foglio(this.shadowRoot, `<h2>${a ? testo(a.nome) : "Un animale di casa"}</h2><label class="su">Nome<input type="text" class="nome" maxlength="40"></label>${a ? "" : `<label class="su">Che animale è<select class="specie"><option value="gatto">Gatto</option><option value="cane">Cane</option><option value="altro">Altro</option></select></label>`}<label class="su">Com'è fatto<input type="text" class="aspetto" maxlength="80" placeholder="Nero, con una macchia bianca"></label>
+      ${a ? `<label class="su">Avvisa se il bot non lo vede da<select class="ore">${[[0, "Mai"], [12, "12 ore"], [24, "24 ore"], [36, "un giorno e mezzo"], [48, "due giorni"], [72, "tre giorni"]].map(([v, t]) => `<option value="${v}" ${v === a.ore ? "selected" : ""}>${t}</option>`).join("")}</select></label>${this.persone.map((p) => `<label><input type="checkbox" class="chi" value="${testo(p.id)}" ${a.avvisa.includes(p.id) ? "checked" : ""}>Notifica sul telefono di ${testo(p.nome)}</label>`).join("")}` : ""}
+      <p class="nota" role="status">${a ? "Il bot vede solo la stanza dove sta: può essere semplicemente altrove." : "Poi indicalo nelle foto della vista Guardia, così impara a riconoscerlo."}</p><div class="fila"><button class="ok salva">Salva</button><button class="chiudi">Chiudi</button>${a ? `<button class="togli">Elimina</button>` : ""}</div>`);
+    const $ = (q) => d.querySelector(q); $(".nome").value = a?.nome || ""; $(".aspetto").value = a?.aspetto || ""; $(".chiudi").onclick = () => d.close();
+    $(".salva").onclick = async () => { const v = { nome: $(".nome").value, aspetto: $(".aspetto").value }; try { await (a ? animali(this._hass, "cambia", { ...v, id: a.id, ore: +$(".ore").value, avvisa: [...d.querySelectorAll(".chi:checked")].map((x) => x.value) }) : animali(this._hass, "nuovo", { ...v, specie: $(".specie").value })); d.close(); this.leggi(); } catch { $(".nota").textContent = "Non ci sono riuscito. Serve un nome che non abbia già qualcun altro."; } };
+    if (a) $(".togli").onclick = async () => { if (!confirm(`Elimino ${a.nome}, con i suoi ricordi e il registro?`)) return; await animali(this._hass, "togli", { id: a.id }); d.close(); this.leggi(); };
+  }
+}
+customElements.get("bot-gatti") || customElements.define("bot-gatti", BotGatti);
 customElements.get("bot-suoni") || customElements.define("bot-suoni", BotSuoni);
-(window.customCards ||= []).push({ type: "bot-occhi", name: "Occhi e orecchie del bot", description: "Diretta ed eventi della guardia" }, { type: "bot-suoni", name: "Suoni del bot", description: "I suoni che riconosce, insegnarne di nuovi, che cosa fare quando li sente" });
+(window.customCards ||= []).push({ type: "bot-occhi", name: "Occhi e orecchie del bot", description: "Diretta ed eventi della guardia" }, { type: "bot-suoni", name: "Suoni del bot", description: "I suoni che riconosce, insegnarne di nuovi, che cosa fare quando li sente" }, { type: "bot-gatti", name: "Animali di casa", description: "Chi sono, quando sono passati davanti al bot, avviso se uno manca" });
