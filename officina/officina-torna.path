@@ -1,0 +1,6 @@
+[Unit]
+Description=Qualcuno ha chiesto dalla plancia di tornare a una versione di prima
+[Path]
+PathExists=/CARTELLA-DELLE-COPIE/officina/torna
+[Install]
+WantedBy=multi-user.target

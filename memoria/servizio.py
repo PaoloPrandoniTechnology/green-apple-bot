@@ -1,9 +1,11 @@
 """Servizio HTTP della memoria (porta 8098). L'app riceve la chiave una volta sola, al primo collegamento; poi serve sempre."""
 import base64, glob, json, os, secrets, sqlite3, struct, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import crescita
 from eventi import COSE, Eventi
 from memoria import Memoria
 from musica import Musica, riconosci, scarica
+from sapere import Sapere
 from suoni import Suoni
 from voce import VOCI, Voce
 
@@ -13,12 +15,14 @@ CHIAVE = os.path.join(DATI, "chiave")
 USATA = CHIAVE + ".usata"
 blocco = threading.Lock()
 ultima = ["mai"]          # ultima copia riuscita da quando è acceso
-mem = Memoria(os.path.join(DATI, "memoria.db"))
+OFFICINA = os.path.join(COPIE, "officina")
+mem = Memoria(os.path.join(DATI, "memoria.db"), officina=OFFICINA)
 eventi = Eventi(mem.db, os.path.join(COPIE, "eventi"))          # foto e rumori sul disco grande
 suoni = Suoni(mem.db, os.path.join(COPIE, "suoni"), eventi)
 voce = Voce(DATI)
+sapere = Sapere(DATI)
 musica = Musica(mem.db, os.path.join(COPIE, "musica"))
-PLANCIA = ("/calma", "/canzoni/togli", "/indietro", "/eventi/cancella", "/eventi/pesa", "/eventi/etichetta", "/suoni/nuovo", "/suoni/cambia", "/suoni/togli", "/suoni/esempio/togli", "/animali/nuovo", "/animali/cambia", "/animali/togli", "/animali/etichetta", "/animali/assenti")
+PLANCIA = ("/sapere", "/lezioni/togli", "/officina/torna", "/officina/acceso", "/calma", "/canzoni/togli", "/indietro", "/eventi/cancella", "/eventi/pesa", "/eventi/etichetta", "/suoni/nuovo", "/suoni/cambia", "/suoni/togli", "/suoni/esempio/togli", "/animali/nuovo", "/animali/cambia", "/animali/togli", "/animali/etichetta", "/animali/assenti")
 CASA = os.environ.get("CASA", "")          # indirizzo di Home Assistant: solo da lì, senza chiave, si vede e si rimette a posto il carattere
 
 
@@ -63,6 +67,10 @@ class Servizio(BaseHTTPRequestHandler):
             with blocco:
                 l = {"animali": mem.animali.lista(), "dubbi": mem.animali.dubbi()}
             return self.manda(200, l)
+        if self.path == "/crescita":
+            with blocco:
+                l = mem.crescita.plancia()
+            return self.manda(200, l)
         if self.path == "/coscienza":
             with blocco:
                 l = mem.coscienza.plancia()
@@ -105,10 +113,12 @@ class Servizio(BaseHTTPRequestHandler):
                         raise ValueError
                     if not voce.prenota(testo):
                         return self.manda(429, {})
-                esito = None if self.path in ("/musica", "/voce", "/ascolta") else self.fai(d)
+                esito = None if self.path in ("/musica", "/voce", "/ascolta", "/sapere") else self.fai(d)
             if self.path == "/voce":          # fuori dal blocco: Google risponde in mezzo secondo
                 a = voce.audio(testo, chi)
                 return self.manda(200, {"audio": a}) if a else self.manda(502, {})
+            if self.path == "/sapere":
+                return self.manda(200, sapere.cerca(*(str(d.get(k) or "") for k in ("dove", "cerca", "quando"))))
             if self.path == "/ascolta":
                 t = voce.ascolta(base64.b64decode(d["audio"], validate=True))
                 return self.manda(502, {}) if t is None else self.manda(200, {"testo": t})
@@ -136,7 +146,7 @@ class Servizio(BaseHTTPRequestHandler):
         if self.path == "/ricorda":
             chi, conv, vuole = d["persona"], d["conv"], bool(d.get("iniziativa"))
             nota = mem.ricorda(chi, d["domanda"], conv, vuole)
-            return {"nota": nota, "coscienza": "" if vuole else mem.coscienza.nota(chi, d["domanda"]), "carattere": mem.carattere.nota(chi, conv, d["domanda"], vuole and "in sospeso:" not in nota), "eventi": musica.ricordo(d["domanda"]) or eventi.ricordo(d["domanda"]) if chi and not vuole else "", "umore": round(mem.carattere.umore()[0], 2)}
+            return {"nota": nota, "coscienza": "" if vuole else "; ".join(filter(None, (mem.coscienza.nota(chi, d["domanda"]), mem.crescita.racconto(d["domanda"])))), "carattere": "; ".join(filter(None, (mem.carattere.nota(chi, conv, d["domanda"], vuole and "in sospeso:" not in nota), mem.crescita.nota(conv)))), "eventi": musica.ricordo(d["domanda"]) or eventi.ricordo(d["domanda"]) if chi and not vuole else "", "umore": round(mem.carattere.umore()[0], 2)}
         if self.path == "/scambio":
             mem.scambio(d["persona"], d["conv"], d["detto"], d["risposta"])
             return {}
@@ -240,6 +250,19 @@ class Servizio(BaseHTTPRequestHandler):
             copia.close()
             mem.carattere.torna(time.time() - giorni * 86400)
             return {}
+        if self.path == "/lezioni/togli":
+            mem.crescita.togli(int(d["id"]))
+            return {}
+        if self.path in ("/officina/torna", "/officina/acceso"):          # il Proxmox guarda questa cartella e fa il resto: da qui non si tocca il programma
+            os.makedirs(OFFICINA, exist_ok=True)
+            v = str(d["versione"]).removeprefix("v") if self.path.endswith("torna") else "si" if d["acceso"] is True else "no"
+            if self.path.endswith("torna") and v not in [x["versione"] for x in mem.crescita.stato().get("versioni", [])]:
+                raise ValueError("versione")
+            nome = os.path.join(OFFICINA, "torna" if self.path.endswith("torna") else "acceso")
+            with open(nome + ".n", "w") as f:
+                f.write(v)
+            os.replace(nome + ".n", nome)
+            return {}
         if self.path == "/conta":
             return mem.conta() | {"copia": ultima[0]}
         raise KeyError(self.path)
@@ -275,6 +298,29 @@ def dimentica_copie(persona):
             print("copia non ripulita:", os.path.basename(f), type(e).__name__, flush=True)
 
 
+def guida():
+    while True:
+        sapere.aggiorna_guida()
+        time.sleep(3600)
+
+
+def tutti():
+    """I nomi di casa, che non devono uscire: persone e animali."""
+    return [x[0] for x in mem.db.execute("select persona from legami union select persona from schede union select nome from animali")]
+
+
+def ripensa():
+    """Serve `pensa-indirizzo` in [DATI]: senza, il bot non migliora da solo ma tutto il resto va."""
+    try:
+        with open(os.path.join(DATI, "pensa-indirizzo")) as f:
+            dove = f.read().strip()
+        print(crescita.notte(mem.crescita, blocco, sapere, tutti, lambda: "; ".join(f"{k}: {v} su 10" for k, v in mem.coscienza.fiducia().items()), lambda s, t: crescita.pensa(dove, s, t)), flush=True)
+    except FileNotFoundError:
+        pass
+    except Exception as e:          # il giorno dopo si riprova
+        print("non è riuscito a ripensare:", type(e).__name__, flush=True)
+
+
 def ogni_notte():
     """Toglie gli scambi vecchi e fa la copia del database (una per giorno della settimana)."""
     while True:
@@ -291,9 +337,11 @@ def ogni_notte():
                 ultima[0] = time.strftime("%d/%m/%Y %H:%M")
         except Exception as e:          # qualunque cosa sia, domani notte si riprova: se il filo si ferma non si fanno più copie
             print("notte non riuscita:", type(e).__name__, e, flush=True)
+        ripensa()
 
 
 if __name__ == "__main__":
     os.umask(0o077)
     threading.Thread(target=ogni_notte, daemon=True).start()
+    threading.Thread(target=guida, daemon=True).start()
     ThreadingHTTPServer(("", 8098), Servizio).serve_forever()

@@ -1,0 +1,7 @@
+[Unit]
+Description=Officina del bot: di notte prova a correggere un difetto
+[Service]
+Type=oneshot
+ExecStart=/opt/officina-bot/regista.sh notte
+TimeoutStartSec=3h
+Nice=10

@@ -1,0 +1,37 @@
+# Le ricerche del bot: internet, Wikipedia, notizie, guida TV, calcio, dizionario, cambio, terremoti. Copia in packages/bot_cerca.yaml, metti l'indirizzo della memoria,
+# riavvia ed esponi ad Assist solo script.bot_cerca. Cerca il server della memoria (sapere.py): nessuna chiave e nessuna spesa.
+
+rest_command:
+  bot_sapere:
+    url: "http://INDIRIZZO:8098/sapere"
+    method: post
+    content_type: application/json
+    payload: "{{ {'dove': dove, 'cerca': cerca, 'quando': quando} | to_json }}"
+    timeout: 14
+
+script:
+  bot_cerca:
+    alias: Bot, cerca
+    description: >-
+      Cerca fuori casa quello che non sai o che può essere cambiato: programmi in TV, notizie, risultati e classifiche, fatti, persone, orari, prezzi, ricette, parole, cambio, terremoti.
+      Per il tempo di casa usa bot_meteo.
+    icon: mdi:magnify
+    mode: parallel
+    max: 4
+    fields:
+      dove:
+        name: Dove
+        required: true
+        description: "tv = guida TV italiana; notizie = notizie di oggi; wikipedia = persone, luoghi, storia, scienza; calcio = squadre e classifica di Serie A; meteo = tempo in un'altra città; internet = tutto il resto"
+        selector: {select: {options: [internet, wikipedia, notizie, tv, meteo, calcio, dizionario, cambio, terremoti, accadde oggi]}}
+      cerca: {name: Che cosa, description: "Poche parole precise. Per la TV un canale, un genere o un titolo, vuoto per tutti i canali principali. Mai nomi o fatti di chi abita in casa", selector: {text: }}
+      quando: {name: Quando, description: "Solo per TV e meteo: adesso, stasera, domani, sabato sera", selector: {text: }}
+    sequence:
+      - action: rest_command.bot_sapere
+        data: {dove: "{{ dove }}", cerca: "{{ cerca | default('', true) }}", quando: "{{ quando | default('', true) }}"}
+        response_variable: r
+        continue_on_error: true
+      - variables:
+          esito: "{{ r.content if r is defined and r.status == 200 else {'errore': 'la ricerca non risponde: dillo, non inventare'} }}"
+      - stop: ecco
+        response_variable: esito

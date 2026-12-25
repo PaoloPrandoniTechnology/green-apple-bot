@@ -1,0 +1,6 @@
+[Unit]
+Description=Ogni notte, dopo che il bot ha ripensato alla giornata
+[Timer]
+OnCalendar=*-*-* 03:40
+[Install]
+WantedBy=timers.target

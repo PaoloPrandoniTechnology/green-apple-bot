@@ -8,8 +8,10 @@ casa=${1:-}
 [[ $casa =~ ^[0-9]{1,3}(\.[0-9]{1,3}){3}$ ]] || { echo "Uso: sudo bash installa.sh INDIRIZZO_DI_HOME_ASSISTANT, solo numeri: per esempio 192.168.1.10"; exit 1; }
 [ "$(id -u)" = 0 ] || { echo "Serve sudo."; exit 1; }
 command -v python3 >/dev/null || { apt-get update -qq; DEBIAN_FRONTEND=noninteractive apt-get install -y -qq python3 >/dev/null; }
-python3 prova.py          # se una prova non passa ci si ferma qui, e il servizio di prima resta com'era
 id memoria >/dev/null 2>&1 || useradd -r memoria
+# le prove girano con l'utente del servizio, mai da root; se una non passa ci si ferma qui, e il servizio di prima resta com'era
+P=$(mktemp -d); cp -r ./*.py prove_notte "$P" 2>/dev/null || cp ./*.py "$P"; chmod -R a+rX "$P"
+(cd "$P" && setpriv --reuid=memoria --regid=memoria --clear-groups env PYTHONDONTWRITEBYTECODE=1 python3 prova.py); rm -rf "$P"
 install -d /opt/memoria
 install -d -o memoria -g memoria -m 700 /opt/memoria/dati /copie
 install -m 644 ./*.py /opt/memoria/

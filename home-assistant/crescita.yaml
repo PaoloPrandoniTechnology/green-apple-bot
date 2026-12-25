@@ -1,0 +1,104 @@
+# Come il bot migliora da solo, nella plancia (vista Migliora). Copia in packages/bot_crescita.yaml, metti l'indirizzo della memoria e riavvia. Niente di qui va esposto ad Assist.
+
+rest_command:
+  bot_crescita: {url: "http://INDIRIZZO:8098/crescita", timeout: 8}
+  bot_crescita_fai:
+    url: "http://INDIRIZZO:8098/{{ cosa }}"
+    method: post
+    content_type: application/json
+    payload: "{{ dati | to_json }}"
+    timeout: 8
+
+input_boolean:
+  bot_officina:
+    name: Di notte può correggere il suo programma
+    icon: mdi:robot-industrial
+
+input_select:
+  # le voci le mette bot_versioni, leggendo quelle conservate
+  bot_versione:
+    name: Versione a cui tornare
+    icon: mdi:history
+    options: ["Nessuna"]
+
+script:
+  bot_torna:
+    alias: Bot, torna a una versione di prima
+    description: "Rimette il programma del bot com'era in quella versione. I ricordi restano. Non esporre ad Assist."
+    icon: mdi:history
+    sequence:
+      - condition: template
+        value_template: "{{ states('input_select.bot_versione') not in ['Nessuna', 'unknown', 'unavailable'] }}"
+      - action: rest_command.bot_crescita_fai
+        data: {cosa: officina/torna, dati: {versione: "v{{ states('input_select.bot_versione').split(' ')[0] }}"}}
+        response_variable: r
+      - if: "{{ r.status != 200 }}"
+        then:
+          - stop: La memoria del bot non risponde
+            error: true
+      - event: bot_crescita
+
+  bot_lezione_togli:
+    alias: Bot, togli una lezione
+    description: "Toglie una cosa che il bot ha imparato di notte su come comportarsi: non torna più. Non esporre ad Assist."
+    icon: mdi:school-outline
+    fields:
+      numero: {name: Numero, required: true, selector: {number: {min: 1, max: 100000, mode: box}}}
+    sequence:
+      - action: rest_command.bot_crescita_fai
+        data: {cosa: lezioni/togli, dati: {id: "{{ numero | int }}"}}
+      - event: bot_crescita
+
+automation:
+  - id: bot_officina_acceso
+    alias: Bot, accende o spegne l'officina
+    description: Dice al server se di notte il bot può correggere il suo programma.
+    mode: restart
+    triggers:
+      - {trigger: state, entity_id: input_boolean.bot_officina, to: ["on", "off"]}
+      - {trigger: homeassistant, event: start}
+    actions:
+      - action: rest_command.bot_crescita_fai
+        data: {cosa: officina/acceso, dati: {acceso: "{{ is_state('input_boolean.bot_officina', 'on') }}"}}
+        continue_on_error: true
+
+  - id: bot_versioni
+    alias: Bot, elenco delle versioni
+    description: Tiene aggiornato l'elenco delle versioni a cui si può tornare.
+    mode: queued
+    triggers:
+      - {trigger: state, entity_id: sensor.crescita_del_bot, attribute: versioni}
+      - {trigger: homeassistant, event: start}
+    conditions:
+      - "{{ state_attr('sensor.crescita_del_bot', 'versioni') is list }}"
+    actions:
+      - action: input_select.set_options
+        target: {entity_id: input_select.bot_versione}
+        data:
+          options: >-
+            {% set ns = namespace(l=['Nessuna']) %}{% for v in state_attr('sensor.crescita_del_bot', 'versioni') if v.stato == 'conservata' %}{% set ns.l = ns.l + [(v.versione ~ ' · ' ~ v.quando ~ ' · ' ~ v.titolo)[:90]] %}{% endfor %}{{ ns.l | unique | list }}
+
+template:
+  - triggers:
+      - {trigger: time_pattern, minutes: "/5"}
+      - {trigger: event, event_type: [bot_crescita, event_template_reloaded]}
+      - {trigger: homeassistant, event: start}
+    actions:
+      - action: rest_command.bot_crescita
+        response_variable: r
+        continue_on_error: true
+    sensor:
+      - name: Crescita del bot
+        unique_id: bot_crescita
+        icon: mdi:sprout
+        availability: "{{ r is defined and r.status == 200 }}"
+        state: "{{ r.content.lezioni | count }}"
+        attributes:
+          riflessioni: "{{ r.content.riflessioni }}"
+          lezioni: "{{ r.content.lezioni }}"
+          lacune: "{{ r.content.lacune }}"
+          scoperte: "{{ r.content.scoperte }}"
+          versioni: "{{ r.content.officina.get('versioni', []) }}"
+          fase: "{{ r.content.officina.get('fase', '') }}"
+          ultima: "{{ r.content.officina.get('ultima', {}) }}"
+          speso: "{{ r.content.officina.get('speso', 0) }}"

@@ -1,5 +1,5 @@
 # Plancia del bot. In Home Assistant: Impostazioni → Plance → Aggiungi plancia → Nuova da zero, poi matita →
-# tre puntini → Editor di configurazione testuale, e incolla tutto. Se non usi la memoria togli le viste Telecamera, Suoni, Gatti, Musica e Carattere
+# tre puntini → Editor di configurazione testuale, e incolla tutto. Se non usi la memoria togli le viste Telecamera, Suoni, Gatti, Musica, Carattere, Consapevolezza e Migliora
 # e, nella prima, le sezioni con le carte custom:bot-occhi.
 views:
 - title: Green Apple
@@ -533,6 +533,114 @@ views:
         Sa dove si trova, con chi parla e come l'ha riconosciuto, che cosa gli è successo e quando può sbagliarsi. Ogni notte ripensa alla giornata e il mattino dopo parte da lì.
 
         Non vuol dire che provi qualcosa: questo nessuno lo sa, e lui non lo dice.
+
+        </details>
+- title: Migliora
+  path: migliora
+  icon: mdi:sprout
+  show_icon_and_title: true
+  type: sections
+  max_columns: 2
+  sections:
+  - type: grid
+    cards:
+    - type: heading
+      heading: Che cosa ha pensato stanotte
+      icon: mdi:weather-night
+    - type: markdown
+      content: |-
+        {% set c = 'sensor.crescita_del_bot' %}{% if not has_value(c) %}La memoria del bot non risponde: controlla che il suo computer sia acceso.{% else %}{% for r in state_attr(c, 'riflessioni') or [] %}{% if loop.first %}{{ r.testo }}
+        {% else %}
+        **{{ r.giorno[8:] }}/{{ r.giorno[5:7] }}** {{ r.testo }}
+        {% endif %}{% else %}Stanotte, verso le 3, ripenserà alla sua prima giornata.{% endfor %}{% endif %}
+    - type: heading
+      heading: Che cosa ha imparato
+      icon: mdi:school
+    - type: markdown
+      content: |-
+        {% set c = 'sensor.crescita_del_bot' %}{% for l in state_attr(c, 'lezioni') or [] %}**{{ l.id }}.** {{ l.testo }}{% if l.perche %} _{{ l.perche }}_{% endif %}
+
+        {% else %}Ancora niente.
+
+        {% endfor %}In una settimana non ha saputo rispondere **{{ state_attr(c, 'lacune') | int(0) }}** volte, e ha trovato da solo **{{ state_attr(c, 'scoperte') | int(0) }}** risposte.
+    - type: tile
+      entity: script.bot_lezione_togli
+      name: Togli una lezione sbagliata
+      icon: mdi:school-outline
+      grid_options:
+        columns: full
+      tap_action:
+        action: more-info
+      icon_tap_action:
+        action: more-info
+  - type: grid
+    cards:
+    - type: heading
+      heading: Il suo programma
+      icon: mdi:robot-industrial
+    - type: tile
+      entity: input_boolean.bot_officina
+      name: Di notte può correggersi
+      grid_options:
+        columns: full
+      features_position: inline
+      features:
+      - type: toggle
+    - type: markdown
+      content: |-
+        {% set c = 'sensor.crescita_del_bot' %}{% set u = state_attr(c, 'ultima') or {} %}{% if state_attr(c, 'fase') %}**Adesso**: {{ state_attr(c, 'fase') }}.
+
+        {% endif %}{% if u.testo is defined %}**{{ u.quando }}** {{ u.testo }}{% else %}Non ha ancora provato a correggersi.{% endif %}
+
+        Questo mese ha speso **{{ '%.2f' | format(state_attr(c, 'speso') | float(0)) }}** dollari su 5.
+    - type: heading
+      heading: Torna indietro
+      icon: mdi:history
+    - type: markdown
+      content: |-
+        {% for v in state_attr('sensor.crescita_del_bot', 'versioni') or [] %}{{ '**' if v.stato == 'in uso' }}{{ v.versione }}{{ '** in uso' if v.stato == 'in uso' }}{{ ', scartata' if v.stato == 'scartata' }}, {{ v.quando }}: {{ v.titolo }}{{ ' (da solo)' if v.sua }}
+
+        {% else %}Le versioni compariranno qui.{% endfor %}
+    - type: tile
+      entity: input_select.bot_versione
+      name: Versione a cui tornare
+      grid_options:
+        columns: full
+      features_position: bottom
+      features:
+      - type: select-options
+    - type: tile
+      entity: script.bot_torna
+      name: Torna a questa versione
+      icon: mdi:history
+      color: orange
+      grid_options:
+        columns: full
+      visibility:
+      - condition: state
+        entity: input_select.bot_versione
+        state_not:
+        - Nessuna
+        - unknown
+        - unavailable
+      tap_action:
+        action: perform-action
+        perform_action: script.bot_torna
+        confirmation:
+          text: Rimetto il bot com'era in quella versione? I ricordi restano. Ci vogliono da due a quindici minuti.
+      icon_tap_action:
+        action: perform-action
+        perform_action: script.bot_torna
+        confirmation:
+          text: Rimetto il bot com'era in quella versione? I ricordi restano. Ci vogliono da due a quindici minuti.
+    - type: markdown
+      text_only: true
+      content: |-
+        <details><summary>Come fa a correggersi senza rompere niente</summary>
+
+        Prova una sola correzione per notte, e solo se trova un difetto vero. La scrive in un computer a parte, dove una prova deve dimostrare che il difetto c'era e che ora non c'è più. Poi rifà tutte le prove di sempre e un secondo controllo cerca un motivo per dire di no.
+
+        Solo allora la installa, guarda che tutto funzioni e, se qualcosa non va, rimette subito la versione di prima. Non può toccare le conferme, la riservatezza, la guardia, il volto e i comandi alla casa.
 
         </details>
 - title: Impostazioni

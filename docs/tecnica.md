@@ -4,7 +4,7 @@ Per chi vuole cambiare il codice: file, prove e misure. Gli schemi e le formule 
 
 App Android in Kotlin, scritta da zero. L'idea viene da [Orbit](https://github.com/dinosaurmike/Orbit); il codice è tutto nostro.
 
-> Stato al 25/12/2026: versione 1.21 installata sul Note 8 e collegata a Home Assistant. **Da fare:** provare a voce la 1.20 (voce nuova, stanza, interruzione), confermare l'interruzione con una persona vera a volume normale (al computer, su una registrazione vera, 9 dB e 5 voci su 6), taratura con le voci di casa
+> Stato al 25/12/2026: versione 1.22 installata sul Note 8 e collegata a Home Assistant. **Da fare:** provare a voce la 1.20 (voce nuova, stanza, interruzione), confermare l'interruzione con una persona vera a volume normale (al computer, su una registrazione vera, 9 dB e 5 voci su 6), taratura con le voci di casa
 > sulla mensola vera (parola di attivazione e riconoscimento della voce), verso dello sguardo (destra/sinistra) da controllare.
 
 ## Come funziona
@@ -258,6 +258,37 @@ Le schermate del README si rifanno così, con la versione debug, a ogni cambio d
 - Alla domanda si aggiungono la stanza e chi ha davanti, dentro `[corpo]`; la nota `[coscienza]` solo se gli chiedono di lui.
 - `script.bot_meteo` dà le previsioni: prima sapeva solo che tempo fa adesso.
 - Prove, solo nella debug: `--es posto ora` confronta subito quello che vede, `--es mossa SOLLEVATO` finge uno spostamento, `--es lux 0` il buio.
+
+## Le ricerche (dalla 1.22)
+
+- `memoria/sapere.py`, `POST /sapere` con `cosa` (dove cercare) e `domanda`; dal modello si usa con `script.bot_cerca`. Fonti, tempi e scarti: [sapere](ricerche/sapere.md).
+- La guida TV si scarica una volta al giorno in `dati/guida.db`, un pezzo alla volta. Chiave Tavily facoltativa in `dati/chiave-tavily`.
+
+## Gli impegni e la ripresa (dalla 1.22)
+
+- Un ricordo può avere una data (`quando`). `_ripresa()` in `memoria.py` aggiunge gli impegni di oggi, di domani e appena passati, e da quanto non ci si parlava. Un ricordo ne richiama un altro solo se vengono dalla stessa conversazione e hanno una parola in comune.
+
+## Le lezioni della notte (dalla 1.22)
+
+- `memoria/crescita.py`, dopo `ogni_notte`: riflessione, al massimo due lezioni nuove (otto in tutto, 60 giorni), ricerche per le domande rimaste senza risposta. Usa Claude Haiku attraverso l'indirizzo in `dati/pensa-indirizzo`; senza quel file non fa niente.
+- Il filtro `VIETATO` è un elenco di parole: se lo cambi, riprova con frasi che tentano di togliergli le conferme.
+- Se trova un difetto lo scrive in `/copie/officina/problema.json`.
+
+## L'officina (dalla 1.22)
+
+Due pezzi: `officina/officina.py` in un contenitore Debian suo, acceso solo quando serve, e `officina/regista.sh` sul Proxmox. Che cosa può toccare e perché: [miglioramento notturno](ricerche/miglioramento-notturno.md).
+
+| Comando sul Proxmox | Che cosa fa |
+|---|---|
+| `regista.sh notte` | quello che fa da solo alle 3:40 |
+| `regista.sh torna 1.22` | rimette quella versione |
+| `regista.sh nuova 1.23 "titolo" < sorgenti.tgz` | registra una versione fatta a mano. **Sempre**, dopo averla installata |
+| `regista.sh differenze` | che cosa ha cambiato da sola. **Sempre**, prima di rimettere mano al codice |
+
+Per montarla: contenitore con 3 GB di memoria e 20 GB di disco, JDK 21, git, adb, apksigner, zipalign, un utente `prova`; in `/opt/officina` i file `officina.py`, `local.properties`, `pensa-indirizzo`, `telefono`, le cartelle `modelli` e `chiavi` (solo root); sul Proxmox `/etc/officina.conf` con `MEM`, `OFF`, `TG`, `HA`, `COPIE`. La prima compilazione va fatta con la rete, le altre ne fanno a meno.
+
+- L'app si aggiorna via Wi-Fi: il telefono deve aver autorizzato l'officina («Consenti sempre»). Dopo un riavvio del telefono il collegamento va riaperto col cavo (`adb tcpip 5555`); intanto migliora solo la memoria.
+- Prove dei controlli: `python officina/prova.py`.
 
 ## La voce
 

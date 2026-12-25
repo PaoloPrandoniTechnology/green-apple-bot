@@ -12,6 +12,8 @@ Tutto quello che è stato studiato prima di costruire il robot, intero e con le 
 | [Gli animali di casa](gatti.md) | perché dimenticava i nomi, come si riconosce un gatto, misure su 63 foto, il registro dei passaggi e l'avviso | la versione 1.10 |
 | [Ascoltare nel rumore](ascolto-nel-rumore.md) | perché perdeva le domande con TV e rumori, filtri antirumore, soglie simulate e prove sul telefono | le versioni 1.8 e 1.11 |
 | [Capire la voce senza Google](ascolto-in-casa.md) | perché restava muto, un trascrittore su un computer di casa: tempi, errori, quando entra in gioco | la versione 1.21 |
+| [Rispondere a quello che non sa](sapere.md) | fonti gratuite per internet, TV, notizie, sport e parole: tempi, prove, che cosa si è scartato | la versione 1.22 |
+| [Migliorare da solo, di notte](miglioramento-notturno.md) | lezioni, ricerche in sospeso, un programma che si corregge da solo: studi, protezioni, limiti e prova | la versione 1.22 |
 | [Riconoscere le canzoni](musica.md) | se il bot sente la musica, i servizi a confronto, le prove con Shazam, che cosa esce di casa | la versione 1.12 |
 | [La guardia](guardia.md) | eventi con foto e rumori, quanto tenerli, riconoscere i suoni, diretta, limiti di legge; chi era, dal viso e dai vestiti; il banco dei vetri | le versioni 1.5 e 1.7 |
 | [Insegnargli un suono](suoni.md) | due modi di riconoscere un suono preciso da tre esempi, misurati; quando essere sicuri e quando chiedere | la versione 1.6 |

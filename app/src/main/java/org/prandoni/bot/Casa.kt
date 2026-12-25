@@ -168,6 +168,7 @@ class Casa(private val pref: SharedPreferences, private val eventi: Eventi) {
             "auth_required" -> ws?.send(JSONObject().put("type", "auth").put("access_token", accesso).toString())
             "auth_invalid" -> caduta()
             "auth_ok" -> {
+                Diario.scrivi("collegato a casa")          // lo cerca l'officina, per sapere se una versione nuova funziona
                 numero = 0; pronta = true; idCapisce = -1; compito = null
                 idStati = invia("subscribe_entities", "entity_ids" to JSONArray(ENTITA))
                 idPipeline = invia("assist_pipeline/pipeline/list")

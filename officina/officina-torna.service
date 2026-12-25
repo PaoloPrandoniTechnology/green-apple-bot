@@ -1,0 +1,6 @@
+[Unit]
+Description=Officina del bot: rimette la versione scelta
+[Service]
+Type=oneshot
+ExecStart=/opt/officina-bot/regista.sh torna
+TimeoutStartSec=2h
