@@ -92,6 +92,17 @@ App Android (Kotlin, View/Canvas) per un Galaxy Note 8 su una mensola. Codice, p
 - Shazam rifiuta chi domanda troppo in fretta (dalla quarta domanda di fila): non accorciare le attese di `Pazienza`. Metodo e misure: `docs/ricerche/musica.md`.
 - Dopo le prove cancella le canzoni nate dalla prova.
 
+## Conversazione, timer e plancia (richieste del proprietario, 25/12/2026)
+
+- **La musica non lo distrae** mentre si parla. Se sente un brano nuovo lo segna e, appena può, dice titolo e artista senza rovinare la conversazione.
+- **Se gli si parla sopra si ferma e ascolta**: risponde alla domanda nuova, se no riprende la vecchia. Una conferma delicata non si interrompe. Metodo e misure: `docs/ricerche/parlare-sopra.md`; se cambi `Eco.kt` rifai il banco.
+- **Quando scade un timer suona un allarme** e lo dice, finché qualcuno non lo ferma; se non c'è nessuno, telefono e altoparlanti. Di notte resta muto.
+- **Pagina Gatti**: tutte le foto di ogni passaggio, non solo le ultime.
+- **Plancia** ergonomica, moderna e pulita: una cosa per volta, spiegazioni chiuse, azioni rare nei tre puntini, niente doppioni fra le pagine.
+- **Le prove si fanno col volume a zero.** La versione debug è muta da sola. Con la release metti `input_number.bot_volume` a 0 e rimettilo com'era **solo quando nel diario l'allarme è finito**.
+- **L'allarme si prova mandando solo l'evento `bot_avviso`**: un timer vero avvisa davvero telefono e altoparlanti.
+- Dopo un riavvio di Home Assistant cerca le automazioni `unavailable`: il controllo della configurazione non vede un modello sbagliato.
+
 ## Vincoli tecnici
 
 - **Memoria** (richiesta del proprietario): in un server suo (`memoria/`), mai nel database di Home Assistant. Deve sembrare umana: usa i ricordi con naturalezza, senza

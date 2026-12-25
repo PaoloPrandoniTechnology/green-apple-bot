@@ -170,9 +170,15 @@ object Logica {
             "chi (?:è che )?(?:la )?canta(?: $q(?: $c)?)?|riconosc(?:i|ere) (?:$q|la|il) $c)(?: qui| qua)?(?: adesso| ora)?").matches(t)
     }
 
+    private fun pulito(titolo: String) = titolo.replace(Regex(" *[(\\[](?:[^)\\]]*)(?:remaster|version|edit|mix|feat|ft\\.|live)[^)\\]]*[)\\]]", RegexOption.IGNORE_CASE), "").ifBlank { titolo }.trim()
+    /** Le canzoni nuove, dette di sua iniziativa: in breve, senza chiedere niente. */
+    fun nuove(l: List<Pair<String, String>>, suona: Boolean): String {
+        val d = l.map { (t, a) -> "«${pulito(t)}»" + if (a.isEmpty()) "" else ", di $a" }
+        return if (l.size == 1 && suona) "Questa è ${d[0]}." else "Prima ho sentito ${d.joinToString(", e poi ")}."
+    }
     /** Come la dice: l'album solo se aggiunge qualcosa. */
     fun dice(titolo: String, artista: String, album: String): String {
-        val t = titolo.replace(Regex(" *[(\\[](?:[^)\\]]*)(?:remaster|version|edit|mix|feat|ft\\.|live)[^)\\]]*[)\\]]", RegexOption.IGNORE_CASE), "").ifBlank { titolo }.trim(); val a = album.substringBefore(" (").trim()
+        val t = pulito(titolo); val a = album.substringBefore(" (").trim()
         return "È «$t»" + (if (artista.isEmpty()) "" else ", di $artista") + (if (a.isEmpty() || a.contains(t, true) || t.contains(a, true)) "." else ". L'album è «$a».")
     }
 
@@ -233,6 +239,18 @@ object Logica {
             .matches(testo.lowercase().replace(Regex("[^\\p{L}]+"), " ").trim())
     }
     fun no(testo: String): Boolean = testo.split(' ').size <= 5 && Regex("(no|lascia (stare|perdere)|annulla|niente|non farlo|aspetta)(?!\\p{L}).*", RegexOption.IGNORE_CASE).matches(testo.trim())
+
+    /** Ferma l'allarme di un timer: poche parole, e una che vuol dire basta. */
+    fun basta(testo: String): Boolean = testo.trim().split(Regex("\\s+")).size <= 6 &&
+        Regex("(?<!\\p{L})(basta|stop|ferm\\p{L}*|zitto|silenzio|spegni\\p{L}*|annulla\\p{L}*|ok|okay|grazie|va bene|ho (capito|sentito)|arrivo)(?!\\p{L})", RegexOption.IGNORE_CASE).containsMatchIn(testo) &&
+        !Regex("(?<!\\p{L})(luc[ei]|tv|televisione|radio|musica|termosifon\\p{L}*|condizionatore)(?!\\p{L})", RegexOption.IGNORE_CASE).containsMatchIn(testo)
+
+    private fun soloParole(testo: String, quali: String) = Regex("(($quali)( |$))+").matches(testo.lowercase().replace(Regex("[^\\p{L}]+"), " ").trim())
+    /** Mentre parla gli dicono di smettere, e nient'altro. */
+    fun taci(testo: String): Boolean = soloParole(testo, "basta( così)?|stop|fermati|ferma|zitto|zitta|silenzio|taci|smettila|lascia (stare|perdere)|sta(i)? zitto|fai silenzio|ok|va bene|grazie|per favore|dai") &&
+        Regex("(?<!\\p{L})(basta|stop|ferm\\p{L}*|zitt\\p{L}|silenzio|taci|smettila|lascia|grazie)(?!\\p{L})", RegexOption.IGNORE_CASE).containsMatchIn(testo)
+    /** Mentre parla gli fanno capire che lo seguono: può andare avanti. */
+    fun annuisce(testo: String): Boolean = soloParole(testo, "ah|oh|eh|ehm|mh+|mhm|ok|okay|sì|si|certo|capito|ho capito|bello|bella|davvero|wow|continua|vai avanti|vai|prosegui|dimmi|va bene|interessante|giusto|esatto|infatti|scusa|pure")
 
     /** Quello che è successo mentre non c'era nessuno, in una frase sola. */
     fun mentre(avvisi: List<String>): String = "Mentre non c'eri: " + avvisi.takeLast(3).joinToString(" ") { it.trim().trimEnd('.', '!') + "." } +

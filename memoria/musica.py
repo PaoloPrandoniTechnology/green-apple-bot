@@ -65,7 +65,7 @@ class Musica:
                 self.db.execute("update canzoni set volte=volte+?, ultima=? where id=?", (ora - r["ultima"] > STESSA, ora, r["id"]))
             n = r["id"] if r else self.db.execute("insert into canzoni(chiave,titolo,artista,album,anno,prima,ultima) values(?,?,?,?,?,?,?)",
                                                   (c["chiave"][:60], *(str(c[k])[:200] for k in ("titolo", "artista", "album", "anno")), ora, ora)).lastrowid
-        return {"stato": "salvata", "id": n, "manca": not (r and r["copertina"])}
+        return {"stato": "salvata", "id": n, "nuova": not r, "manca": not (r and r["copertina"])}
 
     def copertina(self, n, b):
         with open(self._file(n), "wb") as f:

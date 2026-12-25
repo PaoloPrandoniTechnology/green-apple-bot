@@ -139,6 +139,21 @@ flowchart LR
 
 L'audio non viene mai scritto. Metodo e misure: [riconoscere le canzoni](ricerche/musica.md).
 
+## Se gli parli sopra
+
+```mermaid
+flowchart LR
+    MI["Microfono"] --> EC["Toglie la sua voce"]
+    VO["Quello che sta dicendo"] --> EC
+    EC --> SO{"Resta qualcosa<br/>che non è eco?"}
+    SO -- "sì" --> FE["Si ferma"]
+    FE --> PE{"È una persona<br/>che parla con lui?"}
+    PE -- "sì" --> NU["Ascolta e risponde<br/>alla domanda nuova"]
+    PE -- "no" --> RI["Riprende da dov'era"]
+```
+
+Metodo, misure e limiti: [parlargli sopra](ricerche/parlare-sopra.md).
+
 ## I suoni insegnati
 
 Due secondi di suono diventano 62 × 117 numeri: quanto è forte ogni nota, istante per istante. Un suono nuovo si confronta con gli esempi, giusti e sbagliati:

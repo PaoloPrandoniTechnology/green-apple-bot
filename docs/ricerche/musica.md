@@ -38,6 +38,22 @@ Registrazioni al posto del microfono, in silenzio:
 
 Da vedere con l'uso: quante canzoni vere, dalla stanza e con gente in casa, trova o sbaglia; pubblicità più lunghe di mezzo minuto; film con la colonna sonora.
 
+## Parlare con la musica accesa (1.13)
+
+Il problema: il canto è voce, e il bot provava a rispondere alle canzoni. Ora una finestra con musica e quasi nessun parlato non fa partire l'ascolto. La soglia del parlato è un compromesso, misurata mescolando dodici brani e frasi sintetiche:
+
+| Soglia del parlato | Musica scambiata per voce |
+|---|---|
+| 0,1 | 4,8% |
+| **0,2** ← scelta | 2,2% |
+| 0,3 | 0,9% |
+| 0,4 | 0,6% |
+| 0,5 | 0,4% |
+
+Con 0,2 le frasi si sentono ancora: 86% se la voce è forte come la musica, 98% se è 4 dB sopra, 100% a 8 dB. Sul telefono: 90 secondi di sole canzoni, nessuna partenza a vuoto; quattro domande su cinque capite sopra la musica.
+
+Una canzone nuova la annuncia da solo quando nessuno parla. Il riconoscimento funziona solo nelle pause: se si chiacchiera fitto, aspetta.
+
 ## Perché due volte
 
 Una pubblicità o una sigla dura meno di mezzo minuto. Da solo il bot segna una canzone solo se la ritrova fra 35 secondi e 10 minuti dopo. Se gliela chiedono, basta una volta. Risentita entro dieci minuti è lo stesso ascolto.

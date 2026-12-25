@@ -71,7 +71,7 @@ class _Memoria(HomeAssistantView):
             raise web.HTTPBadGateway from None
 
 
-LISTE = ("visti", "sentiti")          # la telecamera e i suoni, separati in plancia
+LISTE = ("visti", "sentiti", "gatti")          # la telecamera e i suoni, separati in plancia
 
 
 class Elenco(_Memoria):

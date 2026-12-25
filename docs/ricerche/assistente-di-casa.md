@@ -27,6 +27,20 @@ a chi non è riconosciuto, l'annuncio insieme agli altoparlanti. Nessuna prova h
 - «Annulla tutti i timer» lo capiva Home Assistant prima di Gemini, e annullava i timer sbagliati: ora c'è una frase dedicata ([`frasi.yaml`](../../home-assistant/frasi.yaml)).
 - «È» in fondo a una frase non era riconosciuta come parola intera, e l'apostrofo curvo spezzava le frasi.
 
+## I timer che non si sentivano (1.13)
+
+Il 25/12/2026 un timer è scaduto senza che nessuno se ne accorgesse. Cause trovate:
+
+| Causa | Rimedio |
+|---|---|
+| L'avviso era una frase sola, detta una volta | un allarme che suona e ripete per un minuto, finché qualcuno non lo ferma |
+| Con qualcuno davanti l'avviso non andava mai al telefono | se nessuno lo ferma, dopo 70 secondi va anche lì |
+| Un timer avviato dalla plancia non aveva un nome e veniva ignorato | riceve il nome «timer» |
+| Un timer annullato lasciava il suo nome, e al riavvio diceva «tempo scaduto» | il nome si toglie quando si annulla |
+| Il volume del telefono era rimasto a zero dopo una prova | la versione di prova è muta da sola e non tocca più il volume di casa |
+
+Provati in silenzio sul telefono: timer a voce e dalla plancia; stop col tocco, a voce nella pausa, a voce sopra la frase, dalla plancia; frase della televisione (non lo ferma); notte (solo la faccia); fine da solo dopo un minuto.
+
 ## Fonti
 
 - Home Assistant: [Assist e strumenti per i modelli](https://developers.home-assistant.io/docs/core/llm/), [Google Gemini](https://www.home-assistant.io/integrations/google_generative_ai_conversation),

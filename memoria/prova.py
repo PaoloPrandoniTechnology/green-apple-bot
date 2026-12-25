@@ -273,6 +273,7 @@ with tempfile.TemporaryDirectory() as dove:
     # le due liste della plancia: un miagolio sta fra i suoni, e svuotarne una non tocca l'altra
     x = [s.eventi.aggiungi(d) for d in ({"tipo": "gatto", "testo": "ho sentito un gatto che miagola", "suono": 3}, {"tipo": "porta", "testo": "ho sentito una porta"})]
     assert [e["id"] for e in json.loads(leggi("eventi/0?cosa=visti"))["eventi"]] == [n] and [e["id"] for e in json.loads(leggi("eventi/0?cosa=sentiti"))["eventi"]] == x[::-1] and json.loads(leggi("eventi/0?cosa=sentiti"))["tutti"] == 2
+    s.eventi.db.execute("update guardia set tipo='gatto', foto=1 where id=?", (n,)); assert [e["id"] for e in json.loads(leggi("eventi/0?cosa=gatti"))["eventi"]] == [n], "le foto dei gatti: tutte e solo quelle"
     s.eventi.db.execute("update guardia set foto=1"); foto = lambda: {e["foto"] for e in s.eventi.lista(cosa="sentiti")["eventi"]}
     s.eventi.db.execute("update guardia set importanza=1"); assert foto() == {0} and {e["foto"] for e in s.eventi.lista(cosa="visti")["eventi"]} == {1}, "fra i suoni niente foto"
     s.eventi.db.execute("update guardia set importanza=3"); assert foto() == {1}, "un vetro rotto la foto la tiene"
@@ -357,8 +358,8 @@ with tempfile.TemporaryDirectory() as dove:
     assert q.ricordo("che canzone era quella di prima?") == "non hai ancora riconosciuto nessuna canzone."
     assert q.sentita(x, False) == {"stato": "forse"} and q.lista()["tutte"] == 0
     ora[0] += 20; assert q.sentita(x, False) == {"stato": "forse"}, "troppo presto: può essere una pubblicità"
-    ora[0] += 20; r = q.sentita(x, False); assert r["stato"] == "salvata" and r["manca"], r
-    ora[0] += 150; assert q.sentita(x, False)["id"] == r["id"] and [c["volte"] for c in q.lista()["canzoni"]] == [1], "sta ancora suonando"
+    ora[0] += 20; r = q.sentita(x, False); assert r["stato"] == "salvata" and r["manca"] and r["nuova"], r
+    ora[0] += 150; z = q.sentita(x, False); assert z["id"] == r["id"] and not z["nuova"] and [c["volte"] for c in q.lista()["canzoni"]] == [1], "sta ancora suonando"
     ora[0] += 700; assert q.sentita(x, False) == {"stato": "forse"}; ora[0] += 40; q.sentita(x, False); assert q.lista()["canzoni"][0]["volte"] == 2
     q.sentita(y, False); ora[0] += 40; assert q.sentita(x, False) == {"stato": "forse"} and q.lista()["tutte"] == 1, "due diverse non si confermano a vicenda"
     assert q.sentita(y, True)["stato"] == "salvata" and [c["titolo"] for c in q.lista()["canzoni"]] == ["Altra", "Volare"], "chiesta a voce: subito"

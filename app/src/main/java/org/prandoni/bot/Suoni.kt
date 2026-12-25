@@ -27,11 +27,14 @@ class Suoni {
     /** Falso se non c'è niente da suonare. */
     fun sveglia() = sveglia?.let(::suona) != null
     fun nanna() = nanna?.let(::suona) != null
+    private val allarme = traccia(ALLARME)
+    /** Timer scaduto. Restituisce quanto dura, in millisecondi. */
+    fun allarme(): Long { suona(allarme); return allarme.bufferSizeInFrames * 1000L / FREQUENZA }
     /** Continua finché non arriva la risposta. */
     fun pensa(si: Boolean): Boolean { val t = pensiero ?: return false; if (si) suona(t) else if (t.playState == AudioTrack.PLAYSTATE_PLAYING) t.pause(); return true }
-    fun zitto() { for (t in listOfNotNull(sveglia, nanna)) if (t.playState == AudioTrack.PLAYSTATE_PLAYING) t.pause() }
+    fun zitto() { for (t in listOfNotNull(sveglia, nanna, allarme)) if (t.playState == AudioTrack.PLAYSTATE_PLAYING) t.pause() }
     private fun suona(t: AudioTrack) { t.pause(); t.playbackHeadPosition = 0; t.play() }
-    fun chiudi() { sveglia?.release(); nanna?.release(); pensiero?.release() }
+    fun chiudi() { sveglia?.release(); nanna?.release(); pensiero?.release(); allarme.release() }
 
     private fun traccia(versi: Array<FloatArray>): AudioTrack {
         val s = onda(versi)
@@ -78,6 +81,10 @@ class Suoni {
             "Cuore" to arrayOf(floatArrayOf(150f, 110f, 0f, .22f, .16f, 0f, 0f), floatArrayOf(135f, 98f, .3f, .26f, .13f, 0f, 0f), floatArrayOf(100f, 100f, 0f, 1.6f, 0f, 0f, 0f)),
             // tre passi in salita, come i tre puntini negli occhi
             "Passi" to arrayOf(floatArrayOf(147f, 150f, 0f, .34f, .13f, 0f, 0f), floatArrayOf(175f, 178f, .4f, .34f, .13f, 0f, 0f), floatArrayOf(208f, 212f, .8f, .42f, .13f, 0f, 0f), floatArrayOf(100f, 100f, 0f, 1.7f, 0f, 0f, 0f)))
+        /** Timer scaduto: due chiamate di tre versi che salgono, due voci appena scordate. Più forte degli altri: deve arrivare in un'altra stanza. */
+        val ALLARME = (0..1).flatMap { g -> listOf(Triple(523f, 784f, 0f), Triple(587f, 880f, .22f), Triple(784f, 1397f, .44f)).flatMap { (da, a, q) ->
+            val dura = if (q == .44f) .38f else .16f
+            listOf(floatArrayOf(da, a, g * 1.15f + q, dura, 2.2f, 0f, 9f), floatArrayOf(da * 1.006f, a * 1.006f, g * 1.15f + q, dura, 1.5f, 0f, 7f)) } }.toTypedArray()
         private val ECO = arrayOf(.105f to .34f, .21f to .15f, .33f to .06f)
         private const val VOLUME = .16f
 
@@ -98,7 +105,7 @@ class Suoni {
             }
             val e = s.copyOf(s.size + (ECO.last().first * FREQUENZA).toInt())
             for ((ritardo, forza) in ECO) { val d = (ritardo * FREQUENZA).toInt(); for (i in s.indices) e[i + d] += s[i] * forza }
-            return ShortArray(e.size) { (e[it] * VOLUME * 32767).toInt().toShort() }
+            return ShortArray(e.size) { (e[it] * VOLUME * 32767).toInt().coerceIn(-32767, 32767).toShort() }
         }
     }
 }

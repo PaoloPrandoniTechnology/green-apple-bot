@@ -4,7 +4,7 @@ Per chi vuole cambiare il codice: file, prove e misure. Gli schemi e le formule 
 
 App Android in Kotlin, scritta da zero. L'idea viene da [Orbit](https://github.com/dinosaurmike/Orbit); il codice è tutto nostro.
 
-> Stato al 25/12/2026: versione 1.12 installata sul Note 8 e collegata a Home Assistant. **Da fare:** taratura con le voci di casa
+> Stato al 25/12/2026: versione 1.13 installata sul Note 8 e collegata a Home Assistant. **Da fare:** interruzione con la voce vera dall'altoparlante (righe «eco» e «mi parlano sopra?» del diario), taratura con le voci di casa
 > sulla mensola vera (parola di attivazione e riconoscimento della voce), verso dello sguardo (destra/sinistra) da controllare.
 
 ## Come funziona
@@ -130,7 +130,16 @@ Vive nel [server della memoria](../memoria/README.md), non nell'app. Scelte, num
 
 Perché è fatto così: [assistente di casa](ricerche/assistente-di-casa.md). In Home Assistant: [`assistente.yaml`](../home-assistant/assistente.yaml) (timer, avvisi, conferme),
 [`regola.yaml`](../home-assistant/regola.yaml) (modalità, valori, orari), [`frasi.yaml`](../home-assistant/frasi.yaml). Le etichette **Delicato**, **Delicato da acceso** e **Regolabile** decidono che cosa si può fare e come.
-Un avviso arriva all'app con l'evento `bot_avviso`; se nessuno lo sente, l'app risponde con `bot_non_visto`.
+Un avviso arriva all'app con l'evento `bot_avviso`; l'app risponde `bot_ricevuto` dicendo se davanti c'è qualcuno, e se non c'è lo script `bot_avvisa` manda `bot_non_visto`.
+
+### I timer che suonano (dalla 1.13)
+
+- `bot_timer_scaduto` chiama `bot_avvisa` con `allarme: true`: accende `input_boolean.bot_allarme` e l'app suona a giri (`allarme` in `MainActivity.kt`): `Suoni.ALLARME`, la frase, 5 secondi di silenzio in cui ascolta, per un minuto. Spegnere l'interruttore lo ferma, quindi vale anche dalla plancia.
+- Durante lo squillo (2,5 secondi su 10) non sente: «basta» va detto nella pausa o sopra la frase. Se qualcuno sta parlando il giro dopo aspetta, al massimo 4 secondi (`parlaQualcuno` in `Orecchio.kt`).
+- Con qualcuno davanti Home Assistant aspetta 70 secondi prima di `bot_non_visto`; senza nessuno, o di notte, lo manda subito.
+- `bot_timer_nome` dà un nome ai timer avviati dalla plancia e lo toglie a quelli annullati: senza nome un timer scadeva in silenzio, e un nome rimasto faceva dire «tempo scaduto» al riavvio.
+- **Prove**: manda a mano solo l'evento `bot_avviso` con `allarme: true`. Un timer vero, senza nessuno davanti, avvisa telefono e altoparlanti.
+- Dopo un riavvio di Home Assistant cerca le automazioni `unavailable`: il controllo della configurazione non vede un modello Jinja sbagliato.
 
 ## La vista (dalla 1.4)
 
@@ -169,10 +178,21 @@ Metodo e misure: [insegnargli un suono](ricerche/suoni.md).
 Scelte e misure: [riconoscere le canzoni](ricerche/musica.md).
 
 - `Musica.kt`: `Musica` tiene gli ultimi 12 secondi del microfono, solo in memoria e solo con `input_boolean.bot_musica` acceso (non mentre il bot parla); `Suona` decide dai voti di `Rumori` se c'è musica e nessuno parla; `Pazienza` dice quanto aspettare fra una domanda e l'altra.
+- **Musica mentre si parla** (dalla 1.13): `Orecchio` non prende per una frase il canto se `Rumori` sente musica e nessun parlato. La canzone nuova aspetta in `DaDire` finché la conversazione è finita, poi la dice; scade se passa troppo tempo. Misure in [musica](ricerche/musica.md).
 - A richiesta: `Logica.canzone` riconosce la domanda nel telefono, senza Gemini, e solo da chi è `fidato()`. Ascolta altri 5 secondi in silenzio, e se non la trova riprova una volta. Le canzoni di prima («che canzone era?») sono ricordi: le racconta Gemini con la nota di `ricordo` in `musica.py`.
 - Server: `/musica` riceve il WAV e lancia `riconosci.py` in un processo a parte, col Python di `/opt/memoria/shazam` (ShazamIO 0.9.0, circa 40 MB, solo se installato con `MUSICA=si`), **fuori dal blocco** del database. `musica.py` conferma, toglie i doppioni e scarica la copertina, solo da `mzstatic.com`.
 - Plancia: carta `custom:bot-musica` in `bot-musica.js` (un file suo, con il suo `?v=`), dati da `/api/bot_occhi/musica/…`.
 - Nel diario solo «musica: forse», «salvata», «ignota» o «guasto», mai quale. Prove: `--es senti musica.wav`, poi `--es scrivi "Che canzone è?"`; alla fine cancella dalla plancia le canzoni di prova.
+
+## Parlargli sopra (dalla 1.13)
+
+Scelte e misure: [parlargli sopra](ricerche/parlare-sopra.md).
+
+- `Voce.kt`: la voce di Google passa da `synthesizeToFile` e la suona l'app (`Frase`, un `AudioTrack`), così si può fermare e riprendere. La voce Samsung di riserva parla come prima e non si interrompe.
+- `Eco.kt`: toglie dal microfono quello che sta uscendo dall'altoparlante e dice se `sopra` c'è qualcuno. Vale solo dopo 3 secondi di parlato e con almeno 5 dB di resa, o a volume zero.
+- Si ferma al sospetto e controlla dopo: persona, ascolta; se no riprende. La voce sentita così non serve a imparare il timbro.
+- Nel diario: «eco: X dB in meno, dopo Y ms», «mi parlano sopra?», «interrotto mentre parlava», «riprendo da dov'ero», «zittito a voce».
+- **La versione debug è muta**: volume sempre zero, così le prove non disturbano. La release riprende il volume da Home Assistant.
 
 ## Chi era, che suono è, il mattino (dalla 1.7)
 
@@ -195,7 +215,8 @@ Scelte e misure: [riconoscere le canzoni](ricerche/musica.md).
 - **A voce**: «metti la barra di Supercar», «diventa azzurro», «cambia voce», «parla più piano», «da oggi ti chiami…».
 - **Dalla plancia** Green Apple di Home Assistant (`/bot-casa`): volto (Occhi, Occhi e bocca, Bocca, Supercar), colore, nome,
   parola di attivazione, volume, luminosità, secondi prima di dormire, interruttori di microfono, telecamera e sottofondo.
-  Viste, dal 25/12/2026: Green Apple (come sta, interruttori, ultime cose viste e sentite, timer), Telecamera (indirizzo `guardia`, com'era prima, così gli avvisi già arrivati si aprono), Suoni, Musica, Gatti, Assistente, Carattere, Impostazioni.
+  Viste, dalla 1.13: Green Apple (come sta, interruttori, timer, ultime cose viste e sentite), Telecamera (indirizzo `guardia`, com'era prima, così gli avvisi già arrivati si aprono), Suoni, Musica, Gatti (carta `bot-foto`: tutte le foto, `GET /eventi/N?cosa=gatti`), Carattere, Impostazioni. Assistente è confluita nella prima.
+  Regole: spiegazioni chiuse finché non si toccano, un solo tasto pieno per riga, le azioni rare nei tre puntini.
   **Visti e sentiti sono liste separate**: opzione `solo: visti` o `solo: sentiti` della carta `bot-occhi` (`quanti: 3` per le ultime), che diventa `GET /eventi/N?cosa=…` nel server. Il filtro sta nel server (`COSE` in `eventi.py`), così numero e pagine tornano; un miagolio sta fra i suoni.
   Fra i suoni `lista` toglie la foto sotto l'importanza 3: con le foto le due liste sembravano la stessa (segnalato dal proprietario il 25/12/2026). Una pagina rimasta aperta con la carta vecchia ignora `solo` e mostra tutto: va ricaricata.
   «Cancella tutto» toglie solo la lista che si guarda. Le immagini della plancia nel README sono disegnate dalla carta vera con dati inventati, non fotografate in casa.
@@ -285,9 +306,10 @@ Con una lista di 170 parole comuni i falsi sparivano, ma si perdeva anche la chi
 | `Volti.kt` | riconosce le persone, tutto nel telefono (OpenCV) |
 | `Voci.kt` | riconosce chi parla dal timbro, tutto nel telefono (Vosk) |
 | `Impronte.kt` | archivio delle impronte di visi e voci (`volti.json`, `voci.json`) |
-| `Suoni.kt` | i suoni di risveglio, nanna e pensiero, scelti in plancia; tutti zitti di notte, i primi due anche quando lo si chiama per nome |
+| `Suoni.kt` | l'allarme dei timer e i suoni di risveglio, nanna e pensiero, scelti in plancia; tutti zitti di notte, i primi due anche quando lo si chiama per nome |
 | `Atmosfera.kt` | il sottofondo: un accordo per ogni emozione (`TINTE`) |
 | `Voce.kt` | dice la risposta con le voci del telefono e ne misura il volume |
+| `Eco.kt` | toglie la sua voce dal microfono e si accorge se gli parlano sopra |
 | `Casa.kt` | accesso, impostazioni dal vivo e conversazione con Home Assistant |
 | `Cose.kt` | persone, gatti e oggetti nelle immagini; copre i visi nelle foto |
 | `Rumori.kt` | riconosce i rumori della guardia e scarta quelli con delle voci |

@@ -1,0 +1,64 @@
+# Parlargli sopra: smettere di parlare e ascoltare
+
+Studio e misure del 25/12/2026, versione **1.13**. La richiesta: se il robot sta parlando e qualcuno gli parla sopra, deve fermarsi ad ascoltare. Se c'è una domanda nuova risponde a quella, se no riprende da dov'era.
+
+## Il problema
+
+L'altoparlante sta a pochi centimetri dal microfono. Mentre parla, il robot sente soprattutto sé stesso: per questo fino alla 1.12 teneva le orecchie chiuse. Per sentire una persona bisogna togliere dal microfono la sua voce.
+
+## Le strade
+
+| Strada | Esito |
+|---|---|
+| Filtro dell'eco di Android (`VOICE_COMMUNICATION`) | da solo non basta: quello che resta sembra ancora una voce |
+| Alzare la soglia del volume mentre parla | la sua voce è più forte di chi gli parla da due metri |
+| Riconoscere le parole di quello che resta | ci vuole più di un secondo, e intanto continua a parlare |
+| **Filtro adattivo nostro**, sopra quello di Android ← scelta | sa esattamente che cosa sta dicendo, quindi può calcolare come gli torna indietro nella stanza e toglierlo |
+
+La voce di Google viene quindi preparata come file e suonata dall'app: così si sa, campione per campione, che cosa esce, e si può fermare e riprendere.
+
+## Come funziona
+
+1. **Impara la stanza.** Un filtro adattivo a blocchi in frequenza (16 pezzi da 8 ms, 128 ms in tutto) impara come la sua voce arriva al microfono. Gli servono circa 3 secondi di parlato dopo ogni avvio.
+2. **Cerca quello che non torna.** Divide il suono in 10 bande, da 190 a 3200 Hz. Se in tante bande insieme resta più di quello che la sua eco spiega, forse è una persona.
+3. **Si ferma subito**, e solo dopo controlla: entro circa 1,3 secondi devono esserci parole, oppure una voce forte e continua. La sola musica non vale.
+4. **Decide.** Una domanda nuova sostituisce la vecchia risposta; «basta», «zitto», «stop», «grazie» lo fanno tacere; «ok», «sì», «continua» lo fanno riprendere. Se era la televisione, o niente, riprende da dov'era.
+
+Due freni: dopo due falsi allarmi nella stessa risposta non ci fa più caso, e una domanda di conferma per una cosa delicata non si può interrompere.
+Se il filtro toglie meno di 5 dB, il robot si comporta come prima della 1.13: finisce di parlare e poi ascolta.
+
+## Le misure
+
+**Sul computer**, con la voce del robot registrata dal microfono del telefono vero e frasi sintetiche aggiunte sopra:
+
+| Prova | Esito |
+|---|---|
+| Solo la voce del robot | nessun falso allarme |
+| Persona a volume normale o forte (400-700, la metà alta delle voci sentite in casa) | riconosciuta 15 volte su 16, in 0,1-0,9 secondi |
+| Persona che parla piano (250) | 3 volte su 8 |
+| Quanto abbassa la sua voce | 8-10 dB, oltre al filtro di Android |
+
+**Sul telefono**, dentro l'app, ma **col volume a zero** e frasi registrate al posto del microfono:
+
+| Che cosa gli dicono sopra | Che cosa fa |
+|---|---|
+| «Basta così, grazie» | tace |
+| «Ah, va bene, continua» | riprende da dov'era |
+| una domanda nuova | risponde a quella |
+| una frase della televisione | riprende |
+| un colpo secco | riprende |
+
+L'ascolto mentre parla costa circa il 6% di un core. In tutto, mentre parla, l'app sta sul 112%: quasi tutto è il disegno del volto.
+
+## Che cosa non è provato
+
+- **La catena intera con la sua voce che esce davvero dall'altoparlante**: le prove sul telefono sono state fatte in silenzio. Il diario scrive quanto filtra («eco: X dB in meno, dopo Y ms») e quando si ferma («mi parlano sopra?», «interrotto», «riprendo»): da lì si tara.
+- Con musica nella stanza può fermarsi per poco più di un secondo e riprendere, al massimo due volte per risposta. Nelle prove a volume zero, in una stanza vera, ogni tanto è successo.
+- La voce di riserva del telefono non si può interrompere così: resta il tocco o la mano davanti.
+
+## Fonti
+
+- J. S. Soo, K. K. Pang, «Multidelay block frequency domain adaptive filter», IEEE Transactions on Acoustics, Speech and Signal Processing, vol. 38, n. 2, pp. 373-376, 1990: il metodo del filtro a blocchi. Trovato citato in altri lavori, non letto per intero.
+- [Auto-DSP: Learning to Optimize Acoustic Echo Cancellers](https://arxiv.org/abs/2110.04284): lo stesso filtro usato come base di confronto. Letto nei risultati di ricerca.
+- [Android, elaborazione del microfono](https://source.android.com/docs/core/audio/implement-pre-processing): che cosa promette `VOICE_COMMUNICATION`.
+- [Android, `AudioTimestamp`](https://developer.android.com/reference/android/media/AudioTimestamp): sapere quando un campione esce davvero, per allineare voce e microfono.

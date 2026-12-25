@@ -212,6 +212,16 @@ class LogicaTest {
         assertEquals(1f, Logica.calore(2587f), .01f); assertEquals(-1f, Logica.calore(6500f), .01f); assertEquals("non si sa", 0f, Logica.calore(0f), 0f)
     }
 
+    @Test fun allarmeDelTimer() {
+        for (f in listOf("Basta", "ok basta grazie", "Fermati!", "Ferma il timer", "Spegni la sveglia", "Va bene, ho capito", "Stop", "Grazie")) assertTrue(f, Logica.basta(f))
+        for (f in listOf("Accendi la luce", "Spegni la luce", "Ferma la musica", "Che ore sono?", "Il governo ha detto basta alle nuove tasse sulla casa", "Abbastanza bene", "Non lo so"))
+            assertFalse(f, Logica.basta(f))
+        val s = Suoni.onda(Suoni.ALLARME); val forte = { x: ShortArray -> x.maxOf { kotlin.math.abs(it.toInt()) } }
+        assertTrue("si sente bene, senza distorcere", forte(s) in 15_000..32_000)
+        assertTrue("più forte del pensiero", forte(s) > 6 * forte(Suoni.onda(Suoni.PENSIERI.getValue("Cuore"))))
+        assertTrue("due o tre secondi", s.size / Suoni.FREQUENZA.toFloat() in 1.8f..3f)
+    }
+
     @Test fun pensiero() {
         for ((nome, versi) in Suoni.PENSIERI) {
             val s = Suoni.onda(versi)
@@ -359,6 +369,20 @@ class LogicaTest {
         assertEquals("È «Ti amo», di Umberto Tozzi. L'album è «The Best of Umberto Tozzi».", Logica.dice("Ti amo", "Umberto Tozzi", "The Best of Umberto Tozzi")); assertEquals("È «X».", Logica.dice("X", "", ""))
     }
 
+    @Test fun musicaMentreSiParla() {
+        fun v(musica: Float, parla: Float = 0f) = FloatArray(521).also { it[132] = musica; it[0] = parla }
+        val s = Suona(); assertFalse("senza musica ascolta come sempre", s.soloMusica(0))
+        for (i in 0..9) s.sente(v(if (i % 2 == 0) .3f else .05f), i * 500L)
+        assertTrue("canta e basta", s.soloMusica(4600)); s.sente(v(.1f, .3f), 5000); assertFalse("qualcuno parla sopra la musica", s.soloMusica(5400)); assertTrue(s.soloMusica(6600))
+        assertTrue("anche subito dopo aver parlato lui", s.soloMusica(20_000)); assertFalse("la musica è finita", s.soloMusica(30_000))
+        val t = Suona(); for (i in 0..19) t.sente(v(if (i == 4) .5f else 0f, 0f), i * 500L); assertFalse("un jingle", t.soloMusica(10_000))
+        val d = DaDire(); assertNull(d.adesso(0, 99_999, 99_999)); d.nuova("Volare (Remastered 2009)", "Modugno", 0)
+        assertNull("stanno parlando", d.adesso(1000, 3000, 99_999)); assertNull("ha appena risposto", d.adesso(1000, 99_999, 5000))
+        assertEquals("Questa è «Volare», di Modugno.", d.adesso(60_000, 9000, 30_000)); assertNull("una volta sola", d.adesso(61_000, 99_999, 99_999))
+        d.nuova("A", "X", 0); assertEquals("Prima ho sentito «A», di X.", d.adesso(300_000, 9000, 30_000))
+        d.nuova("A", "X", 0); d.nuova("B", "", 1000); assertEquals("Prima ho sentito «A», di X, e poi «B».", d.adesso(2000, 9000, 30_000)); d.nuova("A", "X", 0); assertNull("troppo tardi", d.adesso(31 * 60_000, 99_999, 99_999))
+    }
+
     @Test fun suonaMusica() {
         fun v(musica: Float, parla: Float = 0f) = FloatArray(521).also { it[132] = musica; it[0] = parla }
         fun dopo(quanti: Int, voto: (Int) -> FloatArray) = Suona().let { s -> (0 until quanti).map { s.sente(voto(it), it * 500L) }.indexOf(true) }
@@ -367,5 +391,43 @@ class LogicaTest {
         val p = Pazienza(); assertEquals(listOf(60, 120, 240, 480, 600, 600, 40, 60, 600), listOf("ignota", "ignota", "ignota", "ignota", "ignota", "ignota", "forse", "ignota", "guasto").map { p.dopo(it) })
         val m = Musica(); val b = ByteArray(32000) { if (it % 2 == 0) 7 else 0 }; assertNull(m.ultimi(4)); repeat(4) { m.sente(b, b.size) }; assertEquals(44 + 4 * 32000, m.ultimi(4)!!.size); assertNull(m.ultimi())
         repeat(8) { m.sente(b, b.size) }; m.sente(ByteArray(2) { 1 }, 2); val w = m.ultimi()!!; assertEquals(44 + 12 * 32000, w.size); assertEquals("in fondo il più nuovo", 1, w.last().toInt()); assertEquals(7, w[44].toInt()); m.ricomincia(); assertNull(m.ultimi(1))
+    }
+
+    @Test fun parlareSopra() {
+        for (t in listOf("basta", "Ok, basta così.", "Zitto!", "stop grazie", "Grazie.")) assertTrue(t, Logica.taci(t))
+        for (t in listOf("ferma la musica", "basta che ore sono", "ok", "va bene", "grazie e domani che tempo fa")) assertFalse(t, Logica.taci(t))
+        for (t in listOf("Ah, ok.", "Sì sì", "continua", "Davvero?")) assertTrue(t, Logica.annuisce(t))
+        for (t in listOf("sì ma domani", "ok accendi la luce", "")) assertFalse(t, Logica.annuisce(t))
+        val hz = 48000; val p = ShortArray(hz * 4) { if (it in 96000..101000) 0 else 3000 }
+        assertTrue("riprende dalla pausa fra le parole", Frase.riprendi(p, 130_000, hz) in 96000..101000); assertEquals("frase appena cominciata", 0, Frase.riprendi(p, 20_000, hz)); assertEquals("nessuna pausa", 90_000 - hz, Frase.riprendi(p, 90_000 + 6000, hz) - 6000)
+    }
+
+    /** Eco finta: la sua voce torna indietro da una stanza; poi qualcuno gli parla sopra. */
+    @Test fun ecoTolta() {
+        val r = java.util.Random(3); var v = 0f; var u = 0f
+        fun sillabe(i: Int, ogni: Int) = if ((i / ogni) % 3 == 2) 0f else 1f
+        val voce = FloatArray(16000 * 14) { v = .7f * v + r.nextGaussian().toFloat() * 1500; v * sillabe(it, 2500) }; val altro = FloatArray(voce.size) { u = .7f * u + r.nextGaussian().toFloat() * 400; u * sillabe(it, 3100) }
+        val stanza = FloatArray(900) { r.nextGaussian().toFloat() * Math.exp(-it / 150.0).toFloat() * .05f }
+        val mic = FloatArray(voce.size) { i -> var s = r.nextGaussian().toFloat() * 8; for (k in stanza.indices) if (i - 300 - k >= 0) s += voce[i - 300 - k] * stanza[k]; s + if (i > 16000 * 11) altro[i] else 0f }
+        val quando = sente(mic, voce); assertTrue("senza nessuno non si ferma, con qualcuno sì: $quando", quando.isNotEmpty() && quando.first() in 11.0..11.8)
+        assertTrue("a volume zero", sente(FloatArray(voce.size) { if (it > 16000) altro[it] else 5f }, FloatArray(voce.size)).isNotEmpty())
+    }
+    /** I secondi in cui si accorge di qualcuno. */
+    private fun sente(mic: FloatArray, voce: FloatArray, e: Eco = Eco()): List<Double> {
+        e.inizia(); val l = ArrayList<Double>()
+        for (i in 0..mic.size - 1600 step 1600) { val b = ByteArray(3200); for (k in 0 until 1600) { val x = mic[i + k].toInt().coerceIn(-32768, 32767); b[2 * k] = x.toByte(); b[2 * k + 1] = (x shr 8).toByte() }
+            e.togli(b, 3200, voce.copyOfRange(i, i + 1600)); if (e.sopra) l.add((i + 1600) / 16000.0) }
+        return l
+    }
+
+    /** Banco con registrazioni vere, solo sul computer di chi sviluppa: ECO = cartella con mic.f32, voce.f32 e persone_*.f32 a 16 kHz. */
+    @Test fun bancoEco() {
+        val d = java.io.File(System.getenv("ECO") ?: return)
+        fun leggi(f: java.io.File) = java.nio.ByteBuffer.wrap(f.readBytes()).order(java.nio.ByteOrder.LITTLE_ENDIAN).asFloatBuffer().let { b -> FloatArray(b.remaining()).also(b::get) }
+        val mic = leggi(java.io.File(d, "mic.f32")); val voce = leggi(java.io.File(d, "voce.f32")); val righe = StringBuilder()
+        val e = Eco(); righe.append("prima volta ${sente(mic, voce, e)} resa ${e.resa} ritardo ${e.ritardo()}\nseconda ${sente(mic, voce, e)} resa ${e.resa}\n")
+        for (f in d.listFiles()!!.filter { it.name.startsWith("persone") }.sorted()) { val a = Eco(); sente(mic, voce, a); righe.append("${f.name} ${sente(leggi(f), voce, a).firstOrNull()}\n") }
+        val t = System.nanoTime(); sente(mic, voce); righe.append("ms per secondo ${(System.nanoTime() - t) / 1e6 / (mic.size / 16000)}\n")
+        java.io.File(d, "esito.txt").writeText(righe.toString())
     }
 }

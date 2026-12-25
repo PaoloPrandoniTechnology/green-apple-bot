@@ -15,7 +15,7 @@ TIPI = {"gatto": "gatt mici", "cane": "cane cani abbai", "rumore": "rumor sentit
         "segnale": "svegli bip suoneri", "insiste": "allarm bip", "ignoto": "rumor suon", "gatto_voce": "gatt miagol"}
 # in plancia la telecamera e i suoni hanno liste separate; un miagolio è un «gatto» sentito, non visto
 VISTI = "(tipo in ('persona','sconosciuto','oggetto','falso','diretta') or tipo='gatto' and suono=0 and testo not like 'ho sentito%')"
-COSE = {"": "1", "visti": VISTI, "sentiti": f"not {VISTI}"}
+COSE = {"": "1", "visti": VISTI, "sentiti": f"not {VISTI}", "gatti": "tipo='gatto' and foto=1"}
 VAGO = re.compile(r"\b(qualcosa|qualcuno|niente|nulla|nessuno|cosa|chi|oggi|ieri|stanotte|stamattina|settimana|guardia|casa)\b")          # «hai visto il film?» non chiede della guardia
 
 

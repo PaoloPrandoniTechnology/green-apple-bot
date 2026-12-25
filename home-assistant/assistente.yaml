@@ -14,6 +14,10 @@ input_text:
     icon: mdi:shield-key
     max: 255
 
+input_boolean:
+  # acceso mentre un allarme suona: spegnerlo (dal volto, a voce o dalla plancia) lo ferma dappertutto
+  bot_allarme: {name: Allarme del timer, icon: "mdi:alarm-light", initial: false}
+
 timer:
   bot_1: {name: Timer 1 del bot, icon: "mdi:timer-outline", restore: true}
   bot_2: {name: Timer 2 del bot, icon: "mdi:timer-outline", restore: true}
@@ -51,7 +55,7 @@ template:
 automation:
   - id: bot_timer_scaduto
     alias: "Bot: timer scaduto"
-    description: Lo dice il bot. Dopo un riavvio di Home Assistant recupera quelli scaduti nel frattempo.
+    description: Il bot suona e lo dice finché qualcuno non lo ferma. Dopo un riavvio di Home Assistant recupera quelli scaduti nel frattempo.
     mode: queued
     max: 10
     triggers:
@@ -64,21 +68,40 @@ automation:
       - variables:
           scaduti: >-
             {% set ns = namespace(l=[]) %}{% for n in range(1, 6) %}
-            {% if states('input_text.bot_timer_' ~ n) not in ['', 'unknown', 'unavailable'] and (is_state('timer.bot_' ~ n, 'idle') if trigger.id == 'avvio'
+            {% if (states('input_text.bot_timer_' ~ n) not in ['', 'unknown', 'unavailable'] and is_state('timer.bot_' ~ n, 'idle') if trigger.id == 'avvio'
                 else trigger.event.data.entity_id == 'timer.bot_' ~ n) %}{% set ns.l = ns.l + [n] %}{% endif %}{% endfor %}{{ ns.l }}
       - repeat:
           for_each: "{{ scaduti }}"
           sequence:
             - variables:
-                nome: "{{ states('input_text.bot_timer_' ~ repeat.item) }}"
+                nome: "{{ states('input_text.bot_timer_' ~ repeat.item) | replace('unknown', '') | replace('unavailable', '') or 'timer' }}"
             - action: input_text.set_value
               target: {entity_id: "input_text.bot_timer_{{ repeat.item }}"}
               data: {value: ""}
-            - action: script.bot_avvisa
+            # senza aspettare che lo fermino: intanto può scaderne un altro
+            - action: script.turn_on
+              target: {entity_id: script.bot_avvisa}
               data:
-                urgente: true
-                messaggio: >-
-                  {{ 'Ti ricordo: ' ~ nome[12:] ~ '.' if nome.startswith('promemoria: ') else 'Tempo scaduto!' if nome == 'timer' else 'Tempo scaduto: ' ~ nome ~ '.' }}
+                variables:
+                  urgente: true
+                  allarme: true
+                  messaggio: >-
+                    {{ 'Ti ricordo: ' ~ nome[12:] ~ '.' if nome.startswith('promemoria: ') else 'Tempo scaduto!' if nome == 'timer' else 'Tempo scaduto: ' ~ nome ~ '.' }}
+  - id: bot_timer_nome
+    alias: "Bot: il nome dei timer"
+    description: Avviato dalla sua scheda un timer non ha un nome; annullato, il nome vecchio al riavvio sembrava un timer scaduto.
+    mode: queued
+    max: 10
+    triggers:
+      - {trigger: event, event_type: timer.started, id: partito}
+      - {trigger: event, event_type: timer.cancelled, id: annullato}
+    conditions:
+      - "{{ trigger.event.data.entity_id is match('timer.bot_[1-5]$') }}"
+      - "{{ trigger.id == 'annullato' or states('input_text.' ~ trigger.event.data.entity_id | replace('timer.bot_', 'bot_timer_')) in ['', 'unknown'] }}"
+    actions:
+      - action: input_text.set_value
+        target: {entity_id: "input_text.{{ trigger.event.data.entity_id | replace('timer.bot_', 'bot_timer_') }}"}
+        data: {value: "{{ 'timer' if trigger.id == 'partito' else '' }}"}
   - id: bot_sospeso_scade
     alias: "Bot: la conferma scade"
     mode: restart
@@ -95,19 +118,26 @@ script:
     alias: Bot, di' una cosa
     description: >-
       Fa dire un avviso al robot. Urgente = lo dice comunque, a qualunque ora; se no solo a chi ha davanti. Risponde se davanti c'era qualcuno (visto).
-      Se era urgente e non l'ha sentito nessuno parte l'evento bot_non_visto, da usare per telefono e altoparlanti.
+      Allarme = suona e lo ripete per un minuto, finché qualcuno non lo ferma.
+      Se era urgente e non l'ha sentito o fermato nessuno parte l'evento bot_non_visto, da usare per telefono e altoparlanti.
     icon: mdi:bullhorn
     mode: parallel
     max: 10
     fields:
       messaggio: {name: Messaggio, required: true, selector: {text: }}
       urgente: {name: Urgente, selector: {boolean: }}
+      allarme: {name: Allarme, description: "Per i timer: suona finché non lo fermano", selector: {boolean: }}
       conserva: {name: Conserva, description: "Se non c'è nessuno, dillo alla prossima persona che torna", selector: {boolean: }}
     sequence:
       - variables:
           avviso: "{{ context.id }}"
+          suona: "{{ allarme | default(false) }}"
+      - if: "{{ suona }}"
+        then:
+          - action: input_boolean.turn_on
+            target: {entity_id: input_boolean.bot_allarme}
       - event: bot_avviso
-        event_data: {id: "{{ avviso }}", messaggio: "{{ messaggio }}", urgente: "{{ urgente | default(false) }}", conserva: "{{ conserva | default(false) }}"}
+        event_data: {id: "{{ avviso }}", messaggio: "{{ messaggio }}", urgente: "{{ urgente | default(false) }}", conserva: "{{ conserva | default(false) }}", allarme: "{{ suona }}"}
       - wait_for_trigger:
           - trigger: event
             event_type: bot_ricevuto
@@ -117,10 +147,21 @@ script:
           esito:
             acceso: "{{ wait.trigger is not none }}"
             visto: "{{ wait.trigger is not none and wait.trigger.event.data.visto }}"
-      - if: "{{ urgente | default(false) and not esito.visto }}"
+      # se davanti c'è qualcuno ha un minuto per fermarlo; se no telefono e altoparlanti subito
+      - if: "{{ suona and esito.visto }}"
+        then:
+          - wait_template: "{{ is_state('input_boolean.bot_allarme', 'off') }}"
+            timeout: 70
+      - if: "{{ urgente | default(false) and (not esito.visto or suona and is_state('input_boolean.bot_allarme', 'on')) }}"
         then:
           - event: bot_non_visto
-            event_data: {messaggio: "{{ messaggio }}"}
+            event_data: {messaggio: "{{ messaggio }}", allarme: "{{ suona }}"}
+      - if: "{{ suona }}"
+        then:
+          - wait_template: "{{ is_state('input_boolean.bot_allarme', 'off') }}"
+            timeout: "{{ 0 if esito.visto else 70 }}"
+          - action: input_boolean.turn_off
+            target: {entity_id: input_boolean.bot_allarme}
       - stop: detto
         response_variable: esito
 

@@ -25,16 +25,17 @@ class Rumori(private val ctx: Context, private val musica: () -> Unit = {}, priv
     @Volatile private var rotto = false
     private val giro = ShortArray(HZ * 6); private var scritti = 0L; private var esaminati = 0L
     private var trovato: Rumore? = null; private var quanto = 0f; private var chiude = 0L; private var parole = 0
-    private val insiste = Insiste(); private val suona = Suona()
+    private val insiste = Insiste(); val suona = Suona()
 
     fun ricomincia() { scritti = 0; esaminati = 0; trovato = null }
     fun chiudi() { lavoro.shutdown() }
 
-    /** Audio del microfono com'è, prima di ogni regolazione. Sempre dallo stesso thread. */
-    fun sente(b: ByteArray, n: Int) {
+    /** Audio del microfono com'è, prima di ogni regolazione. Sempre dallo stesso thread. [eventi] = no: dice solo se c'è musica o se qualcuno parla. */
+    fun sente(b: ByteArray, n: Int, eventi: Boolean = true) {
         if (rotto) return
         for (i in 0 until n / 2) giro[((scritti + i) % giro.size).toInt()] = ((b[2 * i].toInt() and 255) or (b[2 * i + 1].toInt() shl 8)).toShort()
         scritti += n / 2
+        if (!eventi) trovato = null
         val t = trovato
         if (t != null && scritti >= chiude && !occupato) { trovato = null; val pezzo = ultimi(minOf(scritti, giro.size.toLong()).toInt()); return fai { consegna(t, pezzo) } }
         if (scritti < FINESTRA || scritti - esaminati < HZ / 2 || occupato) return
@@ -44,9 +45,10 @@ class Rumori(private val ctx: Context, private val musica: () -> Unit = {}, priv
         val fino = scritti
         fai {
             val v = voti(w, 0)
+            if (suona.sente(v, SystemClock.elapsedRealtime())) ui.post(musica)
+            if (!eventi) return@fai
             // parlano: due finestre di fila, e una volta sola ogni tanto
             if (v[0] >= .5f) { if (++parole == 2) ui.post { fatto(null, null, true, null) } } else parole = 0
-            if (suona.sente(v, SystemClock.elapsedRealtime())) ui.post(musica)
             if (insiste.sente(v, SystemClock.elapsedRealtime())) ui.post { fatto(Rumore.INSISTE, null, false, null) }
             val (r, s) = Logica.rumore(v) ?: return@fai
             if (trovato == null) { trovato = r; quanto = s; chiude = fino + 2 * HZ } else if (s > quanto) { trovato = r; quanto = s }

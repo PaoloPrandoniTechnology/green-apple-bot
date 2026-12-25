@@ -9,7 +9,7 @@
 ![Android 9 o più nuovo](https://img.shields.io/badge/Android-9%20o%20pi%C3%B9%20nuovo-3DDC84?logo=android&logoColor=white)
 ![Home Assistant](https://img.shields.io/badge/Home%20Assistant-necessario-18BCF2?logo=homeassistant&logoColor=white)
 ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-piano%20gratuito-8E75B2?logo=googlegemini&logoColor=white)
-![Versione 1.12](https://img.shields.io/badge/versione-1.12-6cc04a)
+![Versione 1.13](https://img.shields.io/badge/versione-1.13-6cc04a)
 
 **[Perché è speciale](#-perché-è-speciale)** · **[Una giornata con lui](#-una-giornata-con-lui)** · **[È vivo](#-è-vivo)** · **[Ti conosce](#-ti-conosce)** · **[Lavora per te](#-lavora-per-te)** · **[I volti](#-i-suoi-volti)** · **[Come si usa](#-come-si-usa)** · **[I comandi](#-i-comandi)** · **[Come funziona](#-come-funziona)** · **[Per gli smanettoni](#-per-gli-smanettoni)** · **[Privacy](#-la-tua-privacy)** · **[Installalo](#-installalo-a-casa-tua)** · **[Problemi](#-se-qualcosa-non-va)**
 
@@ -26,14 +26,16 @@ Lo appoggi su una mensola, collegato alla corrente, e sullo schermo si aprono **
 |---|---|
 | 👁 **La tua stanza si riflette nei suoi occhi** | Non è un disegno: è quello che vede davvero in quel momento, te compreso |
 | 🗣 **Gli parli e basta** | Finché ha gli occhi aperti non serve chiamarlo per nome. Risponde di solito in 2-5 secondi |
+| ✋ **Puoi interromperlo** | Parlagli sopra: si ferma, ti ascolta e risponde alla domanda nuova. Se non era per lui riprende da dov'era |
 | 🎭 **Ha 18 espressioni** | Ride, si commuove, arrossisce, si preoccupa. E se gli metti un dito nell'occhio protesta |
 | 🌱 **Ha un carattere che cresce** 🧩 | È curioso, ha giornate sì e giornate no, e cambia vivendo con te |
 | 🙂 **Sa chi sei** | Ti riconosce dal viso e dalla voce, ti saluta per nome e si ricorda che cosa gli hai raccontato 🧩 |
 | 💡 **Comanda la casa** | Luci, prese, televisione, riscaldamento. Per le cose delicate, come un cancello, aspetta il tuo sì |
 | 🔔 **Impara i suoni di casa** 🧩 | Gli insegni il citofono o il forno: quando li sente ti avvisa sul telefono |
-| 🎶 **Riconosce le canzoni** 🧩 | «Che canzone è?», e ti dice titolo e artista. Quelle che sente da solo le segna, con la copertina |
+| 🎶 **Riconosce le canzoni** 🧩 | «Che canzone è?», e ti dice titolo e artista. Quelle che sente da solo te le dice appena c'è un momento libero, e le segna con la copertina |
 | 🛡 **Fa la guardia** 🧩 | Segna chi è passato, dice chi era se lo conosce, e al mattino ti racconta la notte |
 | 🐈 **I tuoi animali sono di famiglia** 🧩 | Li riconosce, non dimentica i loro nomi e sa dirti quando li ha visti |
+| ⏲ **Ha un timer che non ti sfugge** | Allo scadere suona e te lo ripete finché non lo fermi. Se non ci sei, può avvisarti sul telefono |
 | 🍝 **Capisce che cosa vede** | Il piatto che hai davanti, che cosa c'è nel frigorifero |
 | 🌙 **Di notte non disturba** | Resta attento e fa tutto, ma in silenzio: risponde solo con la faccia |
 
@@ -132,7 +134,8 @@ Digli «**il gatto nero si chiama Romeo**»: da quel momento lo sa, per sempre e
 Bastano tre o quattro foto, con luci diverse. Anche a voce, col gatto davanti: «**questo è il gatto Romeo**».
 
 - «**Dov'è Romeo?**», «**che cosa ha fatto oggi Luna?**»: ti dice quando li ha visti passare.
-- **Rivedi ogni passaggio** con la sua foto e tocca «**Giusto**» o «**Sbagliato**»: impara da tutte e due le risposte, anche da «Non è un gatto».
+- **Tutte le foto** stanno nella pagina **Gatti**, giorno per giorno: le guardi tutte, solo di uno, o solo quelle dove non sa chi è. Tocca una foto per vederla grande.
+- **Conferma o correggi** ogni foto: tocca «**Giusto**» o «**Sbagliato**»: impara da tutte e due le risposte, anche da «Non è un gatto».
 - **Se non è sicuro non inventa**: dice «un gatto» e aspetta che tu gli dica quale.
 - **Ti avvisa** sul telefono se uno non si vede da 24 ore. Le ore le scegli tu, oppure lo spegni.
 
@@ -150,7 +153,9 @@ Se accendi **Foto a Gemini** puoi chiedergli
 - **Anche con un po' di rumore** (dalla 1.8): impara quanto è rumorosa la stanza e dà retta a chi parla più forte del fondo. Con la televisione forte quanto te, chiamalo per nome.
 - **Non risponde alla televisione** (dalla 1.11): se ti ha davanti e in TV danno notizie, pubblicità, film o ricette, di solito tace. Ogni tanto può ancora sbagliarsi.
 - **Luci, prese, televisione, riscaldamento**: «accendi la luce della camera», «quanti gradi ci sono in sala?».
-- **Timer e promemoria**: «ricordami alle sei di chiamare il dentista».
+- **Timer e promemoria**: «metti un timer di dieci minuti per la pasta», «ricordami alle sei di chiamare il dentista». Oppure toccali nella plancia.
+- **Quando un timer scade** (dalla 1.13) suona, te lo dice e ricomincia, per un minuto. Per fermarlo toccalo, metti la mano davanti, di' «**basta**» nella pausa fra un suono e l'altro, o premi **Ferma** nella plancia.
+  Se non c'è nessuno davanti, o nessuno lo ferma, può avvisarti sul telefono e sugli altoparlanti (si imposta in Home Assistant).
 - **Avvisi**: dice a voce che cosa succede in casa e se qualcosa non va.
 - **Chiede prima**: per aprire un cancello o una serratura aspetta il tuo sì.
 
@@ -174,7 +179,8 @@ Ogni reazione può valere sempre, **solo se non c'è nessuno in casa** o **solo 
 ### Riconosce le canzoni 🧩
 
 - **Chiediglielo**: «**che canzone è?**», «che canzone stai sentendo?», «chi la canta?». Ascolta qualche secondo e ti dice titolo, artista e album.
-- **Fa anche da solo**: a riposo, con la guardia accesa, se sente una canzone la segna nella pagina **Musica**. Solo se la riconosce due volte a distanza di mezzo minuto, così non segna pubblicità e sigle.
+- **Non si distrae** (dalla 1.13): se c'è musica mentre parlate, ascolta te e non le parole della canzone. Con la musica molto più forte di te, chiamalo per nome.
+- **Fa anche da solo**: con la guardia accesa, se sente una canzone nuova la segna nella pagina **Musica** e, appena non state parlando, ti dice titolo e artista. Solo se la riconosce due volte a distanza di mezzo minuto, così non segna pubblicità e sigle.
 - **Poi se le ricorda**: «che canzoni hai sentito oggi?».
 
 L'audio non viene mai salvato. Usa Shazam in modo non ufficiale: se un giorno smettesse di rispondere, tutto il resto continua a funzionare. All'inizio è spento: si accende nella pagina Musica.
@@ -252,7 +258,8 @@ Con **Occhi e bocca** ha un viso intero, con le guance che arrossiscono. Con **O
 
 1. **Se dorme**, chiamalo: «**Green Apple**» (o il nome che gli hai dato). Oppure passagli davanti, o tocca lo schermo.
 2. **Se ha gli occhi aperti**, parla e basta: non serve ripetere il nome.
-3. **Per farlo smettere** di parlare, tocca lo schermo o metti la mano davanti.
+3. **Per farlo smettere** di parlare, tocca lo schermo, metti la mano davanti o digli «basta».
+4. **Per cambiare discorso** parlagli sopra, a voce normale: si ferma e ti ascolta. Dopo che è stato acceso gli servono pochi secondi di chiacchiera per imparare a distinguere la tua voce dalla sua.
 
 | Per la casa | Per lui | Per chiacchierare |
 |---|---|---|
@@ -264,10 +271,11 @@ Con **Occhi e bocca** ha un viso intero, con le guance che arrossiscono. Con **O
 
 ## 🎛 I comandi
 
-Tutte le impostazioni stanno in una plancia di Home Assistant, che si apre dal computer o dal telefono. Le modifiche arrivano subito al bot. Ha sette pagine: la prima dice come sta e le ultime cose che ha visto e sentito, le altre servono per approfondire. Nelle immagini qui sotto i dati sono inventati.
+Tutte le impostazioni stanno in una plancia di Home Assistant, che si apre dal computer o dal telefono. Le modifiche arrivano subito al bot. Ha sette pagine: la prima dice come sta, i timer e le ultime cose che ha visto e sentito, le altre servono per approfondire. Le spiegazioni si aprono toccandole. Nelle immagini qui sotto i dati sono inventati.
 
-<p align="center"><img src="docs/schermate/plancia.png" width="900" alt="La prima pagina della plancia: il bot adesso, che cosa ha visto, che cosa ha sentito, timer"></p>
-<p align="center"><i>La prima pagina: diretta, ultimi eventi, timer. In queste immagini nomi, orari e foto degli eventi sono inventati.</i></p>
+<p align="center"><img src="docs/schermate/plancia.png" width="900" alt="La prima pagina della plancia: in alto gli occhi e quattro interruttori, sotto timer, che cosa ha visto e che cosa ha sentito"></p>
+<p align="center"><img src="docs/schermate/plancia-telefono.png" width="300" alt="La stessa pagina sul telefono, mentre suona un timer: in alto c'è il tasto Ferma"></p>
+<p align="center"><i>La prima pagina sul computer e sul telefono, mentre suona un timer. Nomi, orari e foto degli eventi sono inventati.</i></p>
 
 I comandi stanno nella pagina **Impostazioni**; gli interruttori di guardia, telecamera e microfono sono già nella prima:
 
@@ -297,13 +305,13 @@ Volto, colore, voce, nome, volume e luminosità si cambiano anche **a voce**: «
 
 <p align="center"><img src="docs/schermate/plancia-carattere.png" width="860" alt="La pagina Carattere: umore, cinque tratti, crescita, confidenza con due persone"></p>
 
-**Telecamera** 🧩: la diretta e tutto quello che ha visto, con le foto. I suoni hanno la loro pagina. Con la stella decidi quanto conservarli, con il cestino li cancelli.
+**Telecamera** 🧩: la diretta e tutto quello che ha visto, con le foto. I suoni hanno la loro pagina. I tre puntini accanto a ogni riga servono a conservarla o a cancellarla.
 
 <p align="center"><img src="docs/schermate/plancia-guardia.png" width="820" alt="La pagina Telecamera: diretta chiusa a sinistra, a destra persone, gatti e oggetti visti"></p>
 
-**Gatti** 🧩: gli animali di casa, i passaggi degli ultimi sette giorni con le foto da confermare o correggere, e l'avviso se uno non si vede. Vale anche per un cane, che però per ora non riconosce da solo.
+**Gatti** 🧩: tutte le foto dei passaggi, da confermare o correggere, gli animali di casa con gli orari degli ultimi sette giorni, e l'avviso se uno non si vede. Vale anche per un cane, che però per ora non riconosce da solo.
 
-<p align="center"><img src="docs/schermate/plancia-gatti.png" width="560" alt="La pagina Gatti con dati e disegni inventati: un gatto da riconoscere, la scheda di Luna, i suoi passaggi con le foto e i tasti Giusto e Sbagliato"></p>
+<p align="center"><img src="docs/schermate/plancia-gatti.png" width="860" alt="La pagina Gatti con dati e disegni inventati: le foto giorno per giorno, da filtrare per nome, e le schede di Luna e Romeo"></p>
 
 **Suoni** 🧩: tutto quello che ha sentito, da riascoltare e correggere, e solo quello; poi i suoni che riconosce da solo, quelli che gli hai insegnato, e che cosa fare quando li sente. Accanto ai suoni c'è la foto solo se sono importanti, come un vetro rotto.
 
@@ -312,10 +320,6 @@ Volto, colore, voce, nome, volume e luminosità si cambiano anche **a voce**: «
 **Musica** 🧩: le canzoni che ha riconosciuto, dalla più recente, con copertina, album e quante volte le ha sentite. Si cancellano una alla volta o tutte.
 
 <p align="center"><img src="docs/schermate/plancia-musica.png" width="640" alt="La pagina Musica con canzoni inventate: copertina, titolo, artista, album e ora"></p>
-
-**Assistente**: timer, promemoria e gli ultimi avvisi della casa.
-
-<p align="center"><img src="docs/schermate/plancia-assistente.png" width="860" alt="La pagina Assistente: timer, che cosa è successo, quando chiede conferma"></p>
 
 ## 🧠 Come funziona
 
@@ -571,6 +575,8 @@ Comandi, copie di sicurezza e come cambiare telefono: [guida della memoria](memo
 | Le carte degli eventi o dei suoni danno errore | Manca la risorsa `/local/bot-occhi.js`: passo 5, punto 3. Poi ricarica la pagina |
 | «Che canzone è?» e dice che non riesce a cercarla | Il riconoscimento non è installato (passo 5, `MUSICA=si`), oppure gli hai chiesto troppe canzoni di fila: riprova fra qualche minuto |
 | Telecamera e Suoni mostrano la stessa lista | L'app di Home Assistant è rimasta aperta con la carta vecchia: chiudila e riaprila |
+| Gli parlo sopra e **non si ferma** | Parla un po' più forte, o tocca lo schermo. Appena acceso, e con la voce di riserva del telefono, non ci riesce |
+| Si ferma a metà frase e poi **riprende** | Ha sentito una voce o della musica e ha controllato se era per lui |
 | Risponde solo con la faccia, senza voce | È negli orari di silenzio della notte: guarda «Di notte è muto» |
 
 **I suoi limiti:** funziona solo in casa, sul Wi-Fi. Parla solo italiano. Le risposte dipendono dai server gratuiti di Google, che ogni tanto sono lenti.
@@ -597,6 +603,7 @@ Prima di costruire ogni pezzo si è studiato come farlo. Per il carattere sono s
 - [Gli animali di casa](docs/ricerche/gatti.md): perché dimenticava i nomi dei gatti, come li riconosce, le prove e quando avvisare.
 - [Ascoltare nel rumore](docs/ricerche/ascolto-nel-rumore.md): perché perdeva le domande con la televisione accesa, perché un filtro antirumore peggiora le cose, le soglie e le prove.
 - [Riconoscere le canzoni](docs/ricerche/musica.md): se il bot sente la musica, i servizi a confronto, quante ne riconosce Shazam a volume bassissimo e che cosa esce di casa.
+- [Parlargli sopra](docs/ricerche/parlare-sopra.md): come distingue la tua voce dalla sua, quante volte ci riesce e che cosa non è ancora provato.
 - [La guardia](docs/ricerche/guardia.md): che cosa vale un ricordo, come si riconoscono i rumori, i limiti di legge e le misure, comprese quelle deludenti.
 - [Insegnargli un suono](docs/ricerche/suoni.md): come riconosce proprio il tuo citofono, i due metodi provati e quante volte sbaglia.
 - [L'analisi completa della 1.5](docs/ricerche/analisi-1.5.md): tutti i difetti trovati, i tempi veri di risposta e come può migliorare.

@@ -47,7 +47,7 @@ class Casa(private val pref: SharedPreferences, private val eventi: Eventi) {
         /** Un'operazione delicata aspetta un sì; [quale] va ridato a [esegui]. Arriva prima della risposta che fa la domanda. Falso = non si fida di chi l'ha chiesta. */
         fun sospeso(quale: String): Boolean
         /** Un avviso della casa o un timer scaduto. Vero se c'è qualcuno davanti. */
-        fun avviso(testo: String, urgente: Boolean, conserva: Boolean): Boolean
+        fun avviso(testo: String, urgente: Boolean, conserva: Boolean, allarme: Boolean): Boolean
         fun finita(errore: String?)
         /** Dalla plancia: impara questo suono, o 0 = smetti. */
         fun impara(id: Int)
@@ -194,7 +194,7 @@ class Casa(private val pref: SharedPreferences, private val eventi: Eventi) {
                     eventi.impostazioni(s)
                 }
                 idAvvisi -> m.getJSONObject("event").getJSONObject("data").let { d ->
-                    val visto = eventi.avviso(d.optString("messaggio"), d.optBoolean("urgente"), d.optBoolean("conserva"))
+                    val visto = eventi.avviso(d.optString("messaggio"), d.optBoolean("urgente"), d.optBoolean("conserva"), d.optBoolean("allarme"))
                     evento("bot_ricevuto", JSONObject().put("id", d.optString("id")).put("visto", visto))
                 }
                 idDiretta -> m.getJSONObject("event").getJSONObject("data").let { d -> eventi.diretta(d.optBoolean("video"), d.optBoolean("audio"), d.optString("chi")) }
@@ -259,6 +259,8 @@ class Casa(private val pref: SharedPreferences, private val eventi: Eventi) {
     }
     private val senzaEsito = Runnable { esito(Logica.scusa("senza conferma")) }
     private fun esito(testo: String) { ui.removeCallbacks(senzaEsito); idFatto = -1; fatto?.let { fatto = null; it(testo) } }
+    /** Qualcuno ha fermato l'allarme di un timer: niente telefono né altoparlanti. */
+    fun fermato() { invia("call_service", "domain" to "input_boolean", "service" to "turn_off", "service_data" to JSONObject().put("entity_id", ALLARME)) }
     fun rinuncia() { invia("call_service", "domain" to "input_text", "service" to "set_value", "service_data" to JSONObject().put("entity_id", SOSPESO).put("value", "")) }
 
     private val attese = HashMap<Int, (JSONObject?) -> Unit>()          // richiesta → chi aspetta la risposta; null se cade il collegamento
@@ -548,7 +550,8 @@ class Casa(private val pref: SharedPreferences, private val eventi: Eventi) {
         const val PIPELINE = "Green Apple"
         private const val FOTO = "bot-foto.jpg"
         private const val SOSPESO = "input_text.bot_sospeso"
-        val ENTITA = listOf(SOSPESO, "input_select.bot_volto", "input_select.bot_colore", "input_select.bot_voce", "input_select.bot_suono_risveglio", "input_select.bot_suono_nanna", "input_select.bot_suono_pensiero", "input_text.bot_parola", "input_number.bot_volume",
+        private const val ALLARME = "input_boolean.bot_allarme"
+        val ENTITA = listOf(SOSPESO, ALLARME, "input_select.bot_volto", "input_select.bot_colore", "input_select.bot_voce", "input_select.bot_suono_risveglio", "input_select.bot_suono_nanna", "input_select.bot_suono_pensiero", "input_text.bot_parola", "input_number.bot_volume",
             "input_number.bot_luminosita", "input_number.bot_riposo", "input_boolean.bot_microfono", "input_boolean.bot_telecamera", "input_boolean.bot_sottofondo", "input_boolean.bot_foto", "input_boolean.bot_sorveglia", "input_boolean.bot_musica", "input_datetime.postazione_schermo_spegnimento", "input_datetime.postazione_schermo_accensione", "zone.home")          // di zone.home solo quanti sono in casa, mai dove
     }
 }

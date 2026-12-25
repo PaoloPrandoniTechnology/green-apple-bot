@@ -1,6 +1,7 @@
 package org.prandoni.bot
 
 import android.content.Context
+import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.media.audiofx.Visualizer
 import android.os.Bundle
@@ -9,6 +10,7 @@ import android.os.Looper
 import android.os.SystemClock
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
+import java.io.File
 import java.util.Locale
 import kotlin.math.pow
 import kotlin.math.sqrt
@@ -34,15 +36,35 @@ class Voce(private val ctx: Context) {
 
     private fun motore(ctx: Context, nome: String): TextToSpeech = TextToSpeech(ctx, { if (it != TextToSpeech.SUCCESS) Diario.scrivi("voce $nome non disponibile") }, nome).apply {
         setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-            override fun onStart(id: String) { ui.post { if (id == "$numero") { Diario.scrivi("voce ${nome.substringAfter('.')}: parte dopo ${SystemClock.elapsedRealtime() - chiesta} ms"); misura(); inizia?.invoke(); inizia = null } } }
-            override fun onDone(id: String) { ui.post { fine(id) } }
+            override fun onStart(id: String) { if (!nome.startsWith("com.google")) ui.post { partita(id, nome) } }
+            override fun onBeginSynthesis(id: String, hz: Int, formato: Int, canali: Int) { if (id == "$numero") frase = Frase(hz, sessione, forza()) { ui.post { fine(id) } } }
+            override fun onAudioAvailable(id: String, b: ByteArray) {
+                val f = frase; if (id != "$numero" || f == null) return
+                f.aggiungi(b); if (attesa) { attesa = false; ui.post { if (id == "$numero") { f.suona(); partita(id, nome) } } }
+            }
+            override fun onDone(id: String) { ui.post { if (id == "$numero" && nome.startsWith("com.google")) { if (attesa) di(samsung) else frase?.tutta() } else fine(id) } }
             @Deprecated("Deprecated in Java") override fun onError(id: String) = onError(id, 0)
             override fun onError(id: String, codice: Int) { ui.post {
                 Diario.scrivi("voce $nome: errore $codice")
-                if (id == "$numero" && nome.startsWith("com.google")) di(samsung) else fine(id)
+                if (id == "$numero" && nome.startsWith("com.google")) { if (attesa) di(samsung) else frase?.tutta() } else fine(id)
             } }
         })
     }
+
+    private fun partita(id: String, nome: String) {
+        if (id != "$numero") return
+        Diario.scrivi("voce ${nome.substringAfter('.')}: parte dopo ${SystemClock.elapsedRealtime() - chiesta} ms"); misura(); inizia?.invoke(); inizia = null
+    }
+    // la voce di Google la suona il bot, così può fermarsi a metà e sa che cosa sta uscendo; quella del telefono no
+    @Volatile private var frase: Frase? = null; @Volatile private var attesa = false
+    /** Fermato a metà frase da qualcuno che gli parla sopra. */
+    @Volatile var inPausa = false; private set
+    private fun forza(): Float { val a = ctx.getSystemService(AudioManager::class.java); val v = a.getStreamVolume(AudioManager.STREAM_MUSIC)
+        return if (v == 0) 0f else 10f.pow(a.getStreamVolumeDb(AudioManager.STREAM_MUSIC, v, AudioDeviceInfo.TYPE_BUILTIN_SPEAKER) / 20) }
+    /** Falso se non si può fermare e riprendere. */
+    fun pausa(): Boolean { val f = frase ?: return false; if (attesa || inPausa) return false; inPausa = true; f.ferma(); return true }
+    fun riprendi() { if (!inPausa) return; inPausa = false; suono = SystemClock.elapsedRealtime(); frase?.suona() }
+    fun usciva(nano: Long, n: Int) = frase?.usciva(nano, n)
 
     private var rifatta = 0L
     /** [inizia] arriva quando la voce si sente davvero; [finita] una volta sola, anche se l'audio non parte. */
@@ -55,7 +77,10 @@ class Voce(private val ctx: Context) {
     private fun di(m: TextToSpeech) {
         val id = "${++numero}"; chiesta = SystemClock.elapsedRealtime()
         if (m === google) m.voices?.firstOrNull { it.name == VOCI[quale] }?.let { m.voice = it } else m.language = Locale.ITALY
-        if (m.speak(testo, TextToSpeech.QUEUE_FLUSH, Bundle().apply { putInt(TextToSpeech.Engine.KEY_PARAM_SESSION_ID, sessione) }, id) != TextToSpeech.SUCCESS)
+        frase = null; attesa = m === google
+        val esito = if (m === google) { m.stop(); m.synthesizeToFile(testo, Bundle(), File(ctx.cacheDir, "voce.wav"), id) }
+            else m.speak(testo, TextToSpeech.QUEUE_FLUSH, Bundle().apply { putInt(TextToSpeech.Engine.KEY_PARAM_SESSION_ID, sessione) }, id)
+        if (esito != TextToSpeech.SUCCESS)
         {
             if (m !== google) return fine(id)
             // il Play Store ha aggiornato le voci e il collegamento è caduto: si rifà per la prossima frase
@@ -88,7 +113,7 @@ class Voce(private val ctx: Context) {
         return (ora / forte).pow(.8f)
     }
 
-    fun zitta() { numero++; finita = null; inizia = null; google.stop(); samsung.stop(); vis?.release(); vis = null }
+    fun zitta() { numero++; frase?.ferma(); frase = null; attesa = false; inPausa = false; finita = null; inizia = null; google.stop(); samsung.stop(); vis?.release(); vis = null }
     fun chiudi() { zitta(); google.shutdown(); samsung.shutdown() }
 
     companion object {
