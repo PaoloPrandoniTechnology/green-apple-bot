@@ -1,6 +1,6 @@
 # Parlargli sopra: smettere di parlare e ascoltare
 
-Studio e misure del 25/12/2026, versioni dalla **1.13** alla **1.16**. La richiesta: se il robot sta parlando e qualcuno gli parla sopra, deve fermarsi ad ascoltare. Se c'è una domanda nuova risponde a quella, se no riprende da dov'era.
+Studio e misure del 25/12/2026, versioni dalla **1.13** alla **1.17**. La richiesta: se il robot sta parlando e qualcuno gli parla sopra, deve fermarsi ad ascoltare. Se c'è una domanda nuova risponde a quella, se no riprende da dov'era.
 
 ## Il problema
 
@@ -40,7 +40,7 @@ La 1.14 cambia tre cose:
 
 La 1.15 aggiunge due sicurezze: se la misura del ritardo non riesce la ripete nella stessa frase, invece di aspettare la successiva, e se la voce di Google arriva a singhiozzo si riallinea da sola.
 
-Finché non ha misurato il ritardo (circa due secondi e mezzo dall'inizio della prima frase) non si può interromperlo a voce.
+Finché non ha misurato il ritardo (circa un secondo e mezzo dall'inizio di ogni frase, dalla 1.17) non si può interromperlo a voce.
 Se il filtro toglie meno di 5 dB, il robot si comporta come prima della 1.13: finisce di parlare e poi ascolta.
 
 ## Le misure
@@ -112,6 +112,19 @@ Sulla registrazione vera, aggiungendo sopra frasi sintetiche in sei punti divers
 | 700, forte | 1 su 6 | 6 su 6 |
 
 Di solito si ferma in 0,2-0,5 secondi; il caso peggiore 1,4. Sul telefono, in silenzio e con l'eco simulata 250 ms fuori tempo, si è fermato 2 volte su 2.
+
+## La terza causa: un millesimo di secondo
+
+La prima conversazione vera con la 1.16 ha dato 7 dB nella prima frase e −4 nella seconda: il filtro peggiorava le cose.
+A ogni frase Android sposta gli orari di uno o due millesimi di secondo, e la correzione scattava solo sopra i 5. Alle frequenze della voce basta un millesimo per sottrarre la voce fuori posto.
+
+Dalla 1.17 il filtro si riallinea a ogni frase, e finché non l'ha fatto non impara e non decide. In silenzio, spostando l'eco simulata di 1-3 ms fra una frase e l'altra:
+
+| | 1.16 | 1.17 |
+|---|---|---|
+| Quanto toglie | da 1 a 23 dB | da 21 a 23 dB |
+| Indizio più alto senza nessuno (si ferma a 3) | 4,0, e una fermata a vuoto | 1,2, nessuna fermata |
+| Persona che parla sopra, a volume 200 e 400 | non provata | fermato 3 volte su 3 |
 
 ## Che cosa non è provato
 

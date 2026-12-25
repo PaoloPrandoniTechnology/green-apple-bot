@@ -66,7 +66,7 @@ class Orecchio(private val chiamato: () -> Unit, private val parlano: () -> Unit
         // mentre parla lui serve il microfono delle telefonate: l'altro con la sua voce va in saturazione e non si può più ripulire
         var fonte = MediaRecorder.AudioSource.VOICE_RECOGNITION; var mic = apri(fonte)
         val eco = Eco(); var letti = 0L; var orologio = 0L; var dubbio = 0; var alti = 0; var parlava = false; val ts = AudioTimestamp()
-        var scarto = 0L; var fidato = false; var stabile = false; val mio = FloatArray(Ritardo.DURA); var presi = 0; var dal = 0L          // di quanto correggere gli orari dell'audio, misurato a ogni frase
+        var scarto = 0L; val mio = FloatArray(Ritardo.DURA); var presi = 0; var dal = 0L          // di quanto correggere gli orari dell'audio, misurato a ogni frase
         var parola: Parola? = null
         val blocco = ByteArray(hz / 10 * 2)          // 100 ms
         val ultimi = ArrayDeque<Pair<ByteArray, Double>>()         // ultimi 300 ms, per non perdere l'inizio di un comando detto di seguito; 2,5 secondi da sveglio, perché che qualcuno parla si capisce dopo
@@ -96,32 +96,33 @@ class Orecchio(private val chiamato: () -> Unit, private val parlano: () -> Unit
                 val quando = orologio + letti * 1_000_000_000 / hz; letti += n / 2
                 if (lui == null && parlava) { parlava = false; Diario.scrivi("eco: %.0f dB in meno, dopo %d ms, picco %.1f".format(eco.resa, eco.ritardo(), eco.massimo)) }
                 if (lui != null) {
-                    if (!parlava) { parlava = true; dubbio = 0; ultimi.clear(); eco.inizia(); presi = 0; fidato = stabile }
+                    if (!parlava) { parlava = true; dubbio = 0; ultimi.clear(); eco.inizia(); presi = 0; eco.pronto = !lui.siSente() }
                     ecoFinta?.let { ms -> if (orologio != 0L) lui.usciva(quando - ms * 1_000_000L, n / 2)?.let { v ->
                         for (i in 0 until n / 2) { val x = (((blocco[2 * i + 1].toInt() shl 8) or (blocco[2 * i].toInt() and 255)) + v[i] * .6f + (if (i > 90) v[i - 90] * .25f else 0f)).toInt().coerceIn(-32768, 32767); blocco[2 * i] = x.toByte(); blocco[2 * i + 1] = (x shr 8).toByte() } } }
                     val uscita = if (orologio == 0L) null else lui.usciva(quando + scarto, n / 2)
                     // il ritardo lo misura ascoltandosi: gli orari di Android possono sbagliare di decimi di secondo
                     if (dubbio != 0 || uscita == null || n != blocco.size) { if (presi < mio.size) presi = 0 }
                     else if (presi < mio.size) { if (presi == 0) dal = quando; for (i in 0 until n / 2) mio[presi + i] = ((blocco[2 * i + 1].toInt() shl 8) or (blocco[2 * i].toInt() and 255)).toFloat(); presi += n / 2 }
-                    else if (presi == mio.size && quando - dal > (Ritardo.DURA + Ritardo.INTORNO) * 1_000_000_000L / hz) { presi++
+                    else if (presi == mio.size && quando - dal > Ritardo.DURA * 1_000_000_000L / hz && !(eco.pronto && lui.siSente())) { presi++
                         val r = lui.usciva(dal + scarto - Ritardo.INTORNO * 1_000_000_000L / hz, Ritardo.DURA + 2 * Ritardo.INTORNO)?.takeIf { v -> v.any { it != 0f } }?.let { Ritardo.trova(mio, it) }
                         if (r != null) { val sposta = r - 320          // l'eco deve arrivare 20 ms dopo la voce: il filtro guarda solo indietro
-                            fidato = true; stabile = sposta in -80..80; if (!stabile) Diario.scrivi("eco: fuori tempo di ${sposta / 16} ms")
-                            if (!stabile) { scarto -= sposta * 1_000_000_000L / hz; eco.dimentica()
-                                // reimpara subito da quello che ha appena sentito, così serve già in questa frase
-                                lui.usciva(dal + scarto, mio.size)?.let { v -> repeat(3) { eco.studia(mio, v) } }; continue } }
+                            // cambia di uno o due millisecondi a ogni frase, e basta a sottrarre la voce fuori posto: si rimette pari sempre
+                            val nuovo = sposta !in -80..80; if (nuovo) { Diario.scrivi("eco: fuori tempo di ${sposta / 16} ms"); eco.dimentica() }
+                            scarto -= sposta * 1_000_000_000L / hz; eco.pronto = true
+                            // impara subito da quello che ha appena sentito, così serve già in questa frase
+                            lui.usciva(dal + scarto, mio.size)?.let { v -> repeat(if (nuovo) 5 else 1) { eco.studia(mio, v) } }; continue }
                         else { presi = 0; if (lui.siSente()) Diario.scrivi("eco: ritardo non trovato, riprovo") }
                     }
                     if (uscita != null) eco.togli(blocco, n, uscita) else if (dubbio == 0) continue
                     ultimi.add(blocco.copyOf(n) to guadagno.alza(blocco, n)); while (ultimi.size > (if (dubbio == 0) 6 else 40)) ultimi.removeFirst()
                     val m = modello ?: continue
                     if (parola == null || parola.frasi != frasi) { parola?.close(); parola = Parola(m, frasi) }
-                    if (dubbio == 0) { if (!eco.sopra || !fidato && lui.siSente()) continue; dubbio = 1; alti = 0; parola.ricomincia(); ultimi.forEach { parola.sente(it.first, it.first.size) }; sopra(Sopra.FORSE) }
+                    if (dubbio == 0) { if (!eco.sopra) continue; dubbio = 1; alti = 0; parola.ricomincia(); ultimi.forEach { parola.sente(it.first, it.first.size) }; sopra(Sopra.FORSE) }
                     else if (dubbio > 0) {
                         // si è fermato: adesso si sente bene se è una persona
                         parola.sente(blocco, n); dubbio++; if (ultimi.last().second > maxOf(150.0, vicino.fondo * 1.4)) alti++          // Vosk conosce poche parole: vale anche una voce forte che dura, un colpo no
                         if ((parola.parla >= 2 || alti >= 7) && !soloMusica()) { dubbio = -1; sopra(Sopra.SI) }
-                        else if (dubbio > 13) { dubbio = 0; eco.inizia(); sopra(Sopra.NO) }
+                        else if (dubbio > 13) { dubbio = 0; eco.inizia(); presi = 0; eco.pronto = !lui.siSente(); sopra(Sopra.NO) }
                     }
                     continue
                 }

@@ -52,6 +52,8 @@ class Eco {
     var sopra = false; private set
     /** Quanto ci è andato vicino in questa frase: da [SOGLIA] in su si ferma. Per il diario. */
     var massimo = 0f; private set
+    /** Falso finché in questa frase voce e microfono non sono allineati: imparare fuori posto rovina quello che sa. */
+    var pronto = true
     /** Il ritardo è cambiato: quello che aveva imparato non vale più. */
     fun dimentica() { for (p in 0 until P) { wr[p].fill(0f); wi[p].fill(0f) }; pw.fill(0f); g.fill(1f); imparato = 0f; sd = 1f; se = 1f; inizia() }
 
@@ -92,6 +94,7 @@ class Eco {
             if (eb[q] > MARGINE * g[q] * yb[q] + max(PIANO, 4 * amb[q])) quante++
         }
         if (sommaE.isNaN()) return dimentica()
+        if (!pronto) return
         val parla = x.fold(0f) { s, v -> s + v * v } / B > 100f          // adesso dall'altoparlante esce qualcosa
         punti = (punti + (quante - 4) / BANDE.toFloat() * .8f).coerceIn(0f, 4f); if (++passi < 50) punti = 0f          // i primi quattro decimi: la voce attacca di colpo e il filtro si sta assestando
         if (punti < .5f) {
@@ -127,10 +130,10 @@ class Eco {
 
 /**
  * Di quanto la sua voce arriva al microfono fuori tempo rispetto agli orari dell'audio di Android, che non sono affidabili.
- * Confronta un secondo e mezzo di microfono con quello che stava dicendo, da 0,4 secondi prima a 0,4 dopo.
+ * Confronta un secondo di microfono con quello che stava dicendo, da 0,4 secondi prima a 0,4 dopo.
  */
 object Ritardo {
-    const val DURA = 24000; const val INTORNO = 6400; private const val N = 65536
+    const val DURA = 16000; const val INTORNO = 6400; private const val N = 65536
     private val f by lazy { Fft(N) }
     /** Campioni a 16 kHz (negativi = la voce risulta in ritardo sul microfono), o null se non si capisce. [voce] comincia [INTORNO] campioni prima di [mic]. */
     fun trova(mic: FloatArray, voce: FloatArray): Int? {
