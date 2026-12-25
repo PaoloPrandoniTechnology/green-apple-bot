@@ -545,7 +545,7 @@ class Casa(private val pref: SharedPreferences, private val eventi: Eventi) {
         const val PIPELINE = "Green Apple"
         private const val FOTO = "bot-foto.jpg"
         private const val SOSPESO = "input_text.bot_sospeso"
-        val ENTITA = listOf(SOSPESO, "input_select.bot_volto", "input_select.bot_colore", "input_select.bot_voce", "input_select.bot_suono_risveglio", "input_select.bot_suono_nanna", "input_text.bot_parola", "input_number.bot_volume",
+        val ENTITA = listOf(SOSPESO, "input_select.bot_volto", "input_select.bot_colore", "input_select.bot_voce", "input_select.bot_suono_risveglio", "input_select.bot_suono_nanna", "input_select.bot_suono_pensiero", "input_text.bot_parola", "input_number.bot_volume",
             "input_number.bot_luminosita", "input_number.bot_riposo", "input_boolean.bot_microfono", "input_boolean.bot_telecamera", "input_boolean.bot_sottofondo", "input_boolean.bot_foto", "input_boolean.bot_sorveglia", "input_datetime.postazione_schermo_spegnimento", "input_datetime.postazione_schermo_accensione", "zone.home")          // di zone.home solo quanti sono in casa, mai dove
     }
 }

@@ -24,6 +24,11 @@ input_select:
     name: Suono della nanna
     icon: mdi:weather-night
     options: [Energia, Goccia, Scia, Battito, Sonar, Cinguettio, Nessuno]
+  # gli stessi nomi di PENSIERI in Suoni.kt
+  bot_suono_pensiero:
+    name: Suono mentre pensa
+    icon: mdi:thought-bubble
+    options: [Pulsazione, Respiro, Cuore, Passi, Nessuno]
 
 input_text:
   bot_nome:

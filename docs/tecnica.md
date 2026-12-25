@@ -4,7 +4,7 @@ Per chi vuole cambiare il codice: file, prove e misure. Gli schemi e le formule 
 
 App Android in Kotlin, scritta da zero. L'idea viene da [Orbit](https://github.com/dinosaurmike/Orbit); il codice è tutto nostro.
 
-> Stato al 25/12/2026: versione 1.8 installata sul Note 8 e collegata a Home Assistant. **Da fare:** taratura con le voci di casa
+> Stato al 25/12/2026: versione 1.9 installata sul Note 8 e collegata a Home Assistant. **Da fare:** taratura con le voci di casa
 > sulla mensola vera (parola di attivazione e riconoscimento della voce), verso dello sguardo (destra/sinistra) da controllare.
 
 ## Come funziona
@@ -167,6 +167,8 @@ Metodo e misure: [insegnargli un suono](ricerche/suoni.md).
 - **Comandi semplici**: «accendi/spegni la luce in…» non riceve la nota «parlavano con lui?» se c'è una persona riconosciuta (`Logica.luce`): così la capisce Home Assistant da solo, in 0,2 secondi. Le luci devono avere in Home Assistant il nome che si dice a voce, o un alias.
 - **Parola di attivazione**: due «quasi chiamato» fra 0,8 e 8 secondi valgono una chiamata (`Ripete`).
 - **Suoni di risveglio e nanna**: `Suoni.LISTA`, con gli stessi nomi di `input_select.bot_suono_risveglio` e `bot_suono_nanna`; un nome che non c'è («Nessuno») vuol dire silenzio. Cambiandolo suona subito, ma non di notte.
+- **Mentre pensa** (dalla 1.9): il suono è uno di `Suoni.PENSIERI`, scelto con `input_select.bot_suono_pensiero`, e si ripete finché arriva la risposta; se non è sicuro che parlassero con lui resta zitto, come prima. I tre puntini
+  (`medita` in `Volto.kt`, giro di 1,5 secondi) si vedono sempre, anche di notte, sopra il riflesso, e nell'occhio socchiuso scendono sotto la palpebra; la pupilla intanto si allarga, se no con molta luce non ci starebbero. Solo nei volti con gli occhi: Supercar ha già la luce che corre, Bocca non ha segni. Processore invariato (25/12/2026, un core = 100%): Occhi 96% con e 97% senza, Occhi e bocca 109% e 111%.
 - **La notte** (`Logica.notte`): da `input_datetime.postazione_schermo_spegnimento` a `postazione_schermo_accensione`; finché Home Assistant non risponde, o se non esistono, 23-7. Volume a zero e nessuna voce fatta partire: la risposta è due secondi di espressione (`risposta`), poi si lascia perdere ogni domanda in sospeso, perché nessuno l'ha sentita. Il resto non cambia. Un avviso urgente torna «non visto», così Home Assistant lo manda al telefono. In prova: `--es ora 23:00`, da dare ad app già aperta (all'avvio non viene letto).
 - **La carta della plancia**: se cambia `bot-occhi.js` alza il numero `?v=`. Le due carte si definiscono solo se mancano: in una pagina rimasta aperta la seconda definizione fermava il file e la vista Suoni dava «Errore di configurazione».
 
@@ -262,7 +264,7 @@ Con una lista di 170 parole comuni i falsi sparivano, ma si perdeva anche la chi
 | `Volti.kt` | riconosce le persone, tutto nel telefono (OpenCV) |
 | `Voci.kt` | riconosce chi parla dal timbro, tutto nel telefono (Vosk) |
 | `Impronte.kt` | archivio delle impronte di visi e voci (`volti.json`, `voci.json`) |
-| `Suoni.kt` | i suoni di risveglio, nanna e pensiero; tutti zitti di notte, i primi due anche quando lo si chiama per nome |
+| `Suoni.kt` | i suoni di risveglio, nanna e pensiero, scelti in plancia; tutti zitti di notte, i primi due anche quando lo si chiama per nome |
 | `Atmosfera.kt` | il sottofondo: un accordo per ogni emozione (`TINTE`) |
 | `Voce.kt` | dice la risposta con le voci del telefono e ne misura il volume |
 | `Casa.kt` | accesso, impostazioni dal vivo e conversazione con Home Assistant |
@@ -287,7 +289,7 @@ Collo motorizzato con ESP32.
   il viso non si vede. Se viso e voce non vanno d'accordo non usa i ricordi di nessuno.
 - **Ha un carattere**: è contento, curioso, sorpreso, pensoso, dispiaciuto, furbo, assonnato. La faccia segue quello che dice, con
   tempi presi dagli [studi sulle espressioni umane](espressioni.md).
-- **Ha un'atmosfera**: un sottofondo bassissimo che cambia accordo con l'emozione, e un suono basso che pulsa mentre pensa. Il sottofondo si
+- **Ha un'atmosfera**: un sottofondo bassissimo che cambia accordo con l'emozione, e un suono basso mentre pensa, a scelta. Il sottofondo si
   spegne dalla plancia, e tace sempre mentre ti ascolta e di notte.
 - **Si ricorda di te** (dalla 1.0): impara cose nuove a ogni chiacchierata, tiene bene quelle importanti, le piccole sbiadiscono col tempo, e riprende
   le cose rimaste in sospeso. I ricordi stanno in un servizio a parte, facoltativo, separati per persona: [`memoria/`](../memoria/README.md). Se è spento il bot parla lo stesso, senza ricordare.

@@ -9,7 +9,7 @@
 ![Android 9 o più nuovo](https://img.shields.io/badge/Android-9%20o%20pi%C3%B9%20nuovo-3DDC84?logo=android&logoColor=white)
 ![Home Assistant](https://img.shields.io/badge/Home%20Assistant-necessario-18BCF2?logo=homeassistant&logoColor=white)
 ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-piano%20gratuito-8E75B2?logo=googlegemini&logoColor=white)
-![Versione 1.8](https://img.shields.io/badge/versione-1.8-6cc04a)
+![Versione 1.9](https://img.shields.io/badge/versione-1.9-6cc04a)
 
 **[Perché è speciale](#-perché-è-speciale)** · **[Una giornata con lui](#-una-giornata-con-lui)** · **[È vivo](#-è-vivo)** · **[Ti conosce](#-ti-conosce)** · **[Lavora per te](#-lavora-per-te)** · **[I volti](#-i-suoi-volti)** · **[Come si usa](#-come-si-usa)** · **[I comandi](#-i-comandi)** · **[Come funziona](#-come-funziona)** · **[Per gli smanettoni](#-per-gli-smanettoni)** · **[Privacy](#-la-tua-privacy)** · **[Installalo](#-installalo-a-casa-tua)** · **[Problemi](#-se-qualcosa-non-va)**
 
@@ -183,6 +183,14 @@ Si accende, guarda, ascolta, fa la guardia ed esegue i comandi come di giorno, m
 ### Si sveglia e si addormenta con il suono che vuoi
 
 Sei suoni corti e un po' futuristici: **Energia**, **Goccia**, **Scia**, **Battito**, **Sonar** e **Cinguettio**. Ne scegli uno per il risveglio e uno per quando si addormenta, oppure **Nessuno**.
+
+### Si vede quando sta pensando
+
+<p align="center"><img src="docs/animazioni/pensa.gif" width="560" alt="Green Apple pensa: guarda in alto e nelle pupille si accendono tre puntini, uno dopo l'altro"></p>
+
+Mentre cerca la risposta, nelle pupille si accendono **tre puntini**, uno dopo l'altro, come i «…» dei fumetti. Così lo capisci anche a volume spento o di notte.
+
+Il suono che fa mentre pensa lo scegli nella plancia, alla voce **Mentre pensa**: **Pulsazione**, **Respiro**, **Cuore**, **Passi**, tutti bassi e discreti, oppure **Nessuno**. Quando lo cambi te lo fa sentire subito, ma non di notte.
 
 E poi quattro volti, sei colori, quattro voci e il nome che vuoi tu.
 

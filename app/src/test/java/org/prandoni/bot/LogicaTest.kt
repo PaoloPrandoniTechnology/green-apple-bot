@@ -213,9 +213,16 @@ class LogicaTest {
     }
 
     @Test fun pensiero() {
-        val s = Suoni.onda(Suoni.PENSIERO)
-        assertTrue("più piano degli altri suoni", s.maxOf { kotlin.math.abs(it.toInt()) } in 600..2500)
-        assertTrue("si ripete senza schiocchi", kotlin.math.abs(s.last() - s.first()) < 10)
+        for ((nome, versi) in Suoni.PENSIERI) {
+            val s = Suoni.onda(versi)
+            assertTrue("$nome: più piano degli altri suoni", s.maxOf { kotlin.math.abs(it.toInt()) } in 600..2500)
+            assertTrue("$nome: si ripete senza schiocchi", kotlin.math.abs(s.last() - s.first()) < 10)
+            assertTrue("$nome: nessuno schiocco dentro", s.toList().zipWithNext().all { (a, b) -> kotlin.math.abs(a - b) < 300 })
+            assertTrue("$nome: basso", versi.all { it[0] <= 240 && it[1] <= 240 })
+        }
+        val yaml = java.io.File("../home-assistant/bot.yaml").readText()
+        val scelte = Regex("bot_suono_pensiero:.*?options: \\[(.*?)]", RegexOption.DOT_MATCHES_ALL).find(yaml)!!.groupValues[1].split(", ")
+        assertEquals("stessi nomi in Home Assistant", Suoni.PENSIERI.keys + "Nessuno", scelte.toSet())
     }
 
     @Test fun sottofondo() {

@@ -18,16 +18,20 @@ class Suoni {
             if (v.second != field.second) { nanna?.release(); nanna = LISTA[v.second]?.let { traccia(it.second) } }
             field = v
         }
-    private val pensiero by lazy { traccia(PENSIERO).apply { setLoopPoints(0, bufferSizeInFrames, -1) } }
+    /** Quello di quando pensa: un nome di [PENSIERI]. */
+    var pensoso = ""
+        set(v) { if (v != field) { pensiero?.release(); pensiero = PENSIERI[v]?.let(::giro) }; field = v }
+    private var pensiero: AudioTrack? = giro(PENSIERI.getValue("Pulsazione"))
+    private fun giro(versi: Array<FloatArray>) = traccia(versi).apply { setLoopPoints(0, bufferSizeInFrames, -1) }
 
     /** Falso se non c'è niente da suonare. */
     fun sveglia() = sveglia?.let(::suona) != null
     fun nanna() = nanna?.let(::suona) != null
     /** Continua finché non arriva la risposta. */
-    fun pensa(si: Boolean) { if (si) suona(pensiero) else if (pensiero.playState == AudioTrack.PLAYSTATE_PLAYING) pensiero.pause() }
+    fun pensa(si: Boolean): Boolean { val t = pensiero ?: return false; if (si) suona(t) else if (t.playState == AudioTrack.PLAYSTATE_PLAYING) t.pause(); return true }
     fun zitto() { for (t in listOfNotNull(sveglia, nanna)) if (t.playState == AudioTrack.PLAYSTATE_PLAYING) t.pause() }
     private fun suona(t: AudioTrack) { t.pause(); t.playbackHeadPosition = 0; t.play() }
-    fun chiudi() { sveglia?.release(); nanna?.release(); pensiero.release() }
+    fun chiudi() { sveglia?.release(); nanna?.release(); pensiero?.release() }
 
     private fun traccia(versi: Array<FloatArray>): AudioTrack {
         val s = onda(versi)
@@ -64,8 +68,16 @@ class Suoni {
             // chiacchiera da robottino: tre versi veloci, contenti o assonnati
             "Cinguettio" to (arrayOf(floatArrayOf(620f, 1150f, 0f, .08f, .5f, 20f, 30f), floatArrayOf(1000f, 720f, .1f, .07f, .45f, 0f, 0f), floatArrayOf(780f, 1500f, .19f, .16f, .5f, 25f, 40f)) to
                 arrayOf(floatArrayOf(1150f, 720f, 0f, .09f, .45f, 0f, 0f), floatArrayOf(820f, 560f, .12f, .11f, .45f, 0f, 0f), floatArrayOf(600f, 230f, .26f, .26f, .55f, 30f, 8f))))
-        // sta pensando: un solo suono basso che sale appena e si ripete ogni 2 secondi. Niente bip acuti: provati e tolti
-        val PENSIERO = arrayOf(floatArrayOf(196f, 233f, 0f, 1.6f, .13f, 5f, 5f))
+        /** Mentre pensa si ripetono ogni 2-3 secondi (`input_select.bot_suono_pensiero` in bot.yaml: stessi nomi). Tutti bassi: i bip acuti sono stati provati e tolti. */
+        val PENSIERI = mapOf(
+            // un solo suono che sale appena
+            "Pulsazione" to arrayOf(floatArrayOf(196f, 233f, 0f, 1.6f, .13f, 5f, 5f)),
+            // inspira ed espira
+            "Respiro" to arrayOf(floatArrayOf(131f, 175f, 0f, 1.3f, .13f, 0f, 2f), floatArrayOf(175f, 131f, 1.2f, 1.4f, .11f, 2f, 0f)),
+            // due colpi morbidi, poi una pausa (l'ultima riga è muta: allunga il giro)
+            "Cuore" to arrayOf(floatArrayOf(150f, 110f, 0f, .22f, .16f, 0f, 0f), floatArrayOf(135f, 98f, .3f, .26f, .13f, 0f, 0f), floatArrayOf(100f, 100f, 0f, 1.6f, 0f, 0f, 0f)),
+            // tre passi in salita, come i tre puntini negli occhi
+            "Passi" to arrayOf(floatArrayOf(147f, 150f, 0f, .34f, .13f, 0f, 0f), floatArrayOf(175f, 178f, .4f, .34f, .13f, 0f, 0f), floatArrayOf(208f, 212f, .8f, .42f, .13f, 0f, 0f), floatArrayOf(100f, 100f, 0f, 1.7f, 0f, 0f, 0f)))
         private val ECO = arrayOf(.105f to .34f, .21f to .15f, .33f to .06f)
         private const val VOLUME = .16f
 

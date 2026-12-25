@@ -60,6 +60,7 @@ class Volto(ctx: Context) : View(ctx) {
     private var sbatti = 0L; private var battito = 270L; private var distoglie = 0L; private var altrove = .4f; private var prima = 0L
     private var saltaA = 0L; private var saltoX = 0f; private var saltoY = 0f       // sguardo a riposo, a piccoli scatti come gli occhi veri
     private var gira = 0f; private var capoX = 0f; private var capoY = 0f
+    private var medita = 0f; private var meditaDa = 0L          // quanto si vedono i puntini di chi pensa, e da quando
     // espressione: a riposo cambia da sola ogni tanto; i valori scivolano da una all'altra
     private var capriccio = Umore.NORMALE; private var capriccioFino = 0L
     private val e = Umore.NORMALE.v.copyOf()
@@ -262,7 +263,8 @@ class Volto(ctx: Context) : View(ctx) {
         voce += (l - voce) * (1 - exp(-dt * if (l > voce) (if (scatto) 70 else 30) else (if (scatto) 24 else 12)))
         lati += (voce - lati) * (1 - exp(-dt * 26))
 
-        if (stato == Stato.PENSO) gira += dt * 14
+        if (stato == Stato.PENSO) { gira += dt * 14; if (medita < .02f) meditaDa = ora }
+        medita += ((if (stato == Stato.PENSO && scena == 0) 1f else 0f) - medita) * (1 - exp(-dt * if (stato == Stato.PENSO) 5f else 12f))
 
         val vera = when (stato) { Stato.ERRORE -> if (tema.startsWith("Occhi")) colore else Color.rgb(255, 70, 60); Stato.SCOLLEGATO -> Color.rgb(110, 110, 110); else -> colore }
         val luce = if (dorme) .4f else 1f
@@ -489,7 +491,7 @@ class Volto(ctx: Context) : View(ctx) {
                 for (i in 1..60) { val q = i / 60f * .58f; curva.lineTo(cos(i * .3f) * q, sin(i * .3f) * q) }
                 linea(.065f, Color.argb((235 * giro).toInt(), 244, 240, 228)); c.restore()
             } else {
-                val pu = r * (e[PUP] * iridePupilla + voce * .03f).coerceIn(.2f, .88f); val cu = e[CUO].coerceIn(0f, 1.2f); val resta = pu * max(0f, 1 - cu)
+                val pu = r * (e[PUP] * iridePupilla + voce * .03f).let { it + (max(it, .72f) - it) * medita }.coerceIn(.2f, .88f); val cu = e[CUO].coerceIn(0f, 1.2f); val resta = pu * max(0f, 1 - cu)
                 if (resta > .02f) { c.save(); c.scale(resta, resta); p.shader = buco; p.color = Color.BLACK; c.drawCircle(0f, 0f, 1f, p); p.shader = null; c.restore() }
                 if (cu > .05f) {
                     c.save(); (pu * 1.12f * cu).let { c.scale(it * lato, it) }; alone(c, 0f, 0f, 1.25f, 1.25f, Color.rgb(30, 0, 10), .75f)
@@ -511,6 +513,19 @@ class Volto(ctx: Context) : View(ctx) {
                 c.save(); tondo.rewind(); tondo.addCircle(ix, iy, r * .98f, Path.Direction.CW); c.clipPath(tondo); c.scale(lato.toFloat(), 1f)
                 c.translate(x * .16f + sin(t * (1.3f + umido * 12)) * trema, y * .12f + cos(t * (1.7f + umido * 9)) * trema); c.scale(-.52f * versoSpecchio, .52f * versoSpecchio)
                 p.color = Color.WHITE; p.isFilterBitmap = true; c.drawBitmapMesh(b, MAGLIE_X, MAGLIE_Y, cornea, 0, null, 0, p); c.restore()
+            }
+            // sta pensando: i tre puntini dei manga si accendono uno dopo l'altro, sopra il riflesso. Si capisce anche a volume spento
+            if (medita > .02f && giro <= .03f) {
+                val sotto = (sy(.5f) - iy + r * .34f).coerceIn(0f, r * .42f)          // nell'occhio socchiuso scendono, se no la palpebra ne taglia uno
+                c.save(); c.translate(ix, iy + sotto); c.scale(lato.toFloat(), 1f)
+                val giroPunti = (SystemClock.uptimeMillis() - meditaDa) % 1500 / 1500f
+                for (i in 0..2) {
+                    val q = (giroPunti - i * .2f + 1) % 1; val su = dolce(q, 0f, .14f) * (1 - dolce(q, .3f, .62f))
+                    alone(c, (i - 1) * r * .4f, 0f, r * .26f, r * .26f, Color.BLACK, .6f * medita)          // stacca dal riflesso
+                    p.shader = null; p.style = Paint.Style.FILL; p.color = Color.argb(((70 + 165 * su) * medita).toInt(), 244, 240, 228)
+                    c.drawCircle((i - 1) * r * .4f, -su * r * .08f, r * (.095f + .035f * su), p)
+                }
+                c.restore()
             }
             // occhi lucidi: una riga di luce appoggiata sulla palpebra di sotto
             val luc = max(e[LUC], umido)

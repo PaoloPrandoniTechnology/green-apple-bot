@@ -559,8 +559,9 @@ class MainActivity : Activity(), Casa.Eventi {
                 "bot_volto" -> volto.tema = v
                 "bot_voce" -> voce.quale = v
                 "bot_colore" -> Volto.COLORI[v]?.let { volto.colore = it }
-                "bot_suono_risveglio" -> { val c = suoni.quale.first; suoni.quale = suoni.quale.copy(first = v); if (c != "" && c != v) assaggio(suoni::sveglia) }
-                "bot_suono_nanna" -> { val c = suoni.quale.second; suoni.quale = suoni.quale.copy(second = v); if (c != "" && c != v) assaggio(suoni::nanna) }
+                "bot_suono_risveglio" -> { val c = suoni.quale.first; suoni.quale = suoni.quale.copy(first = v); if (c != "" && c != v) assaggio(suona = suoni::sveglia) }
+                "bot_suono_nanna" -> { val c = suoni.quale.second; suoni.quale = suoni.quale.copy(second = v); if (c != "" && c != v) assaggio(suona = suoni::nanna) }
+                "bot_suono_pensiero" -> { val c = suoni.pensoso; suoni.pensoso = v; if (stato == Stato.PENSO && !spontaneo && diGiorno()) suoni.pensa(true) else if (c != "" && c != v) assaggio(2600) { suoni.pensa(true) } }
                 "bot_parola" -> chiesta = v
                 "bot_volume" -> v.toFloatOrNull()?.let { volume = it; volume() }
                 "postazione_schermo_spegnimento" -> try { notte = java.time.LocalTime.parse(v); volume() } catch (_: java.time.format.DateTimeParseException) {}
@@ -582,9 +583,10 @@ class MainActivity : Activity(), Casa.Eventi {
     }
 
     /** Cambiato dalla plancia: lo fa sentire subito. Di notte no, e nemmeno mentre parla o ascolta. */
-    private fun assaggio(suona: () -> Boolean) {
+    private fun assaggio(ms: Long = 900, suona: () -> Boolean) {
         if (stato != Stato.RIPOSO && stato != Stato.SONNO || !diGiorno()) return
-        suoni.zitto(); if (suona()) { sordoFino = maxOf(sordoFino, SystemClock.elapsedRealtime() + 900); veglia(); ui.postDelayed(::veglia, 950) }
+        suoni.zitto(); suoni.pensa(false)
+        if (suona()) { sordoFino = maxOf(sordoFino, SystemClock.elapsedRealtime() + ms); veglia(); ui.postDelayed({ if (stato != Stato.PENSO) suoni.pensa(false); veglia() }, ms + 50) }
     }
 
     /** Appena sveglio guarda chi ha davanti, due volte al secondo, finché non lo sa. */

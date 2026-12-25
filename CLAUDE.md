@@ -8,7 +8,7 @@ App Android (Kotlin, View/Canvas) per un Galaxy Note 8 su una mensola. Codice, p
   che sfuma nel nero. Non stravolgerlo.
 - Le espressioni devono essere **accentuate e tutte diverse** fra loro. Le guance arrossiscono quando è il caso.
 - Il bot si esprime prima di tutto **con lo sguardo**: ogni espressione deve capirsi dal volto **Occhi**; la bocca la rinforza. Niente mani.
-- I **segni** ammessi sono pochi e inequivocabili: rossore, lacrima, cuori, stelle, goccia di sudore. La lacrima nasce dall'occhio e gli resta
+- I **segni** ammessi sono pochi e inequivocabili: rossore, lacrima, cuori, stelle, goccia di sudore, i tre puntini di chi pensa. La lacrima nasce dall'occhio e gli resta
   attaccata; il sudore sta sulla tempia, lontano dall'occhio, se no si confonde con una lacrima.
 - **Riflesso negli occhi**: solo quello vero della telecamera, curvo come su una sfera (fisheye), **lucido**, con appena un velo di morbidezza (un viso si
   riconosce, ma non sembra una maschera), equilibrato con la luce
@@ -23,7 +23,8 @@ App Android (Kotlin, View/Canvas) per un Galaxy Note 8 su una mensola. Codice, p
   Se lo chiamano per nome il risveglio va al doppio della velocità: chi parla non deve aspettare.
 - **Suoni** del risveglio e della nanna: dolci, moderni, da robottino. Devono trasudare tecnologia, corti (mezzo secondo) e d'impatto. Niente note di carillon («sembra la cassa di un supermercato»).
   Si scelgono in plancia da una lista, separati, e si possono spegnere (richiesta del proprietario, 24/12/2026): `Suoni.LISTA` e `bot.yaml` devono avere gli stessi nomi.
-  Mentre pensa: solo il suono basso, niente bip acuti. Il sottofondo (`Atmosfera.kt`) resta bassissimo e segue l'emozione.
+  **Mentre pensa** (richiesta del proprietario, 25/12/2026): tre puntini che si accendono uno dopo l'altro nelle pupille, di giorno e di notte, così si capisce anche a volume spento.
+  Il suono si sceglie in plancia o si toglie: solo suoni bassi, niente bip acuti; `Suoni.PENSIERI` e `bot.yaml` devono avere gli stessi nomi (lo controlla un test). Il sottofondo (`Atmosfera.kt`) resta bassissimo e segue l'emozione.
 - **Di notte muto** (richiesta del proprietario, 24/12/2026): negli orari di spegnimento del monitor il volume è zero, nessuna voce e nessun suono, senza eccezioni; si accende e funziona come di giorno, con sole espressioni e guardia.
 - **Carattere** (richiesta del proprietario): simpatico, socievole, curioso; ogni tanto è lui a fare una domanda. **Giusto un tocco di simpatia: niente battute né freddure**, e niente scherzi sull'essere un robot. Mai frasi da centralino. Sui comandi resta breve.
 - Il volto **Supercar** non ha occhi: le stesse scene le fa con le lineette, che devono seguire le sillabe.

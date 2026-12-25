@@ -44,7 +44,7 @@ brutta notizia) e la rinforza con i segni dei manga, che sono una convenzione e 
 | Chi **ascolta** batte le palpebre più a lungo insieme ai cenni: chi parla lo legge come «ho capito» | col cenno della testa un battito lungo, 480 ms |
 | Le **sopracciglia aggrottate** di chi ascolta vogliono dire «non capisco» | mentre ascolta non le aggrotta mai |
 | Occhi **aperti** = interesse, attesa; occhi **stretti** = sospetto, giudizio. È l'indizio che pesa di più | ascolto con gli occhi più aperti che a riposo; stretti solo quando fa il furbo |
-| Chi pensa **distoglie lo sguardo**, di solito in alto | mentre pensa guarda in alto di lato |
+| Chi pensa **distoglie lo sguardo**, di solito in alto | mentre pensa guarda in alto di lato, con la pupilla larga e tre puntini che si accendono uno dopo l'altro (dalla 1.9) |
 | Essere fissati mette a disagio dopo **3-5 secondi** | mentre parla distoglie lo sguardo per un attimo ogni 3-5 secondi |
 
 - Le **sopracciglia** hanno tre muscoli separati: la punta interna sale da sola (tristezza), scende verso il naso raddrizzando la linea (fronte
