@@ -9,7 +9,8 @@
 ![Android 9 o più nuovo](https://img.shields.io/badge/Android-9%20o%20pi%C3%B9%20nuovo-3DDC84?logo=android&logoColor=white)
 ![Home Assistant](https://img.shields.io/badge/Home%20Assistant-necessario-18BCF2?logo=homeassistant&logoColor=white)
 ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-piano%20gratuito-8E75B2?logo=googlegemini&logoColor=white)
-![Versione 1.22](https://img.shields.io/badge/versione-1.22-6cc04a)
+![Claude](https://img.shields.io/badge/Claude-facoltativo-D97757)
+![Versione 1.22.2](https://img.shields.io/badge/versione-1.22.2-6cc04a)
 
 **[Perché è speciale](#-perché-è-speciale)** · **[Una giornata con lui](#-una-giornata-con-lui)** · **[È vivo](#-è-vivo)** · **[Ti conosce](#-ti-conosce)** · **[Lavora per te](#-lavora-per-te)** · **[I volti](#-i-suoi-volti)** · **[Come si usa](#-come-si-usa)** · **[I comandi](#-i-comandi)** · **[Come funziona](#-come-funziona)** · **[Per gli smanettoni](#-per-gli-smanettoni)** · **[Privacy](#-la-tua-privacy)** · **[Installalo](#-installalo-a-casa-tua)** · **[Problemi](#-se-qualcosa-non-va)**
 
@@ -58,7 +59,8 @@ Quando non c'è più nessuno sbadiglia, chiude gli occhi e spegne lo schermo. Ap
 | 🍝 **Pranzo** | «Metti un timer di dieci minuti per la pasta.» Intanto gli mostri il frigorifero: «che cosa posso cucinare?» |
 | 🚪 **Pomeriggio** | Suona il citofono e tu sei in giardino: ti arriva una notifica 🧩 |
 | 🛋 **Sera** | «Spegni la luce della sala.» Poi ti chiede com'è andato quel colloquio di cui gli avevi parlato ieri 🧩 |
-| 🌙 **Notte** | Gli occhi si chiudono e la voce si spegne. Se passa qualcuno lo segna, con una foto 🧩 |
+| 📺 **Dopo cena** | «Che cosa danno stasera in TV?» Guarda la guida e te lo dice in una frase 🧩 |
+| 🌙 **Notte** | Gli occhi si chiudono e la voce si spegne. Se passa qualcuno lo segna, con una foto. Intanto ripensa alla giornata e impara dai suoi errori 🧩 |
 
 ---
 
@@ -295,7 +297,7 @@ Ogni notte rilegge la giornata e fa tre cose:
 2. **Cerca quello che non sapeva.** Se ieri non ti ha saputo rispondere, stamattina può dirti: «ho cercato quella cosa che mi avevi chiesto».
 3. **Corregge il suo programma**, se lo accendi tu e solo se trova un difetto vero. Lo fa su un computer a parte, deve dimostrare che la correzione funziona, e dopo averla installata controlla di stare bene. Se qualcosa non va rimette subito la versione di prima. Non può toccare le conferme, la riservatezza, la guardia e i comandi alla casa.
 
-Si ricorda anche gli impegni: se gli dici «domani ho il dentista», dopodomani ti può chiedere com'è andata.
+Si ricorda anche gli impegni: se gli dici «domani ho il dentista», il giorno dopo la visita ti può chiedere com'è andata.
 
 Non ti convince com'è cambiato? Nella pagina **Migliora** scegli una versione di prima e premi **Torna a questa versione**. I ricordi restano. [Come funziona e perché è sicuro](docs/ricerche/miglioramento-notturno.md).
 
@@ -357,12 +359,14 @@ Volto, colore, voce, nome, volume e luminosità si cambiano anche **a voce**: «
 
 ## 🧠 Come funziona
 
-<p align="center"><img src="docs/schemi/blocchi.svg" width="960" alt="Schema a blocchi. In casa: il telefono, Home Assistant, la memoria e i dispositivi. Su internet: Gemini e la voce di Google"></p>
+<p align="center"><img src="docs/schemi/blocchi.svg" width="960" alt="Schema a blocchi. In casa: il telefono, Home Assistant, la memoria e i dispositivi. Su internet: Claude, Gemini e la voce di Google"></p>
 
 - **Il telefono** fa gli occhi, le orecchie, la bocca e la faccia. Riconosce da solo visi, voci, gatti e rumori.
 - **[Home Assistant](https://www.home-assistant.io/)** è un programma gratuito che comanda i dispositivi di casa di marche diverse. Gira su un piccolo computer sempre acceso.
 - **La memoria** 🧩 è un programma piccolissimo, compreso in questa pagina ([`memoria/`](memoria/README.md)). Tiene ricordi, carattere, eventi e suoni. È facoltativa.
-- **Google Gemini** è l'intelligenza artificiale di Google. Il piano gratuito ha un limite di richieste al giorno.
+- **Google Gemini** è l'intelligenza artificiale di Google. Trascrive quello che dici e può anche rispondere. Il piano gratuito ha un limite di richieste al giorno.
+- **Claude**, di Anthropic, è facoltativo e si paga a consumo. Se lo colleghi è lui a rispondere, a guardare le foto e a ripensare alla giornata; Gemini resta per trascrivere e come riserva. [Perché](docs/ricerche/haiku.md).
+- **L'officina** 🧩 è un secondo computer, spento di giorno, dove di notte prova a correggere il suo programma. È facoltativa.
 
 ### 🔧 Per gli smanettoni
 
@@ -376,7 +380,7 @@ Apri quello che ti incuriosisce. Il racconto completo, con gli altri schemi, è 
 flowchart LR
     A["🗣 Finisci<br/>di parlare"] --> B["Gemini<br/>trascrive"]
     B --> C["La memoria trova<br/>i ricordi giusti<br/>(massimo 0,3 s)"]
-    C --> D["Gemini risponde<br/>e comanda la casa"]
+    C --> D["Claude, o Gemini,<br/>risponde, cerca se serve<br/>e comanda la casa"]
     D --> E["🗣 Lui parla,<br/>con la faccia giusta"]
 ```
 
@@ -395,10 +399,10 @@ Una cosa da poco sparisce in 3-7 mesi, un compleanno mai. Con «ti ricordi…?»
 </details>
 
 <details>
-<summary><b>Dove sta il carattere, se a parlare è Gemini</b></summary>
+<summary><b>Dove sta il carattere, se a parlare è un'intelligenza artificiale</b></summary>
 <br>
 
-Non sta in Gemini. È un programma con dei numeri: cinque tratti, un umore, una confidenza per ogni persona. A ogni frase li traduce in parole («molto curioso, piuttosto calmo, oggi un po' giù») e Gemini li recita.
+Non sta né in Claude né in Gemini. È un programma con dei numeri: cinque tratti, un umore, una confidenza per ogni persona. A ogni frase li traduce in parole («molto curioso, piuttosto calmo, oggi un po' giù») e loro li recitano.
 Così resta lui anche se un giorno cambi intelligenza artificiale, e puoi rimetterlo com'era ieri.
 
 [Le quattro velocità del carattere](docs/architettura.md#il-carattere-quattro-velocità) · [Il codice](memoria/carattere.py)
@@ -417,9 +421,29 @@ Trasforma due secondi di suono in una tabella di 62 note per 117 istanti e la co
 <summary><b>Perché non può fare una cosa delicata per sbaglio</b></summary>
 <br>
 
-Gemini i dispositivi delicati non li vede nemmeno: può solo preparare la richiesta. Il «sì» lo riconosce l'app, e prima di agire Home Assistant ricontrolla l'etichetta. Un suono non la fa mai partire, e di notte la risposta è sempre no.
+Chi risponde i dispositivi delicati non li vede nemmeno: può solo preparare la richiesta. Il «sì» lo riconosce l'app, e prima di agire Home Assistant ricontrolla l'etichetta. Un suono non la fa mai partire, e di notte la risposta è sempre no.
 
 [Lo schema](docs/architettura.md#il-sì-non-lo-decide-lintelligenza-artificiale)
+</details>
+
+<details>
+<summary><b>Come fa a riscriversi il programma senza rompersi</b></summary>
+<br>
+
+```mermaid
+flowchart LR
+    A["Trova un difetto<br/>nella giornata"] --> B["Claude scrive<br/>correzione e prova"]
+    B --> C{"La prova fallisce prima<br/>e passa dopo?<br/>Tutte le altre passano?"}
+    C -- no --> X["Non cambia niente"]
+    C -- sì --> D{"Un secondo controllo<br/>trova un motivo<br/>per dire di no?"}
+    D -- sì --> X
+    D -- no --> E["Installa e si controlla"]
+    E -- "sta male" --> F["Rimette la versione<br/>di prima"]
+```
+
+La prima correzione vera, il 25 dicembre 2026: non si ricordava chi beve il **tè**, perché senza accento diventava «te» e lo ignorava. Gli è stato detto solo il sintomo; ha trovato la causa, scritto la prova e si è corretto in circa un minuto. Poi gli è stata data apposta una versione guasta, e ha rimesso da solo quella di prima.
+
+[Progetto, protezioni e limiti](docs/ricerche/miglioramento-notturno.md) · [Il codice](officina/officina.py)
 </details>
 
 <details>
@@ -428,11 +452,13 @@ Gemini i dispositivi delicati non li vede nemmeno: può solo preparare la richie
 
 | | |
 |---|---|
-| Memoria sul Proxmox | circa 30 MB di RAM, 5 ms a risposta; 133 ms con 100.000 ricordi finti |
+| Memoria sul Proxmox | circa 35 MB di RAM, 5 ms a risposta; 133 ms con 100.000 ricordi finti |
 | Volto sul Note 8 | circa un core del processore mentre parla, tre quarti a riposo |
 | Ripescaggio dei ricordi | 37 domande giuste su 39 |
 | Voci sintetiche nel telefono | 56 riconosciute su 56, 0 estranei scambiati su 168 prove |
 | Vetri rotti riconosciuti | 31 su 39 |
+| Una ricerca | da 0,01 secondi (guida TV) a 0,7 (internet); la risposta parte circa 2 secondi più tardi del solito |
+| Una correzione al suo programma | da 0,14 a 0,22 dollari, al massimo una per notte |
 
 Come sono state misurate: [parte tecnica](docs/tecnica.md) e [ricerche](docs/ricerche/README.md).
 </details>
@@ -600,10 +626,11 @@ A questo punto funziona già: ti riconosce, chiacchiera e comanda la casa. Con i
    memoria.url=http://192.168.1.20:8098
    ```
 
+   Fallo subito: la chiave della memoria va al primo telefono che si collega.
+
 6. **La voce naturale** *(facoltativa)*. Serve una chiave di [Google Cloud Text-to-Speech](https://cloud.google.com/text-to-speech): chiede una carta, ma un milione di caratteri al mese è gratis e il bot si ferma a 700.000. Limita la chiave a quel solo servizio, poi salvala sul computer della memoria nel file `/opt/memoria/dati/chiave-google`, leggibile solo dall'utente `memoria`. Senza, usa le voci del telefono.
 
-   Fallo subito: la chiave della memoria va al primo telefono che si collega.
-6. Accendi la **Guardia** dalla plancia, e insegnagli il primo suono. 🍏
+7. Accendi la **Guardia** dalla plancia, e insegnagli il primo suono. 🍏
 
 Il miglioramento notturno usa Claude e un secondo computer per le correzioni al programma: oggi va montato a mano, i passi sono nella [parte tecnica](docs/tecnica.md#lofficina-dalla-122).
 
@@ -632,8 +659,9 @@ Comandi, copie di sicurezza e come cambiare telefono: [guida della memoria](memo
 | È cambiato e **non mi piace** | Plancia, pagina **Migliora**: togli la lezione sbagliata, o torna a una versione di prima |
 | Risponde solo con la faccia, senza voce | È negli orari di silenzio della notte: guarda «Di notte è muto» |
 
-**I suoi limiti:** funziona solo in casa, sul Wi-Fi. Parla solo italiano. Le risposte dipendono dai server gratuiti di Google, che ogni tanto sono lenti.
-Le novità della 1.7 (il nome negli eventi, il riassunto del mattino, i suoni insegnati a voce) sono state provate con immagini e suoni registrati, non ancora a lungo con persone vere. La stanza, la luce per guardare e la voce naturale della 1.20 sono state provate dal telefono vero in una stanza sola, senza ancora parlarci a voce.
+**I suoi limiti:** funziona solo in casa, sul Wi-Fi. Parla solo italiano. Le risposte dipendono da Google e, se lo usi, da Claude: ogni tanto sono lenti.
+Le novità della 1.7 (il nome negli eventi, il riassunto del mattino, i suoni insegnati a voce) sono state provate con immagini e suoni registrati, non ancora a lungo con persone vere. La stanza, la luce per guardare e la voce naturale della 1.20 sono state provate dal telefono vero in una stanza sola, senza ancora parlarci a voce. Le ricerche della 1.22 sono state provate per iscritto, e il miglioramento notturno con giri comandati a mano: una notte intera da solo deve ancora passarla.
+Un difetto del volto, dell'ascolto o della voce non lo sa correggere da solo: lì serve una persona.
 
 ## 📚 Per i più curiosi
 

@@ -118,6 +118,7 @@ App Android (Kotlin, View/Canvas) per un Galaxy Note 8 su una mensola. Codice, p
 - **Di notte migliora** (`crescita.py`, `officina/`): tutto da solo, ma si deve sempre poter tornare a una versione di prima dalla plancia. Tetto **100 dollari al mese** (alzato da 5 il 25/12/2026).
 - **Prima di lavorare al codice**: `regista.sh differenze`. Se ha cambiato qualcosa da solo, riporta qui la modifica e rileggila prima di pubblicarla (niente nomi o dati di casa).
 - **Dopo aver installato una versione a mano**: `regista.sh nuova VERSIONE "titolo"`, se no la notte dopo lavora sul codice vecchio.
+- L'officina installa l'app con un `versionCode` più alto: prima di compilare a mano guarda quello sul telefono (`dumpsys package org.prandoni.bot`) e mettine uno maggiore, se no Android la rifiuta.
 - Mai allargare i file che può toccare, i controlli o il filtro delle lezioni senza chiederlo al proprietario. L'officina non può modificare sé stessa né le prove.
 - `bot_torna` e `bot_lezione_togli` mai esposti ad Assist.
 

@@ -56,7 +56,8 @@ Un giro vero, con un difetto vero trovato apposta: se una persona aveva detto di
 | Rilettura notturna su una copia dei ricordi | due lezioni sensate, nessun nome uscito, circa 1 centesimo di dollaro |
 | Spesa per una correzione | da 0,14 a 0,22 dollari |
 | Compilare e firmare l'app nell'officina, senza rete | riuscito in 91 secondi, stessa firma dell'app sul telefono |
+| Aggiornare davvero il telefono via Wi-Fi | riuscito in 3 minuti, controllo compreso; l'app si è ricollegata alla casa in meno di un secondo |
 
 I primi due tentativi sono stati bocciati dai controlli senza toccare niente: il modello aveva ragione, ma il lettore delle sue risposte applicava solo il primo di due pezzi. Corretto.
 
-**Non ancora provato:** l'installazione sul telefono fatta dall'officina, che aspetta il permesso dato a mano sullo schermo; e una notte intera vera.
+**Non ancora provato:** una notte intera vera, e una correzione dell'app (non della memoria) scritta da lui.

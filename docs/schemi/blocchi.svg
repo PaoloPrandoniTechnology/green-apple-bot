@@ -17,7 +17,7 @@
 <text x="66" y="309" fill="#cfd8dc" font-size="16">• disegna il volto</text>
 <text x="66" y="334" fill="#cfd8dc" font-size="16"><tspan fill='#7ed957'>Tutto questo resta nel telefono</tspan></text>
 <rect x="530" y="98" width="316" height="290" rx="16" fill="#1b232c" stroke="#4fc3f7" stroke-width="2" /><text x="550" y="140" font-size="28">🏠</text><text x="594" y="132" fill="#fff" font-size="21" font-weight="700">Home Assistant</text><text x="594" y="153" fill="#4fc3f7" font-size="14">il centralino di casa</text>
-<text x="552" y="184" fill="#cfd8dc" font-size="16">• porta le frasi a Gemini</text>
+<text x="552" y="184" fill="#cfd8dc" font-size="16">• porta le frasi a chi risponde</text>
 <text x="552" y="209" fill="#cfd8dc" font-size="16">• comanda i dispositivi</text>
 <text x="552" y="234" fill="#cfd8dc" font-size="16">• timer, promemoria e avvisi</text>
 <text x="552" y="259" fill="#cfd8dc" font-size="16">• chiede il sì per le cose delicate</text>
@@ -28,13 +28,13 @@
 <text x="66" y="591" fill="#cfd8dc" font-size="16">• carattere, umore, confidenza</text>
 <text x="66" y="616" fill="#cfd8dc" font-size="16">• eventi della guardia, con le foto</text>
 <text x="66" y="641" fill="#cfd8dc" font-size="16">• suoni insegnati e reazioni</text>
-<text x="66" y="666" fill="#cfd8dc" font-size="16">• una copia dei ricordi ogni notte</text>
+<text x="66" y="666" fill="#cfd8dc" font-size="16">• lezioni della notte e ricerche</text>
 <rect x="530" y="480" width="316" height="216" rx="16" fill="#1b232c" stroke="#ffb74d" stroke-width="2" /><text x="550" y="522" font-size="28">💡</text><text x="594" y="514" fill="#fff" font-size="21" font-weight="700">La casa e voi</text><text x="594" y="535" fill="#ffb74d" font-size="14">quello che si muove davvero</text>
 <text x="552" y="566" fill="#cfd8dc" font-size="16">• luci, prese, TV, riscaldamento</text>
-<text x="552" y="591" fill="#cfd8dc" font-size="16">• cancello, solo dopo il tuo sì</text>
+<text x="552" y="591" fill="#cfd8dc" font-size="16">• le cose delicate, col tuo sì</text>
 <text x="552" y="616" fill="#cfd8dc" font-size="16">• notifiche sui vostri telefoni</text>
 <text x="552" y="641" fill="#cfd8dc" font-size="16">• altoparlanti di casa</text>
-<rect x="1010" y="98" width="222" height="290" rx="16" fill="#1b232c" stroke="#ff8a80" stroke-width="2" /><text x="1030" y="140" font-size="28">✨</text><text x="1074" y="132" fill="#fff" font-size="21" font-weight="700">Gemini</text><text x="1074" y="153" fill="#ff8a80" font-size="14">piano gratuito</text>
+<rect x="1010" y="98" width="222" height="290" rx="16" fill="#1b232c" stroke="#ff8a80" stroke-width="2" /><text x="1030" y="140" font-size="28">✨</text><text x="1074" y="132" fill="#fff" font-size="21" font-weight="700">Claude, Gemini</text><text x="1074" y="153" fill="#ff8a80" font-size="14">chi risponde e chi trascrive</text>
 <text x="1032" y="184" fill="#cfd8dc" font-size="16">• trascrive la voce</text>
 <text x="1032" y="209" fill="#cfd8dc" font-size="16">• capisce e risponde</text>
 <text x="1032" y="234" fill="#cfd8dc" font-size="16">• decide che cosa</text>

@@ -11,7 +11,8 @@ Per chi vuole capirlo, cambiarlo o rifarlo. Prima il giro completo, poi i pezzi 
 | App sul telefono | Kotlin, `View` e `Canvas`. Vosk (parola di attivazione e timbro), OpenCV (YuNet e SFace per i visi, NanoDet per gli oggetti, YAMNet per i rumori) | quello che riguarda visi e voci non deve uscire dal telefono |
 | Home Assistant | pacchetti YAML più una piccola integrazione, `bot_occhi` | sa già comandare la casa e sa chi sono gli utenti |
 | Memoria | Python 3 con la sola libreria standard, SQLite con ricerca FTS5 | resta accesa anche se il telefono dorme, e si copia con un file |
-| Gemini | tre agenti dentro Home Assistant: conversazione, riserva, memoria | la chiave di Google sta solo in Home Assistant, mai nel telefono |
+| Claude e Gemini | agenti dentro Home Assistant: Claude Haiku risponde (facoltativo), Gemini trascrive, fa da riserva e capisce i ricordi | le chiavi stanno solo sui computer di casa, mai nel telefono |
+| Officina, facoltativa | un container acceso solo di notte: scrive una correzione, la prova e la installa ([come](ricerche/miglioramento-notturno.md)) | separata dal resto: se sbaglia non rompe niente |
 
 L'app parla con Home Assistant con un solo WebSocket, quello della sua stessa interfaccia, ed entra con un utente non amministratore (amministratore solo se vuoi la diretta).
 
@@ -24,6 +25,7 @@ sequenceDiagram
     participant M as Memoria
     participant H as Home Assistant
     participant G as Gemini
+    participant C as Claude (o Gemini)
     Note over T: dorme: l'audio resta qui.<br/>Sveglio: basta parlare
     T->>H: audio della frase
     H->>G: trascrivi
@@ -33,18 +35,19 @@ sequenceDiagram
     T->>M: chi parla e che cosa ha detto
     M-->>T: ricordi, carattere, eventi (al massimo 300 ms)
     T->>H: testo con le note, una volta sola
-    H->>G: domanda
-    G->>H: strumenti: accendi, timer, meteo…
-    G-->>H: risposta
+    H->>C: domanda
+    C->>H: strumenti: accendi, timer, meteo, cerca…
+    C-->>H: risposta
     H-->>T: risposta
     T->>T: sceglie la faccia e la dice a voce
     T->>M: lo scambio, da capire più tardi
 ```
 
 - **Un comando non parte mai due volte.** Trascrizione e domanda sono due richieste separate: si ripete solo la prima.
-- **Le note** accanto alla frase sono quattro: `[corpo]` (batteria, luce, telecamera), `[carattere]`, `[memoria]`, `[guardia]`. Gemini le legge, non le decide.
+- **Le note** accanto alla frase sono quattro: `[corpo]` (batteria, luce, telecamera), `[carattere]`, `[memoria]`, `[guardia]`. Chi risponde le legge, non le decide.
 - **I comandi più semplici** («accendi la luce della camera») li capisce Home Assistant da solo, in circa 0,2 secondi.
-- **Se Gemini è sovraccarico** o ha finito le richieste gratuite, per dieci minuti si passa all'agente di riserva, che ha un limite separato.
+- **Se chi risponde è sovraccarico** o ha finito le richieste, per dieci minuti si passa all'agente di riserva, che ha un limite separato.
+- **Le ricerche** (internet, guida TV, notizie, Wikipedia) le chiede chi risponde, attraverso Home Assistant, e le fa la memoria: [fonti e prove](ricerche/sapere.md).
 
 ## Il sì non lo decide l'intelligenza artificiale
 
@@ -173,6 +176,6 @@ La reazione la esegue `bot_occhi`, che ricontrolla tutto: solo luci, scene e scr
 | un'espressione nuova | `Umore` in `Logica.kt`: una riga, 25 muscoli |
 | un altro suono di risveglio | `Suoni.LISTA`, e lo stesso nome in `bot.yaml` |
 | un carattere di partenza diverso | `TRATTI` in `memoria/carattere.py`, poi `cura.py nasci` |
-| un'altra personalità nel parlare | `home-assistant/istruzioni.txt`, negli agenti `Green Apple` e `Green Apple riserva` |
-| un'altra intelligenza artificiale | l'agente dell'assistente `Green Apple` in Home Assistant: all'app interessa solo il nome. Non provato |
+| un'altra personalità nel parlare | `home-assistant/istruzioni.txt`, negli agenti `Green Apple Haiku`, `Green Apple` e `Green Apple riserva` |
+| un'altra intelligenza artificiale | l'agente dell'assistente `Green Apple` in Home Assistant: all'app interessa solo il nome. Provati Gemini e Claude |
 | un'altra lingua | tanto lavoro: modello Vosk, istruzioni, e le parole italiane in `Logica.kt`, `memoria.py`, `carattere.py` |
