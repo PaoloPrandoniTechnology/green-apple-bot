@@ -412,6 +412,14 @@ class LogicaTest {
         val quando = sente(mic, voce); assertTrue("senza nessuno non si ferma, con qualcuno sì: $quando", quando.isNotEmpty() && quando.first() in 11.0..11.8)
         assertTrue("a volume zero", sente(FloatArray(voce.size) { if (it > 16000) altro[it] else 5f }, FloatArray(voce.size)).isNotEmpty())
     }
+    /** Finito il limite del primo modello, la stessa frase va alla scorta e non di nuovo a chi ha appena rifiutato. */
+    @Test fun modelloDiScorta() {
+        assertFalse(Logica.altroModello(0, false, null)); assertTrue(Logica.altroModello(0, true, null))
+        assertTrue("lento: si prova l'altro", Logica.altroModello(1, false, null)); assertFalse(Logica.altroModello(1, true, null))
+        assertTrue("rifiutato dal primo", Logica.altroModello(1, true, false)); assertTrue(Logica.altroModello(2, true, false))
+        assertFalse("rifiutato dalla scorta", Logica.altroModello(1, false, true))
+    }
+
     /** Gli orari dell'audio sbagliano: il ritardo si misura, in avanti e all'indietro, anche con l'eco della stanza e del rumore. */
     @Test fun ritardoDellEco() {
         val c = java.util.Random(7); var x = 0f; val tutta = FloatArray(60000) { i -> x = .6f * x + c.nextGaussian().toFloat() * 900 * (if (i / 2400 % 3 == 2) .05f else 1f); x }          // rumore a sillabe

@@ -155,6 +155,7 @@ class Frase(private val hz: Int, private val sessione: Int, private val volume: 
     @Volatile private var da = 0; @Volatile private var fino = Int.MAX_VALUE          // da dove è ripartita, e dove si è fermata
     @Volatile private var traccia: AudioTrack? = null; @Volatile private var giro = 0
     @Volatile private var sposta = Long.MIN_VALUE          // campione della frase = istante del microfono + sposta
+    private var letto = 0L          // quando l'ha controllato l'ultima volta
 
     @Synchronized fun aggiungi(b: ByteArray) {
         if (quanti + b.size / 2 > pcm.size) pcm = pcm.copyOf(max(pcm.size * 2, quanti + b.size / 2))
@@ -194,10 +195,14 @@ class Frase(private val hz: Int, private val sessione: Int, private val volume: 
     /** Quello che usciva dall'altoparlante mentre il microfono sentiva [n] campioni a 16 kHz, dall'istante [nano] in poi. Null = non lo sa ancora. */
     fun usciva(nano: Long, n: Int): FloatArray? {
         if (volume == 0f) return FloatArray(n)
-        if (sposta == Long.MIN_VALUE) {
-            val t = traccia ?: return null; val ts = AudioTimestamp()
-            if (try { !t.getTimestamp(ts) || ts.framePosition < hz / 10 } catch (_: IllegalStateException) { true }) return null
-            sposta = da + ts.framePosition - ts.nanoTime / 1000 * hz / 1_000_000
+        if (sposta == Long.MIN_VALUE || nano - letto > 1_000_000_000) {          // se la rete fa arrivare la voce a singhiozzo, da lì in poi esce più tardi
+            val t = traccia; val ts = AudioTimestamp(); letto = nano
+            if (t != null && try { t.getTimestamp(ts) && ts.framePosition >= hz / 10 } catch (_: IllegalStateException) { false }) {
+                val ora = da + ts.framePosition - ts.nanoTime / 1000 * hz / 1_000_000; val salto = if (sposta == Long.MIN_VALUE) 0 else (ora - sposta) * 1000 / hz
+                if (salto !in -10..10) Diario.scrivi("eco: la voce ha saltato di $salto ms")
+                if (sposta == Long.MIN_VALUE || salto !in -10..10) sposta = ora
+            }
+            if (sposta == Long.MIN_VALUE) return null
         }
         // 20 ms in anticipo: gli orologi dell'audio non sono precisi, e il filtro sa solo guardare indietro
         val primo = nano / 1000 * hz / 1_000_000 + sposta + hz / 50

@@ -117,6 +117,7 @@ App Android (Kotlin, View/Canvas) per un Galaxy Note 8 su una mensola. Codice, p
 - Riconoscimento della voce (`Voci.kt`): la voce si impara solo quando il viso conferma chi è. Se viso e voce non concordano, nessun ricordo. Cambiando modello,
   vocabolario o soglie si rifà il banco `--es voci` e si ricalcola `voce-media.txt`.
 - Un comando alla casa non deve poter partire due volte: si ripete solo la trascrizione, mai la domanda a Gemini.
+- **Le prove consumano le richieste gratuite di Gemini** (500 al giorno per modello, si azzerano verso le 9): il 25/12/2026 un banco da 347 domande le ha finite e il bot è rimasto sulla riserva fino al mattino dopo. Non più di un centinaio al giorno per le prove, e contale prima.
 - Solo servizi gratuiti. Nessuna dipendenza nuova senza chiedere.
 - Le chiamate di prova si fanno in silenzio (`--es senti`), senza far suonare le casse.
 - Se per una prova cambi un'impostazione in Home Assistant (volto, colore, voce), alla fine rimetti quella di prima.

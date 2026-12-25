@@ -1,6 +1,6 @@
 # Parlargli sopra: smettere di parlare e ascoltare
 
-Studio e misure del 25/12/2026, versioni **1.13** e **1.14**. La richiesta: se il robot sta parlando e qualcuno gli parla sopra, deve fermarsi ad ascoltare. Se c'è una domanda nuova risponde a quella, se no riprende da dov'era.
+Studio e misure del 25/12/2026, versioni **1.13**, **1.14** e **1.15**. La richiesta: se il robot sta parlando e qualcuno gli parla sopra, deve fermarsi ad ascoltare. Se c'è una domanda nuova risponde a quella, se no riprende da dov'era.
 
 ## Il problema
 
@@ -38,12 +38,14 @@ La 1.14 cambia tre cose:
 2. **Soglie rifatte** sul banco: servono più indizi, e non bastano rumori debolissimi. Prima, in simulazione, si fermava anche da solo.
 3. **Il diario scrive sempre** quanto ha filtrato e quanto è andato vicino a fermarsi, anche quando va male.
 
+La 1.15 aggiunge due sicurezze: se la misura del ritardo non riesce la ripete nella stessa frase, invece di aspettare la successiva, e se la voce di Google arriva a singhiozzo si riallinea da sola.
+
 Finché non ha misurato il ritardo (circa due secondi e mezzo dall'inizio della prima frase) non si può interromperlo a voce.
 Se il filtro toglie meno di 5 dB, il robot si comporta come prima della 1.13: finisce di parlare e poi ascolta.
 
 ## Le misure
 
-**Sul computer**, con la voce del robot registrata dal microfono del telefono vero e frasi sintetiche aggiunte sopra:
+**Sul computer**, con le soglie della 1.13 e la voce del robot registrata dal microfono del telefono vero e frasi sintetiche aggiunte sopra:
 
 | Prova | Esito |
 |---|---|
@@ -71,6 +73,8 @@ Se il filtro toglie meno di 5 dB, il robot si comporta come prima della 1.13: fi
 | Frasi intere senza nessuno | 5, nessuna fermata a vuoto; una volta l'indizio più alto è arrivato proprio alla soglia (2,2) |
 | Persona sopra, a volume 150 e 300 | si è fermato 3 volte su 3 |
 
+Con la 1.15 altre due prove uguali: fermato 2 volte su 2, nessun salto della voce, nessuna fermata a vuoto.
+
 **Sul computer**, con stanze simulate (12 frasi per stanza, volume da 100 a 300): 11 su 12 in una stanza che rimbomba poco, 7 su 12 in una normale, 2 su 12 se in più l'altoparlante distorce molto. Nessun falso allarme.
 Quindi più l'altoparlante distorce, più bisogna parlare forte.
 
@@ -78,6 +82,7 @@ L'ascolto mentre parla costa circa il 6% di un core. In tutto, mentre parla, l'a
 
 ## Che cosa non è provato
 
+- **Le soglie nuove con le registrazioni vere**: quelle usate per la 1.13 erano state cancellate, quindi le soglie della 1.14 sono provate solo con stanze simulate. Possono rivelarsi troppo prudenti.
 - **La catena intera con la sua voce che esce davvero dall'altoparlante**: anche la 1.14 è stata provata in silenzio, con un'eco simulata. Che la causa fosse l'allineamento è quindi la spiegazione più probabile, non una certezza. Il diario scrive di quanto era fuori tempo («eco: fuori tempo di Z ms»), quanto filtra («eco: X dB in meno, dopo Y ms, picco P») e quando si ferma («mi parlano sopra?», «interrotto», «riprendo»): da lì si tara.
 - Con musica nella stanza può fermarsi per poco più di un secondo e riprendere, al massimo due volte per risposta. Nelle prove a volume zero, in una stanza vera, ogni tanto è successo.
 - La voce di riserva del telefono non si può interrompere così: resta il tocco o la mano davanti.

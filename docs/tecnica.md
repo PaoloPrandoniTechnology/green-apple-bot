@@ -4,7 +4,7 @@ Per chi vuole cambiare il codice: file, prove e misure. Gli schemi e le formule 
 
 App Android in Kotlin, scritta da zero. L'idea viene da [Orbit](https://github.com/dinosaurmike/Orbit); il codice è tutto nostro.
 
-> Stato al 25/12/2026: versione 1.14 installata sul Note 8 e collegata a Home Assistant. **Da fare:** interruzione con la voce vera dall'altoparlante (righe «eco» e «mi parlano sopra?» del diario), taratura con le voci di casa
+> Stato al 25/12/2026: versione 1.15 installata sul Note 8 e collegata a Home Assistant. **Da fare:** interruzione con la voce vera dall'altoparlante (righe «eco» e «mi parlano sopra?» del diario), taratura con le voci di casa
 > sulla mensola vera (parola di attivazione e riconoscimento della voce), verso dello sguardo (destra/sinistra) da controllare.
 
 ## Come funziona
@@ -56,7 +56,10 @@ conferma i loro interruttori. Un tocco sullo schermo lo zittisce mentre parla. U
 viene rifiutata con un avviso sullo schermo, e resta valida la precedente.
 Se la voce di Google non parte entro 4 secondi, subentra quella del telefono.
 Se Google è sovraccarico, resta muto per 6 secondi o il limite gratuito del modello è finito, domanda e trascrizione passano da sole alla pipeline **Green Apple riserva**
-(`gemini-3.5-flash-lite`: stesso accesso gratuito, limiti separati) e per dieci minuti si parte da quella. Se il primo modello aveva già toccato la
+(`gemini-3.5-flash-lite`: stesso accesso gratuito, limiti separati) e per dieci minuti si parte da quella.
+La stessa frase non torna mai al modello che l'ha appena rifiutata (`Logica.altroModello`, dalla 1.15): prima, a limite finito, la prima frase ogni dieci minuti andava persa.
+Il limite gratuito è di **500 richieste al giorno per modello** e si azzera verso le 9: una frase ne usa almeno due (trascrizione e risposta), di più quando la trascrizione è lenta. Il 25/12/2026 l'ha finito un banco di prova da 347 domande.
+ Se il primo modello aveva già toccato la
 casa non si ripete niente.
 
 Se qualcosa va storto lo dice a voce: non ha capito, Gemini non ha voluto rispondere, oppure non ha risposto in 25 secondi. Se
@@ -190,7 +193,7 @@ Scelte e misure: [parlargli sopra](ricerche/parlare-sopra.md).
 
 - `Voce.kt`: la voce di Google passa da `synthesizeToFile` e la suona l'app (`Frase`, un `AudioTrack`), così si può fermare e riprendere. La voce Samsung di riserva parla come prima e non si interrompe.
 - `Eco.kt`: toglie dal microfono quello che sta uscendo dall'altoparlante e dice se `sopra` c'è qualcuno. Vale solo dopo 3 secondi di parlato e con almeno 5 dB di resa, o a volume zero.
-- `Ritardo` (in `Eco.kt`, dalla 1.14): a ogni frase misura di quanto gli orari di `AudioTrack` e `AudioRecord` sono fuori tempo (GCC-PHAT, ±400 ms); `Orecchio` corregge `scarto` e reimpara. Senza questa misura non si ferma.
+- `Ritardo` (in `Eco.kt`, dalla 1.14): a ogni frase misura di quanto gli orari di `AudioTrack` e `AudioRecord` sono fuori tempo (GCC-PHAT, ±400 ms); `Orecchio` corregge `scarto` e reimpara. Senza questa misura non si ferma; se non riesce ci riprova dopo un paio di secondi (dalla 1.15). `Frase.usciva` ricontrolla l'orario ogni secondo: se la rete fa arrivare la voce a singhiozzo scrive «eco: la voce ha saltato di N ms» e si riallinea.
 - Prova in silenzio (solo debug): `--es eco 120` simula la sua voce che torna nel microfono 120 ms fuori tempo, `--es eco no` la toglie; poi `--es dici` e `--es senti`. Banco sul computer: `bancoEco` in `LogicaTest`, con `ECO` = cartelle separate da `;`.
 - Si ferma al sospetto e controlla dopo: persona, ascolta; se no riprende. La voce sentita così non serve a imparare il timbro.
 - Nel diario: «eco: fuori tempo di Z ms», «eco: X dB in meno, dopo Y ms, picco P» (si ferma da 2,2 in su), «eco: ritardo non trovato», «mi parlano sopra?», «interrotto mentre parlava», «riprendo da dov'ero», «zittito a voce».

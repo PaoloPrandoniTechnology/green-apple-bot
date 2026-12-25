@@ -115,6 +115,9 @@ data class Corpo(val carica: Int, val inCarica: Boolean, val gradi: Float, val v
 
 /** Conti senza Android dentro, così si provano sul PC. */
 object Logica {
+    /** A chi chiedere la trascrizione, vero = alla scorta. La prima volta al modello del momento, le riserve all'altro; mai a chi ha appena rifiutato questa frase. */
+    fun altroModello(tentativi: Int, inScorta: Boolean, guasto: Boolean?) = if (tentativi > 0 && guasto != null) !guasto else (tentativi > 0) != inScorta
+
     /** Il silenzio va da un'ora all'altra, anche passando per mezzanotte. Due ore uguali = mai. */
     fun notte(ora: java.time.LocalTime, da: java.time.LocalTime, a: java.time.LocalTime) = if (da <= a) ora >= da && ora < a else ora >= da || ora < a
 

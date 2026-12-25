@@ -86,6 +86,7 @@ class Casa(private val pref: SharedPreferences, private val eventi: Eventi) {
     // conversazione in corso: prima si trascrive (anche con più richieste in gara), poi si manda il testo a Gemini una volta sola
     private var aperto = false
     private val gara = LinkedHashSet<Int>()         // trascrizioni in corso
+    private var guasto: Boolean? = null             // quale modello ha rifiutato questa frase: vero = la scorta
     private val diScorta = HashMap<Int, Boolean>()  // trascrizione → chiesta alla scorta
     private var idVivo = -1                         // quella che riceve il microfono in diretta
     private var idGiro = -1                         // richiesta col testo
@@ -216,7 +217,7 @@ class Casa(private val pref: SharedPreferences, private val eventi: Eventi) {
             "stt-end" -> sentito(d.getJSONObject("stt_output").optString("text"))
             "error" -> {
                 Diario.scrivi("trascrizione: ${d.optString("code")}")
-                gara.remove(id); fallite++
+                gara.remove(id); fallite++; if (d.optString("code") == "stt-stream-failed") guasto = diScorta[id]
                 // limite del giorno finito: le prossime frasi partono subito dall'altro modello, senza un tentativo a vuoto ogni volta
                 if (d.optString("code") == "stt-stream-failed" && scorta != null && diScorta.remove(id) == (ora() < scortaFino)) scortaFino = if (ora() < scortaFino) 0L else ora() + 10 * 60_000
                 val silenzio = d.optString("code") == "stt-no-text-recognized"
@@ -474,7 +475,7 @@ class Casa(private val pref: SharedPreferences, private val eventi: Eventi) {
     /** Fa partire un giro ascolto → Gemini. L'audio che arriva prima della conferma di HA viene tenuto da parte. */
     @Synchronized fun ascolta() {
         chiudiGiro()
-        frase.clear(); diScorta.clear(); mandati = 0; tentativi = 0; fallite = 0; aperto = true
+        frase.clear(); diScorta.clear(); mandati = 0; tentativi = 0; fallite = 0; guasto = null; aperto = true
         val ora = System.currentTimeMillis()
         if (ora - ultima > 5 * 60_000) conversazione = null       // dopo 5 minuti si ricomincia da capo
         ultima = ora
@@ -490,7 +491,7 @@ class Casa(private val pref: SharedPreferences, private val eventi: Eventi) {
     }
 
     /** La prima volta col modello che sta rispondendo, le riserve con l'altro. */
-    private fun trascrivi(altra: Boolean = scorta != null && (tentativi > 0) != (ora() < scortaFino)) = invia("assist_pipeline/run", "start_stage" to "stt", "end_stage" to "stt",
+    private fun trascrivi(altra: Boolean = scorta != null && Logica.altroModello(tentativi, ora() < scortaFino, guasto)) = invia("assist_pipeline/run", "start_stage" to "stt", "end_stage" to "stt",
         "input" to JSONObject().put("sample_rate", 16000), "pipeline" to (if (altra) scorta else pipeline), "timeout" to 60).also { gara.add(it); if (scorta != null) diScorta[it] = altra }
     private fun ora() = System.currentTimeMillis()
 

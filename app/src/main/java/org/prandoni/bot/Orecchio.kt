@@ -110,7 +110,7 @@ class Orecchio(private val chiamato: () -> Unit, private val parlano: () -> Unit
                             if (!stabile) { scarto -= sposta * 1_000_000_000L / hz; eco.dimentica()
                                 // reimpara subito da quello che ha appena sentito, così serve già in questa frase
                                 lui.usciva(dal + scarto, mio.size)?.let { v -> repeat(3) { eco.studia(mio, v) } }; continue } }
-                        else if (lui.siSente()) Diario.scrivi("eco: ritardo non trovato")
+                        else { presi = 0; if (lui.siSente()) Diario.scrivi("eco: ritardo non trovato, riprovo") }
                     }
                     if (uscita != null) eco.togli(blocco, n, uscita) else if (dubbio == 0) continue
                     ultimi.add(blocco.copyOf(n) to guadagno.alza(blocco, n)); while (ultimi.size > (if (dubbio == 0) 6 else 40)) ultimi.removeFirst()

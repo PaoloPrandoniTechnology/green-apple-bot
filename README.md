@@ -9,7 +9,7 @@
 ![Android 9 o più nuovo](https://img.shields.io/badge/Android-9%20o%20pi%C3%B9%20nuovo-3DDC84?logo=android&logoColor=white)
 ![Home Assistant](https://img.shields.io/badge/Home%20Assistant-necessario-18BCF2?logo=homeassistant&logoColor=white)
 ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-piano%20gratuito-8E75B2?logo=googlegemini&logoColor=white)
-![Versione 1.14](https://img.shields.io/badge/versione-1.14-6cc04a)
+![Versione 1.15](https://img.shields.io/badge/versione-1.15-6cc04a)
 
 **[Perché è speciale](#-perché-è-speciale)** · **[Una giornata con lui](#-una-giornata-con-lui)** · **[È vivo](#-è-vivo)** · **[Ti conosce](#-ti-conosce)** · **[Lavora per te](#-lavora-per-te)** · **[I volti](#-i-suoi-volti)** · **[Come si usa](#-come-si-usa)** · **[I comandi](#-i-comandi)** · **[Come funziona](#-come-funziona)** · **[Per gli smanettoni](#-per-gli-smanettoni)** · **[Privacy](#-la-tua-privacy)** · **[Installalo](#-installalo-a-casa-tua)** · **[Problemi](#-se-qualcosa-non-va)**
 
@@ -570,12 +570,12 @@ Comandi, copie di sicurezza e come cambiare telefono: [guida della memoria](memo
 | Non riconosce un suono insegnato | Fagli sentire altri esempi dal posto dove sta di solito, e rispondi quando chiede «era lui?» |
 | Non sente il suo nome | Avvicinati e parla a voce normale. Con la TV alta fa fatica |
 | Risponde ma non comanda la casa | Il dispositivo non è esposto: passo 2, punto 3 |
-| A un certo punto smette di rispondere | Forse sono finite le richieste gratuite di Gemini per oggi. Tornano il giorno dopo |
+| A un certo punto smette di rispondere | Forse sono finite le richieste gratuite di Gemini per oggi: 500 al giorno per modello, e ogni frase ne usa almeno due. Continua da solo col modello di riserva; quelle del primo tornano verso le 9 del mattino |
 | Non ricorda niente, o la plancia dice che **la memoria non risponde** | Controlla che il suo computer sia acceso e che gli indirizzi siano giusti in `local.properties` e nei due file. Ricorda solo le persone che riconosce |
 | Le carte degli eventi o dei suoni danno errore | Manca la risorsa `/local/bot-occhi.js`: passo 5, punto 3. Poi ricarica la pagina |
 | «Che canzone è?» e dice che non riesce a cercarla | Il riconoscimento non è installato (passo 5, `MUSICA=si`), oppure gli hai chiesto troppe canzoni di fila: riprova fra qualche minuto |
 | Telecamera e Suoni mostrano la stessa lista | L'app di Home Assistant è rimasta aperta con la carta vecchia: chiudila e riaprila |
-| Gli parlo sopra e **non si ferma** | Serve almeno la 1.14: la 1.13 col volume normale non ci riusciva. Parla un po' più forte, o tocca lo schermo. Nei primi secondi della prima frase, e con la voce di riserva del telefono, non ci riesce. La 1.14 è provata solo in silenzio: se ancora non si ferma, il diario dice perché (righe «eco») |
+| Gli parlo sopra e **non si ferma** | Serve almeno la 1.14: la 1.13 col volume normale non ci riusciva. Parla un po' più forte, o tocca lo schermo. Nei primi secondi della prima frase, e con la voce di riserva del telefono, non ci riesce. La correzione è provata solo in silenzio: se ancora non si ferma, il diario dice perché (righe «eco») |
 | Si ferma a metà frase e poi **riprende** | Ha sentito una voce o della musica e ha controllato se era per lui |
 | Risponde solo con la faccia, senza voce | È negli orari di silenzio della notte: guarda «Di notte è muto» |
 
