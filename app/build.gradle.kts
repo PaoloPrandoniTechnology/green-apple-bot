@@ -24,8 +24,8 @@ android {
         applicationId = "org.prandoni.bot"
         minSdk = 28          // Note 8: Android 9
         targetSdk = 28       // l'app non passa dal Play Store
-        versionCode = 17
-        versionName = "1.7"
+        versionCode = 18
+        versionName = "1.8"
         buildConfigField("String", "CASA", "\"$casaUrl\"")
         buildConfigField("String", "MEMORIA", "\"$memoriaUrl\"")
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") }   // x86_64 per l'emulatore

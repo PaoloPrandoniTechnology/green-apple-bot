@@ -4,7 +4,7 @@ Per chi vuole cambiare il codice: file, prove e misure. Gli schemi e le formule 
 
 App Android in Kotlin, scritta da zero. L'idea viene da [Orbit](https://github.com/dinosaurmike/Orbit); il codice è tutto nostro.
 
-> Stato al 24/12/2026: versione 1.7 installata sul Note 8 e collegata a Home Assistant. **Da fare:** taratura con le voci di casa
+> Stato al 25/12/2026: versione 1.8 installata sul Note 8 e collegata a Home Assistant. **Da fare:** taratura con le voci di casa
 > sulla mensola vera (parola di attivazione e riconoscimento della voce), verso dello sguardo (destra/sinistra) da controllare.
 
 ## Come funziona
@@ -213,6 +213,19 @@ Una voce normale arriva debole (volume medio 300-1000 su 32767, fondo della stan
 con 12 l'inizio della frase dopo un silenzio si deforma e la chiamata si perde. Chiamate vere attraverso l'aria, dalle casse
 del PC, il 23/12/2026: 4 su 4 con la versione definitiva. Molto piano o da lontano può non sentire.
 
+## Ascoltare nel rumore (dalla 1.8)
+
+Perché, misure e fonti: [`ricerche/ascolto-nel-rumore.md`](ricerche/ascolto-nel-rumore.md). Nessun filtro antirumore: a Gemini fa sbagliare di più.
+
+- `Vicino` (`Logica.kt`) guarda solo il volume, ogni 100 ms. Il **fondo** è il volume sotto cui sta il 75% degli ultimi 20 secondi. Da sveglio si apre l'ascolto se Vosk sente parole e
+  la media di mezzo secondo supera 1,4 volte il fondo (1,2 con un viso noto davanti); in silenzio resta il minimo di prima, un picco di 150.
+- **Fine della frase**: anche il telefono la decide, quando la voce resta sotto il 30% del suo picco, o vicina al fondo, per 0,9 secondi. Home Assistant da solo, con la TV accesa, non la trovava e si arrivava ai 10 secondi.
+- **Mentre pensa** a una frase forse non sua (`incerto`) continua a sentire: il nome o una voce 1,5 volte più forte lo interrompono; una voce simile resta da parte in memoria (7 secondi) e si ascolta appena ha finito.
+- Se Gemini risponde coi tre puntini, il volume di quella frase diventa fondo (`eraRumore`).
+- **Limite del giorno finito**: se la trascrizione viene rifiutata, per dieci minuti si parte dall'altro modello, come già per le risposte.
+- Con un viso noto davanti la nota è `Logica.DAVANTI`: capire il senso anche con parole storpiate, chiedere di ripetere nel dubbio. Chiamato, se ha sentito una voce ma nessuna parola, chiede di ripetere.
+- Nel diario: «qualcuno parla: volume, fondo» e «voce lontana: volume, fondo», per tarare le soglie. Mai le parole (solo la versione di prova le scrive nel log).
+
 ## Prove della parola di attivazione
 
 Si fanno **in silenzio**, senza casse: registrazioni WAV (16 kHz mono) copiate in `files/frasi` dell'app, versione debug.
@@ -220,7 +233,7 @@ Si fanno **in silenzio**, senza casse: registrazioni WAV (16 kHz mono) copiate i
 - `am start -n org.prandoni.bot/.MainActivity --es prova SONNO`: passa tutte le registrazioni e scrive nel log (`BotProva`)
   quante volte sente la parola e con che sicurezza.
 - `am start -n org.prandoni.bot/.MainActivity --es senti nome.wav`: con il bot già acceso, la registrazione prende il posto del
-  microfono e parte una conversazione vera, Home Assistant compreso. Con `--es davanti Prova` finge di riconoscere una persona.
+  microfono e parte una conversazione vera, Home Assistant compreso (dalla 1.8 senza scrivere nei ricordi). `--es dici ok` subito prima lo sveglia, `--es ora 23:30` lo rende muto. Con `--es davanti Prova` finge di riconoscere una persona.
 - `--es prova RIPOSO --es voci 1`: riconoscimento delle voci sulle registrazioni `persona_numero.wav` (almeno 6 a persona) in `files/voci-prova`
   della cartella esterna dell'app; risultato nel log, numeri in `impronte.txt`. **Alla fine riavviare l'app**: in prova non ascolta.
 
@@ -280,7 +293,7 @@ Collo motorizzato con ESP32.
   le cose rimaste in sospeso. I ricordi stanno in un servizio a parte, facoltativo, separati per persona: [`memoria/`](../memoria/README.md). Se è spento il bot parla lo stesso, senza ricordare.
 - **Ascolta finché è sveglio** (dalla 0.9): con gli occhi aperti non serve la parola di attivazione. Il telefono si accorge da solo che qualcuno
   parla (Vosk, in locale) e manda la frase; se era la TV o una chiacchiera fra persone, Gemini risponde con tre puntini e il bot resta zitto, senza
-  restare sveglio per questo. Dopo cinque frasi a vuoto di fila per un minuto serve il nome: con la TV accesa finirebbe le richieste gratuite del giorno.
+  restare sveglio per questo. Dopo cinque frasi a vuoto di fila per un minuto (15 secondi con un viso noto davanti) serve il nome: con la TV accesa finirebbe le richieste gratuite del giorno.
 - **Si fa toccare** (dalla 0.9): strisciando il dito chiude gli occhi contento e piega la testa verso la mano; un dito nell'occhio glielo fa chiudere,
   aggrotta le sopracciglia e protesta (di notte solo con la faccia). Un tocco altrove lo chiama, e mentre parla lo zittisce.
 - **Sente se lo muovono** (dalla 0.9, accelerometro): si spaventa e cerca chi è stato se urti la mensola, si guarda intorno se lo sollevi, gli gira la

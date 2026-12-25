@@ -24,6 +24,22 @@ class LogicaTest {
         assertEquals("silenzio: al massimo 4 volte", 68.0, tono(17).let { Guadagno().alza(it, 3200); Guadagno().alza(it, 3200) }, 2.0)
     }
 
+    @Test fun vicino() {
+        fun stanza(vararg v: Int) = Vicino().apply { repeat(200) { aspetta(v[it % v.size].toDouble()) } }
+        val silenzio = stanza(17); assertTrue(silenzio.parla(listOf(300.0), false)); assertFalse("brusio", silenzio.parla(listOf(120.0), false))
+        val tv = stanza(100, 300, 400, 250, 280)
+        assertFalse("la TV da sola", tv.parla(listOf(400.0), false)); assertFalse(tv.parla(listOf(350.0), true))
+        assertTrue("voce piano in silenzio", silenzio.parla(listOf(40.0, 163.0, 90.0, 60.0, 80.0), false))
+        assertTrue("sopra la TV", tv.parla(listOf(900.0), false)); assertTrue("con un viso noto basta meno", tv.parla(listOf(390.0), true))
+        fun fine(s: Vicino, vararg v: Int): Int { s.comincia(); return v.indexOfFirst { s.finita(it.toDouble()) } }
+        val frase = IntArray(20) { if (it % 5 == 4) 200 else 900 }
+        assertEquals("in silenzio", 19 + 9, fine(silenzio, *frase, *IntArray(20) { 20 }) + 1)
+        assertEquals("la TV sotto continua", 19 + 9, fine(tv, *frase, *IntArray(20) { if (it % 2 == 0) 250 else 380 }) + 1)
+        assertEquals("una pausa breve non chiude", -1, fine(silenzio, *frase, *IntArray(6) { 20 }, *frase))
+        val s = stanza(17); fine(s, *IntArray(80) { if (it % 3 == 0) 200 else 400 }); s.eraRumore(); assertFalse("era la TV: ora è fondo", s.parla(listOf(400.0), false))
+        assertEquals("nessuno ha ancora parlato", -1, fine(silenzio, *IntArray(60) { 20 }))
+    }
+
     @Test fun umore() {
         assertEquals(Umore.DISPIACIUTO, Logica.umore("Mi dispiace, non trovo quella luce."))
         assertEquals(Umore.CURIOSO, Logica.umore("Quale luce accendo? "))

@@ -231,6 +231,7 @@ class MainActivity : Activity(), Casa.Eventi {
         i.getStringExtra("diretta")?.let { casa.provaDiretta(it) { r -> Log.i("BotProva", r) } }
         i.getStringExtra("scrivi")?.let { arrivata = false; spontaneo = i.getBooleanExtra("tv", false); passa(Stato.ASCOLTO); orecchio?.modo = Orecchio.Modo.FERMO; casa.prova(it) }
         val f = i.getStringExtra("senti") ?: return
+        casa.finta = true
         orecchio?.finto = java.io.File(filesDir, "frasi/" + java.io.File(f).name).inputStream().apply { skip(44) }
     }
 
@@ -347,7 +348,7 @@ class MainActivity : Activity(), Casa.Eventi {
     /** Accende o spegne microfono e telecamera secondo i permessi e gli interruttori in Home Assistant. */
     private fun sensi() {
         if (orecchio == null && ho(Manifest.permission.RECORD_AUDIO)) {
-            orecchio = Orecchio({ runOnUiThread { chiamato() } }, { runOnUiThread { chiamato(true) } }, { casa.audio(it); voci.sente(it) }).also { o ->
+            orecchio = Orecchio({ runOnUiThread { chiamato() } }, { runOnUiThread { chiamato(true) } }, { runOnUiThread { if (stato == Stato.ASCOLTO) smetti() } }, { casa.audio(it); voci.sente(it) }).also { o ->
                 o.frasi = frasi; o.grezzo = { b, n -> if (ascoltano) casa.onda(3, b, n); if (orecchie) rumori.sente(b, n) else rumori.ricomincia(); if (udito) campioni.sente(b, n) else campioni.ricomincia() }; o.start()
                 StorageService.unpack(this, "modello-it", "modello", { o.modello = it; parola() },
                     { Diario.scrivi("modello vocale", it); volto.scritta = "Manca il modello vocale: tocca lo schermo per parlare" })
@@ -376,8 +377,11 @@ class MainActivity : Activity(), Casa.Eventi {
     private fun veglia() {
         if (stato != Stato.RIPOSO && stato != Stato.SONNO) orecchie = false
         if (stato == Stato.PARLO) udito = false
-        orecchio?.sveglio = stato == Stato.RIPOSO && connessa && SystemClock.elapsedRealtime() >= sordoFino
-        if (stato == Stato.RIPOSO || stato == Stato.SONNO) orecchio?.modo = Orecchio.Modo.VEGLIA
+        val incerto = stato == Stato.PENSO && spontaneo && !arrivata
+        orecchio?.incerto = incerto
+        orecchio?.sveglio = (stato == Stato.RIPOSO || incerto) && connessa && SystemClock.elapsedRealtime() >= sordoFino
+        // mentre decide se era la TV, chi parla con lui deve poterlo interrompere: se no la domanda va persa
+        if (stato == Stato.RIPOSO || stato == Stato.SONNO || incerto) orecchio?.modo = Orecchio.Modo.VEGLIA
         else if (stato != Stato.ASCOLTO) orecchio?.modo = Orecchio.Modo.FERMO
     }
 
@@ -433,6 +437,7 @@ class MainActivity : Activity(), Casa.Eventi {
             orecchie = vigila() && ora - dalle > 2000 && !(stato == Stato.SONNO && ora - dalle in Volto.ADDORMENTA - 1500..Volto.ADDORMENTA + 1500)          // non deve sentire i suoi suoni
             // i suoni insegnati li sente anche mentre lo si ascolta, non quando parla lui
             if (stato == Stato.PARLO) parlato = ora
+            orecchio?.davanti = volto()
             udito = avanti && microfono && (sorveglia || imparando > 0) && stato != Stato.PARLO && ora - parlato > 1000 && (orecchie || stato != Stato.RIPOSO && stato != Stato.SONNO)
             if (imparando > 0 && ora > imparaFino) impara(0)
             if (vigila()) vedetta.chiudi(ora, davanti)
@@ -442,7 +447,7 @@ class MainActivity : Activity(), Casa.Eventi {
                 Stato.RIPOSO, Stato.SCOLLEGATO -> if (accesso == null && ora - maxOf(presenza, dalle) > riposo * 1000L) passa(Stato.SONNO)
                 Stato.ERRORE -> if (ora - dalle > 2000) fermo()
                 // qualcun altro continua a parlare: dopo 10 secondi si risponde a quello che si è sentito
-                Stato.ASCOLTO -> if (ora - dalle > 10_000) { orecchio?.modo = Orecchio.Modo.FERMO; casa.basta(); fineFrase(); passa(Stato.PENSO) }
+                Stato.ASCOLTO -> if (ora - dalle > 10_000) smetti()
                 Stato.PENSO -> if (!arrivata && ora - dalle > 25_000) finita(if (casa.lascia()) "senza conferma" else "lento")     // di solito bastano 2-5 secondi
                     else if (arrivata && ora - dalle > 45_000) zittisci()     // la voce non è mai partita e non ha dato errore
                 Stato.PARLO -> if (ora - maxOf(dalle, voce.suono) > 120_000) zittisci()     // la voce non ha mai detto di aver finito
@@ -475,16 +480,21 @@ class MainActivity : Activity(), Casa.Eventi {
 
     /** Era la TV, o parlavano fra loro: torna com'era, senza restare sveglio per questo. */
     private fun ignora() {
-        Diario.scrivi("non era per me"); timbro = null
+        Diario.scrivi("non era per me"); timbro = null; orecchio?.eraRumore = true
         fermo(); presenza = vistoPrima; dalle = vistoPrima
         // con la TV accesa davanti finirebbe in un'ora le richieste gratuite del giorno: dopo cinque a vuoto per un minuto serve il nome
-        if (++aVuoto >= 5) { aVuoto = 0; sordoFino = SystemClock.elapsedRealtime() + 60_000; veglia(); ui.postDelayed(::veglia, 60_100) }
+        if (++aVuoto >= 5) { aVuoto = 0; val pausa = if (volto()) 15_000L else 60_000L; sordoFino = SystemClock.elapsedRealtime() + pausa; veglia(); ui.postDelayed(::veglia, pausa + 100) }
     }
 
     private var parla: String? = null               // chi è secondo la voce, null se non è sicuro
     private var timbro: FloatArray? = null          // impronta dell'ultima frase
     /** Se il viso dice uno e la voce un altro non è nessuno dei due: meglio senza ricordi che con quelli di un altro. */
     override fun chi() = davanti.orEmpty().let { v -> if (v.isEmpty()) parla.orEmpty() else if ((parla == null || parla == v) && timbro?.let { voci.altra(v, it) } != true) v else "" }
+
+    /** La frase è finita, o dura da troppo: si manda quello che si è sentito. */
+    private fun smetti() { orecchio?.modo = Orecchio.Modo.FERMO; casa.basta(); fineFrase(); passa(Stato.PENSO) }
+    /** Un viso che conosce, visto nell'ultimo minuto. */
+    private fun volto() = !davanti.isNullOrEmpty() && SystemClock.elapsedRealtime() - confermato < 60_000
 
     private fun fineFrase() { val da = SystemClock.elapsedRealtime(); voci.fine { i ->
         Diario.scrivi("timbro ${if (i == null) "troppo corto" else "pronto"} dopo ${SystemClock.elapsedRealtime() - da} ms")
@@ -501,8 +511,10 @@ class MainActivity : Activity(), Casa.Eventi {
     private fun chiamato(solo: Boolean = false, dopo: Boolean = false) {
         seguito = dopo
         if (stato == Stato.SONNO && !solo && !microfono) { if (!avanti) davanti(); return fermo() }          // toccato: almeno si sveglia
-        if (stato != Stato.RIPOSO && (stato != Stato.SONNO || solo) || !microfono || imparando > 0) return          // mentre impara un suono non fa conversazione
-        spontaneo = solo; vistoPrima = maxOf(presenza, dalle)
+        val interrompe = stato == Stato.PENSO && spontaneo && !arrivata
+        if (stato != Stato.RIPOSO && !interrompe && (stato != Stato.SONNO || solo) || !microfono || imparando > 0) return          // mentre impara un suono non fa conversazione
+        if (interrompe) { Diario.scrivi("interrotto mentre pensava"); casa.lascia() } else vistoPrima = maxOf(presenza, dalle)
+        spontaneo = solo
         if (!avanti) davanti()
         if (!connessa) return if (solo) fermo() else risposta(Logica.scusa("scollegato"), false)
         presenza = SystemClock.elapsedRealtime()
@@ -991,7 +1003,8 @@ class MainActivity : Activity(), Casa.Eventi {
         if (spontaneo) return ignora()
         if (seguito && timbro == null && errore?.startsWith("stt") == true) return fermo()          // ha fatto una domanda e nessuno ha risposto: era solo un rumore
         // silenzio dopo la chiamata: non è un guasto, torna tranquillo
-        if (errore == null || errore == "stt-no-text-recognized") fermo()
+        if (errore == "stt-no-text-recognized" && !seguito && orecchio?.voce == true) risposta("Scusa, c'è rumore e non ho sentito bene. Me lo ripeti?", true)
+        else if (errore == null || errore == "stt-no-text-recognized") fermo()
         else if (connessa) risposta(Logica.scusa(errore), false) else passa(Stato.ERRORE)
     }
 

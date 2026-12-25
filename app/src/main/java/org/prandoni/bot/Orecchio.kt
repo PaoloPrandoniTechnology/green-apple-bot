@@ -15,13 +15,21 @@ import kotlin.math.max
  * Microfono sempre aperto. In VEGLIA l'audio resta nel telefono: lo guarda solo Vosk, che cerca la parola di attivazione
  * e, se il bot è [sveglio], si accorge quando qualcuno parla. Va a Home Assistant soltanto in INVIO.
  */
-class Orecchio(private val chiamato: () -> Unit, private val parlano: () -> Unit, private val audio: (ByteArray) -> Unit) : Thread("orecchio") {
+class Orecchio(private val chiamato: () -> Unit, private val parlano: () -> Unit, private val finito: () -> Unit, private val audio: (ByteArray) -> Unit) : Thread("orecchio") {
     enum class Modo { FERMO, VEGLIA, INVIO }
 
     @Volatile var modo = Modo.FERMO
     @Volatile var spento = false
     /** Sveglio: chi parla non deve chiamarlo per nome. */
     @Volatile var sveglio = false
+    /** Sta decidendo se una frase era per lui: lo interrompe solo una voce ben più forte di quella, non chi sta solo continuando il discorso. */
+    @Volatile var incerto = false
+    /** La frase appena sentita non era per lui. */
+    @Volatile var eraRumore = false
+    /** Ha davanti un viso che conosce: basta una voce meno forte. */
+    @Volatile var davanti = false
+    /** Mentre ascoltava qualcuno ha parlato davvero, da vicino. */
+    @Volatile var voce = false; private set
     @Volatile var livello = 0f; private set
     @Volatile var modello: Model? = null
     @Volatile var frasi: List<String> = emptyList()
@@ -48,9 +56,11 @@ class Orecchio(private val chiamato: () -> Unit, private val parlano: () -> Unit
         if (mic.state != AudioRecord.STATE_INITIALIZED) { mic.release(); error("non disponibile") }
         var parola: Parola? = null
         val blocco = ByteArray(hz / 10 * 2)          // 100 ms
-        val ultimi = ArrayDeque<ByteArray>()         // ultimi 300 ms, per non perdere l'inizio di un comando detto di seguito; 1,2 secondi da sveglio, perché che qualcuno parla si capisce dopo
+        val ultimi = ArrayDeque<Pair<ByteArray, Double>>()         // ultimi 300 ms, per non perdere l'inizio di un comando detto di seguito; 2,5 secondi da sveglio, perché che qualcuno parla si capisce dopo
         var pausa = true                             // non stava ascoltando: Vosk riparte da zero
-        var forte = 0.0
+        val vicino = Vicino(); val volumi = ArrayDeque<Double>()          // ultimo mezzo secondo
+        var invio = false; var scartata = false; var prima = 0.0; var vicina = 0; var rimasta = false          // qualcuno ha parlato mentre era incerto: lo si ascolta appena ha finito
+        var forte = 0.0          // la voce vicina più forte dell'ultimo secondo e mezzo: Vosk si accorge delle parole dopo
         val guadagno = Guadagno(); val ripete = Ripete()
         try {
             while (vivo) {
@@ -67,26 +77,37 @@ class Orecchio(private val chiamato: () -> Unit, private val parlano: () -> Unit
                 // mentre parla il bot non si regola: la sua voce lo lascerebbe mezzo sordo per una decina di secondi
                 val medio = if (modo == Modo.FERMO) 0.0 else guadagno.alza(blocco, n)
                 livello = (medio / 1200).toFloat().coerceIn(0f, 1f)
-                when (modo) {
-                    Modo.FERMO -> { ultimi.clear(); pausa = true }
-                    Modo.INVIO -> { pausa = true; ultimi.forEach(audio); ultimi.clear(); audio(blocco.copyOf(n)) }
+                val m0 = modo
+                if (eraRumore) { eraRumore = false; vicino.eraRumore() }
+                if (m0 == Modo.INVIO && !invio) { vicino.comincia(); ultimi.forEach { vicino.finita(it.second) }; voce = false; rimasta = false }
+                invio = m0 == Modo.INVIO
+                when (m0) {
+                    Modo.FERMO -> { ultimi.clear(); pausa = true; rimasta = false }
+                    Modo.INVIO -> { pausa = true; ultimi.forEach { audio(it.first) }; ultimi.clear(); audio(blocco.copyOf(n))
+                        if (vicino.finita(medio) && !voce) { voce = true; finito() } }
                     Modo.VEGLIA -> {
-                        ultimi.add(blocco.copyOf(n)); while (ultimi.size > (if (sveglio) 12 else 3)) ultimi.removeFirst()
+                        ultimi.add(blocco.copyOf(n) to medio); while (ultimi.size > (if (rimasta) 70 else if (sveglio) 25 else 3)) ultimi.removeFirst()
                         val m = modello ?: continue
                         if (parola == null || parola.frasi != frasi) { parola?.close(); parola = Parola(m, frasi) }
                         if (pausa) { parola.ricomincia(); pausa = false }
                         val sentita = parola.sente(blocco, n)
                         if (parola.sicurezza > .3) Diario.scrivi("${if (sentita) "chiamato" else "quasi chiamato"}: %.2f".format(parola.sicurezza))     // per tarare SOGLIA con le voci di casa
-                        forte = if (parola.parla == 0) 0.0 else maxOf(forte, medio)
+                        vicino.aspetta(medio); volumi.add(medio); if (volumi.size > 5) volumi.removeFirst()
+                        if (vicino.parla(volumi, davanti)) { forte = if (vicina > 0) maxOf(forte, volumi.average()) else volumi.average(); vicina = 15 } else if (vicina > 0) vicina--
+                        if (parola.parla == 0) scartata = false
+                        val ancora = rimasta && !incerto; if (ancora) rimasta = false
                         if (sentita || ripete.ancora(parola.sicurezza, android.os.SystemClock.elapsedRealtime())) chiamato()
-                        else if (sveglio && parola.parla >= 3 && forte > VICINO) { Diario.scrivi("qualcuno parla: volume ${forte.toInt()}"); parlano() }
+                        else if (sveglio && ancora) { Diario.scrivi("ascolto quello che mi hanno detto mentre pensavo"); parlano() }
+                        else if (sveglio && parola.parla >= 3) {
+                            if (vicina > 0 && (!incerto || forte > prima * 1.5)) { prima = forte; vicina = 0; Diario.scrivi("qualcuno parla: volume ${forte.toInt()}, fondo ${vicino.fondo.toInt()}"); parlano() }
+                            else if (incerto && vicina > 0 && forte > prima * .9) rimasta = true
+                            else if (!scartata) { scartata = true; Diario.scrivi("voce lontana: volume ${volumi.average().toInt()}, fondo ${vicino.fondo.toInt()}") }          // per tarare Vicino
+                        }
                     }
                 }
             }
         } finally { parola?.close(); mic.release() }
     }
-
-    private companion object { const val VICINO = 150.0 }          // sotto è un brusio lontano
 }
 
 /** Chi non è stato sentito richiama subito: due «quasi» di fila valgono una chiamata. La TV ci arriva ogni tanto, ma non due volte in pochi secondi. */

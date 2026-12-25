@@ -9,7 +9,7 @@
 ![Android 9 o più nuovo](https://img.shields.io/badge/Android-9%20o%20pi%C3%B9%20nuovo-3DDC84?logo=android&logoColor=white)
 ![Home Assistant](https://img.shields.io/badge/Home%20Assistant-necessario-18BCF2?logo=homeassistant&logoColor=white)
 ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-piano%20gratuito-8E75B2?logo=googlegemini&logoColor=white)
-![Versione 1.7](https://img.shields.io/badge/versione-1.7-6cc04a)
+![Versione 1.8](https://img.shields.io/badge/versione-1.8-6cc04a)
 
 **[Perché è speciale](#-perché-è-speciale)** · **[Una giornata con lui](#-una-giornata-con-lui)** · **[È vivo](#-è-vivo)** · **[Ti conosce](#-ti-conosce)** · **[Lavora per te](#-lavora-per-te)** · **[I volti](#-i-suoi-volti)** · **[Come si usa](#-come-si-usa)** · **[I comandi](#-i-comandi)** · **[Come funziona](#-come-funziona)** · **[Per gli smanettoni](#-per-gli-smanettoni)** · **[Privacy](#-la-tua-privacy)** · **[Installalo](#-installalo-a-casa-tua)** · **[Problemi](#-se-qualcosa-non-va)**
 
@@ -133,6 +133,7 @@ Mettigli davanti il gatto e di' «**questo è il gatto …**»: poi lo saluta pe
 
 ### Comanda la casa e ti avvisa
 
+- **Anche con un po' di rumore** (dalla 1.8): impara quanto è rumorosa la stanza e dà retta a chi parla più forte del fondo. Con la televisione forte quanto te, chiamalo per nome.
 - **Luci, prese, televisione, riscaldamento**: «accendi la luce della camera», «quanti gradi ci sono in sala?».
 - **Timer e promemoria**: «ricordami alle sei di chiamare il dentista».
 - **Avvisi**: dice a voce che cosa succede in casa e se qualcosa non va.
@@ -404,7 +405,7 @@ qualche ora. Se non hai mai usato Home Assistant, fatti aiutare da chi lo conosc
    - togli la spunta alle impostazioni consigliate, poi scegli il modello `gemini-3.1-flash-lite` e il ragionamento **Minimo**: risponde molto prima.
 4. Nella stessa pagina aggiungi un servizio di **riconoscimento vocale** (speech-to-text):
    - nome: `Green Apple STT`
-   - istruzioni: `Trascrivi l'audio, in italiano. Rispondi solo con le parole dette, senza commenti.`
+   - istruzioni: `Trascrivi l'audio, in italiano. È il microfono di un robot in una stanza che può essere rumorosa: sotto o prima della persona che gli parla ci possono essere televisione, radio, musica o altre voci. Se in mezzo c'è una domanda o una richiesta che qualcuno fa al robot, anche breve, scrivi solo quella. Altrimenti scrivi tutto quello che si sente dire. Rispondi solo con le parole dette, senza commenti.`
    - stesso modello e stesso ragionamento.
 5. *Consigliato:* aggiungi un secondo agente, `Green Apple riserva`, con le stesse istruzioni e gli stessi strumenti ma modello `gemini-3.5-flash-lite`. Il limite gratuito è separato: se il primo finisce, continua lui.
 
@@ -549,6 +550,7 @@ Prima di costruire ogni pezzo si è studiato come farlo. Per il carattere sono s
 - [Il progetto del carattere e della memoria](docs/ricerche/progetto-carattere-e-memoria.md): le scelte fatte, i numeri e le prove, comprese quelle andate male.
 - [Da robot che chiacchiera ad assistente di casa](docs/ricerche/assistente-di-casa.md): conferme, timer, avvisi, e perché il sì a un'operazione delicata non lo decide l'intelligenza artificiale.
 - [Riconoscere cose, gatti e cibo](docs/ricerche/vista.md): che cosa si capisce nel telefono, che cosa serve mandare a Google, le prove.
+- [Ascoltare nel rumore](docs/ricerche/ascolto-nel-rumore.md): perché perdeva le domande con la televisione accesa, perché un filtro antirumore peggiora le cose, le soglie e le prove.
 - [La guardia](docs/ricerche/guardia.md): che cosa vale un ricordo, come si riconoscono i rumori, i limiti di legge e le misure, comprese quelle deludenti.
 - [Insegnargli un suono](docs/ricerche/suoni.md): come riconosce proprio il tuo citofono, i due metodi provati e quante volte sbaglia.
 - [L'analisi completa della 1.5](docs/ricerche/analisi-1.5.md): tutti i difetti trovati, i tempi veri di risposta e come può migliorare.

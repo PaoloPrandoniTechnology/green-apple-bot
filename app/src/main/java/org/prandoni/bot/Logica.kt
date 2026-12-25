@@ -64,6 +64,38 @@ class Guadagno(private val massimo: Double = 4.0) {
     }
 }
 
+/**
+ * Distingue chi parla vicino dal rumore della stanza, guardando solo il volume di ogni blocco da 100 ms.
+ * Niente filtri antirumore: a Gemini fanno sbagliare molto di più (docs/ricerche/ascolto-nel-rumore.md).
+ */
+class Vicino {
+    private val stanza = ArrayDeque<Double>()          // ultimi 20 secondi passati ad aspettare
+    private val frase = ArrayList<Double>()
+    private var picco = 0.0; private var voce = 0; private var zitto = 0
+    /** Volume che di solito il rumore di fondo non supera (tre blocchi su quattro stanno sotto). */
+    var fondo = 0.0; private set
+
+    fun aspetta(volume: Double) {
+        stanza.add(volume); if (stanza.size > 200) stanza.removeFirst()
+        fondo = stanza.sorted()[stanza.size * 3 / 4]
+    }
+    /** Vale la pena ascoltare? [volumi] = l'ultimo mezzo secondo. In silenzio basta un picco sopra il minimo (metà delle domande vere sta sotto 340); con la TV accesa la voce deve uscire dal fondo; con un viso noto [davanti] basta meno. */
+    fun parla(volumi: Collection<Double>, davanti: Boolean) = volumi.max() > MINIMO && volumi.average() > fondo * if (davanti) 1.2 else 1.4
+
+    fun comincia() { frase.clear(); picco = 0.0; voce = 0; zitto = 0 }
+    /** Durante la frase: vero quando chi parlava vicino ha smesso, anche se sotto la TV continua. */
+    fun finita(volume: Double): Boolean {
+        frase.add(volume); picco = maxOf(picco, volume)
+        if (volume > maxOf(picco * .3, minOf(fondo * 1.3, picco * .6))) { voce++; zitto = 0 } else zitto++
+        return voce >= 5 && picco > MINIMO && zitto >= 9
+    }
+
+    /** L'ultima frase era la TV: il suo volume è fondo, così la prossima volta non si riparte da capo. */
+    fun eraRumore() { frase.forEach(::aspetta); frase.clear() }
+
+    private companion object { const val MINIMO = 150.0 }          // sotto è un brusio lontano
+}
+
 /** Come sta il bot, dai sensori veri del telefono. I minuti sono null se non è successo. */
 data class Corpo(val carica: Int, val inCarica: Boolean, val gradi: Float, val vede: Boolean, val lux: Float, val collegato: Int? = null, val mosso: Int? = null, val sveglio: Int = 0) {
     val scarico get() = carica <= 20 && !inCarica
@@ -121,6 +153,10 @@ object Logica {
     /** In fondo a quello che sente senza essere chiamato. */
     const val PER_ME = "\n[ascolto] Prima decidi se quella frase era detta a te. Se chi parla ti chiede qualcosa o racconta di sé, rispondi. " +
         "Se sembra televisione, una telefonata o un discorso con altri, rispondi solo con tre puntini."
+
+    /** Come [PER_ME], ma chi parla è un viso noto lì davanti: col rumore qualche parola può essere sbagliata, e la domanda non va persa. */
+    const val DAVANTI = "\n[ascolto] Chi parla è davanti a te, quindi probabilmente parla con te; per il rumore qualche parola può essere trascritta male: capisci il senso e rispondi. " +
+        "Se è chiaro che parla con te ma non capisci che cosa vuole, chiedigli di ripetere. Se è pubblicità, televisione, una telefonata o un discorso con altri, rispondi solo con tre puntini."
 
     /** Gli chiede di guardare qualcosa: vero = con la telecamera dietro (il telefono in mano davanti al frigo), falso = davanti, null = non è questo. */
     fun guarda(testo: String): Boolean? {

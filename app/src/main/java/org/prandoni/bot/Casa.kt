@@ -86,6 +86,7 @@ class Casa(private val pref: SharedPreferences, private val eventi: Eventi) {
     // conversazione in corso: prima si trascrive (anche con più richieste in gara), poi si manda il testo a Gemini una volta sola
     private var aperto = false
     private val gara = LinkedHashSet<Int>()         // trascrizioni in corso
+    private val diScorta = HashMap<Int, Boolean>()  // trascrizione → chiesta alla scorta
     private var idVivo = -1                         // quella che riceve il microfono in diretta
     private var idGiro = -1                         // richiesta col testo
     private var canale = -1
@@ -211,11 +212,13 @@ class Casa(private val pref: SharedPreferences, private val eventi: Eventi) {
         Diario.scrivi("HA ${e.getString("type")} ($id)")      // solo il tipo: quello che si dice in casa non va nel diario
         when (e.getString("type")) {
             "run-start" -> apriCanale(id, d.getJSONObject("runner_data").getInt("stt_binary_handler_id"))
-            "stt-vad-end" -> if (id == idVivo) { basta(); eventi.capito("") }
+            "stt-vad-end" -> if (id == idVivo && canale >= 0) { basta(); eventi.capito("") }          // se il telefono ha già chiuso la frase non si ricomincia ad aspettare
             "stt-end" -> sentito(d.getJSONObject("stt_output").optString("text"))
             "error" -> {
                 Diario.scrivi("trascrizione: ${d.optString("code")}")
                 gara.remove(id); fallite++
+                // limite del giorno finito: le prossime frasi partono subito dall'altro modello, senza un tentativo a vuoto ogni volta
+                if (d.optString("code") == "stt-stream-failed" && scorta != null && diScorta.remove(id) == (ora() < scortaFino)) scortaFino = if (ora() < scortaFino) 0L else ora() + 10 * 60_000
                 val silenzio = d.optString("code") == "stt-no-text-recognized"
                 if (silenzio || gara.isEmpty() && (tentativi >= RISERVE || fallite >= 2)) { chiudiGiro(); eventi.finita(d.optString("code")) }
                 else if (gara.isEmpty()) { basta(); ui.removeCallbacks(riserva); riserva.run() }
@@ -224,6 +227,7 @@ class Casa(private val pref: SharedPreferences, private val eventi: Eventi) {
     }
 
     private fun sentito(intero: String) {
+        if (BuildConfig.DEBUG) android.util.Log.i("BotProva", "sente: $intero")          // mai nella versione vera
         val diretto = eventi.diretto(intero)
         val testo = Logica.senzaNome(intero, eventi.nomi())          // «Green Apple, accendi la luce» è un comando come gli altri
         if (testo.isNotEmpty() && eventi.mio(testo)) { chiudiGiro(); return }
@@ -235,11 +239,11 @@ class Casa(private val pref: SharedPreferences, private val eventi: Eventi) {
         eventi.capito(testo)
         if (Logica.comando(testo)) { domanda = prima; parti() } else accanto(testo, false) {
             // con una nota accanto Gemini prende per sé anche le frasi della TV (24/12/2026: 4 su 6, senza note nessuna su 3): l'ultima riga lo rimette in riga
-            domanda = prima + (if (diretto || Logica.diLui(testo)) "\n[corpo] ${eventi.corpo()}" else "") + it + (if (diretto) "" else Logica.PER_ME); parti()
+            domanda = prima + (if (diretto || Logica.diLui(testo)) "\n[corpo] ${eventi.corpo()}" else "") + it + (if (diretto) "" else if (eventi.fidato()) Logica.DAVANTI else Logica.PER_ME); parti()
         }
     }
     private fun ricomincia() { ripetuta = false; agito = false; controllato = false; chiesto = null }
-    private var finta = false          // in prova non si scrive niente nei ricordi veri
+    var finta = false          // in prova non si scrive niente nei ricordi veri
     /** Solo per le prove: come se avesse trascritto [testo]. Dopo, l'app va riavviata. */
     fun prova(testo: String) { finta = true; chiudiGiro(); aperto = true; sentito(testo) }
 
@@ -465,7 +469,7 @@ class Casa(private val pref: SharedPreferences, private val eventi: Eventi) {
     /** Fa partire un giro ascolto → Gemini. L'audio che arriva prima della conferma di HA viene tenuto da parte. */
     @Synchronized fun ascolta() {
         chiudiGiro()
-        frase.clear(); mandati = 0; tentativi = 0; fallite = 0; aperto = true
+        frase.clear(); diScorta.clear(); mandati = 0; tentativi = 0; fallite = 0; aperto = true
         val ora = System.currentTimeMillis()
         if (ora - ultima > 5 * 60_000) conversazione = null       // dopo 5 minuti si ricomincia da capo
         ultima = ora
@@ -480,9 +484,10 @@ class Casa(private val pref: SharedPreferences, private val eventi: Eventi) {
         accanto(spunto, true) { domanda = (if ("in sospeso:" in it || "vuoi sapere:" in it) "[iniziativa]" else "[iniziativa] Spunto: $spunto") + "\n[corpo] ${eventi.corpo()}$it"; parti() }
     }
 
-    /** La prima volta col modello solito, le riserve con l'altro. */
-    private fun trascrivi() = invia("assist_pipeline/run", "start_stage" to "stt", "end_stage" to "stt",
-        "input" to JSONObject().put("sample_rate", 16000), "pipeline" to (if (tentativi > 0) scorta ?: pipeline else pipeline), "timeout" to 60).also { gara.add(it) }
+    /** La prima volta col modello che sta rispondendo, le riserve con l'altro. */
+    private fun trascrivi(altra: Boolean = scorta != null && (tentativi > 0) != (ora() < scortaFino)) = invia("assist_pipeline/run", "start_stage" to "stt", "end_stage" to "stt",
+        "input" to JSONObject().put("sample_rate", 16000), "pipeline" to (if (altra) scorta else pipeline), "timeout" to 60).also { gara.add(it); if (scorta != null) diScorta[it] = altra }
+    private fun ora() = System.currentTimeMillis()
 
     @Synchronized fun audio(b: ByteArray) {
         if (gara.isEmpty() || frase.size >= 150) return
