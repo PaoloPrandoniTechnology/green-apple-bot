@@ -30,7 +30,7 @@ Lo appoggi su una mensola, collegato alla corrente, e sullo schermo si aprono **
 | 🎭 **Ha 18 espressioni** | Ride, si commuove, arrossisce, si preoccupa. E se gli metti un dito nell'occhio protesta |
 | 🌱 **Ha un carattere che cresce** 🧩 | È curioso, ha giornate sì e giornate no, e cambia vivendo con te |
 | 🙂 **Sa chi sei** | Ti riconosce dal viso e dalla voce, ti saluta per nome e si ricorda che cosa gli hai raccontato 🧩 |
-| 💡 **Comanda la casa** | Luci, prese, televisione, riscaldamento. Per le cose delicate, come un cancello, aspetta il tuo sì |
+| 💡 **Comanda la casa** | Luci, prese, televisione, riscaldamento. Per le cose che segni come delicate aspetta il tuo sì |
 | 🔔 **Impara i suoni di casa** 🧩 | Gli insegni il citofono o il forno: quando li sente ti avvisa sul telefono |
 | 🎶 **Riconosce le canzoni** 🧩 | «Che canzone è?», e ti dice titolo e artista. Quelle che sente da solo te le dice appena c'è un momento libero, e le segna con la copertina |
 | 🛡 **Fa la guardia** 🧩 | Segna chi è passato, dice chi era se lo conosce, e al mattino ti racconta la notte |
@@ -157,7 +157,7 @@ Se accendi **Foto a Gemini** puoi chiedergli
 - **Quando un timer scade** (dalla 1.13) suona, te lo dice e ricomincia, per un minuto. Per fermarlo toccalo, metti la mano davanti, di' «**basta**» nella pausa fra un suono e l'altro, o premi **Ferma** nella plancia.
   Se non c'è nessuno davanti, o nessuno lo ferma, può avvisarti sul telefono e sugli altoparlanti (si imposta in Home Assistant).
 - **Avvisi**: dice a voce che cosa succede in casa e se qualcosa non va.
-- **Chiede prima**: per aprire un cancello o una serratura aspetta il tuo sì.
+- **Chiede prima**: per le cose con l'etichetta **Delicato** aspetta il tuo sì. Decidi tu quali.
 
 ### Impara i suoni di casa 🧩
 
@@ -172,7 +172,7 @@ Ogni reazione può valere sempre, **solo se non c'è nessuno in casa** o **solo 
 - **Se non è sicuro non fa niente**: te lo chiede nella plancia. Rispondi «Sì, era lui» o «No», e la volta dopo sbaglia meno.
 - **È curioso anche lui**: se sente più volte un suono che non conosce ti chiede che cos'è, al massimo una volta al giorno.
 - **Impara i suoni con delle note**, come un campanello o un bip. Un colpo o l'acqua che scorre no.
-- **Una serratura o un cancello non li apre mai per un suono**: chiunque potrebbe imitarlo.
+- **Una cosa con l'etichetta Delicato non parte mai per un suono**: chiunque potrebbe imitarlo.
 
 *Serve la guardia accesa.*
 
@@ -380,10 +380,10 @@ Trasforma due secondi di suono in una tabella di 62 note per 117 istanti e la co
 </details>
 
 <details>
-<summary><b>Perché non può aprire il cancello per sbaglio</b></summary>
+<summary><b>Perché non può fare una cosa delicata per sbaglio</b></summary>
 <br>
 
-Gemini i dispositivi delicati non li vede nemmeno: può solo preparare la richiesta. Il «sì» lo riconosce l'app, e prima di agire Home Assistant ricontrolla l'etichetta. Un suono non apre mai niente, e di notte la risposta è sempre no.
+Gemini i dispositivi delicati non li vede nemmeno: può solo preparare la richiesta. Il «sì» lo riconosce l'app, e prima di agire Home Assistant ricontrolla l'etichetta. Un suono non la fa mai partire, e di notte la risposta è sempre no.
 
 [Lo schema](docs/architettura.md#il-sì-non-lo-decide-lintelligenza-artificiale)
 </details>
