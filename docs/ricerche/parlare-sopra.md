@@ -138,7 +138,7 @@ Banco al computer, con la voce vera, l'eco di una stanza simulata e una persona 
 | Fermate a vuoto in 66 secondi da solo | nessuna |
 | Persone che lo fermano | 6 prove su 6, dopo 0,8-1,6 s |
 
-La stanza è simulata: dal vivo, con la voce nuova, non è ancora stato provato.
+La stanza è simulata. Dal vivo, con la voce nuova (quattro risposte, 25/12/2026), il filtro ha tolto 6-10 dB, molto meno che al computer; non si è mai fermato a vuoto (picco 2,7, la soglia è 3), ma nessuno gli ha ancora parlato sopra.
 
 ## Che cosa non è provato
 

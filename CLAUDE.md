@@ -87,6 +87,7 @@ App Android (Kotlin, View/Canvas) per un Galaxy Note 8 su una mensola. Codice, p
 ## Sa dov'è, con chi parla e che cosa gli succede (richieste del proprietario, 25/12/2026)
 
 - La consapevolezza è persistente e cresce col tempo; un riavvio o uno spostamento **non la azzera mai**: se ne accorge da solo e riformula da lì. Niente tasto di reset.
+- **Lui e la casa sono la stessa cosa** (richiesta del proprietario, 25/12/2026): parla della casa in prima persona e conosce sempre le proprie impostazioni e quelle di casa, lette dal vivo (`home-assistant/casa.yaml`). Ogni impostazione nuova del bot va aggiunta a `bot_come_sono` e, se non riguarda la riservatezza, a `bot_imposta`. Mai scrivere valori che cambiano nelle istruzioni. Posizioni sempre escluse (`vietato`; nella copia pubblica al posto del nome dell'auto c'è `NOME-DELL-AUTO`).
 - Se non è sicuro dice «credo». Dice **come** l'ha capito solo se è vero: lo prende dalla nota, non lo inventa. Non afferma mai di provare qualcosa.
 - La storia sta in `memoria/coscienza.py` e nasce solo da fatti contati. Le abitudini di una persona si dicono solo a lei, mai in plancia. Del posto restano numeri nel telefono, mai una foto.
 - **La luce per guardare**: solo se è sicuro della stanza, mai di notte, solo lampade con l'etichetta «Luce bot», e la rispegne solo se l'ha accesa lui. `bot_luce` e `bot_luci` mai esposti ad Assist.

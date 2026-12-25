@@ -82,7 +82,7 @@ script:
     alias: Bot, cambia aspetto e voce
     description: >-
       Cambia le impostazioni del robot con cui l'utente sta parlando: volto sullo schermo, colore, voce, nome, parola di
-      attivazione, volume della voce, luminosità. Passa solo i campi che l'utente vuole cambiare.
+      attivazione, volume della voce, luminosità, suoni, sottofondo, dopo quanto si addormenta. Passa solo i campi che l'utente vuole cambiare. Risponde con le impostazioni di dopo.
     icon: mdi:robot-happy
     mode: queued
     fields:
@@ -96,8 +96,8 @@ script:
         selector: {select: {options: [Verde, Azzurro, Rosso, Ambra, Viola, Bianco]}}
       voce:
         name: Voce
-        description: "La voce con cui parla. Naturale uomo e Naturale donna sono le più belle; le altre sono del telefono: Donna 1 brillante, Donna 2 più morbida, Uomo 1 e Uomo 2. Se chiede solo di cambiarla, passa alla successiva."
-        selector: {select: {options: [Naturale uomo, Naturale donna, Donna 1, Donna 2, Uomo 1, Uomo 2]}}
+        description: "La voce con cui parla. Naturale uomo e Naturale donna sono le più belle; le altre sono del telefono: Donna 1 brillante, Donna 2 più morbida, Uomo 1 e Uomo 2. Se chiede solo di cambiarla, senza dire quale: Prossima."
+        selector: {select: {options: [Prossima, Naturale uomo, Naturale donna, Donna 1, Donna 2, Uomo 1, Uomo 2]}}
       nome:
         name: Nome
         description: Il nome del robot. Non cambia la parola di attivazione.
@@ -114,6 +114,13 @@ script:
         name: Luminosità
         description: Luminosità dello schermo, da 5 a 100
         selector: {number: {min: 5, max: 100}}
+      riposo: {name: Si addormenta dopo, description: "Secondi senza vedere nessuno prima di addormentarsi, da 5 a 600", selector: {number: {min: 5, max: 600}}}
+      suono_risveglio: {name: Suono quando si sveglia, selector: {select: {options: [Energia, Goccia, Scia, Battito, Sonar, Cinguettio, Nessuno]}}}
+      suono_nanna: {name: Suono quando si addormenta, selector: {select: {options: [Energia, Goccia, Scia, Battito, Sonar, Cinguettio, Nessuno]}}}
+      suono_pensiero: {name: Suono mentre pensa, selector: {select: {options: [Pulsazione, Respiro, Cuore, Passi, Nessuno]}}}
+      sottofondo: {name: Sottofondo, description: "Il suono bassissimo che segue l'umore", selector: {boolean: }}
+      canzoni: {name: Riconosce le canzoni da solo, selector: {boolean: }}
+      luce_per_guardare: {name: Accende la luce per guardare, selector: {boolean: }}
     sequence:
       - if: "{{ volto is defined }}"
         then:
@@ -129,7 +136,8 @@ script:
         then:
           - action: input_select.select_option
             target: {entity_id: input_select.bot_voce}
-            data: {option: "{{ voce }}"}
+            data: >-
+              {% set l = state_attr('input_select.bot_voce', 'options') %}{{ {'option': l[(l.index(states('input_select.bot_voce')) + 1) % l | length] if voce == 'Prossima' and states('input_select.bot_voce') in l else voce} }}
       - if: "{{ nome is defined }}"
         then:
           - action: input_text.set_value
@@ -150,3 +158,34 @@ script:
           - action: input_number.set_value
             target: {entity_id: input_number.bot_luminosita}
             data: {value: "{{ luminosita }}"}
+      - if: "{{ riposo is defined }}"
+        then:
+          - action: input_number.set_value
+            target: {entity_id: input_number.bot_riposo}
+            data: {value: "{{ riposo }}"}
+      - repeat:
+          for_each:
+            - {e: input_select.bot_suono_risveglio, v: "{{ suono_risveglio | default('') }}"}
+            - {e: input_select.bot_suono_nanna, v: "{{ suono_nanna | default('') }}"}
+            - {e: input_select.bot_suono_pensiero, v: "{{ suono_pensiero | default('') }}"}
+          sequence:
+            - if: "{{ repeat.item.v != '' }}"
+              then:
+                - action: input_select.select_option
+                  target: {entity_id: "{{ repeat.item.e }}"}
+                  data: {option: "{{ repeat.item.v }}"}
+      - repeat:
+          for_each:
+            - {e: input_boolean.bot_sottofondo, v: "{{ sottofondo | default('') }}"}
+            - {e: input_boolean.bot_musica, v: "{{ canzoni | default('') }}"}
+            - {e: input_boolean.bot_luce, v: "{{ luce_per_guardare | default('') }}"}
+          sequence:
+            - if: "{{ repeat.item.v is boolean }}"
+              then:
+                - action: "input_boolean.turn_{{ 'on' if repeat.item.v else 'off' }}"
+                  target: {entity_id: "{{ repeat.item.e }}"}
+      # che cosa è impostato davvero, così non lo racconta a memoria
+      - variables:
+          esito: "{{ {'adesso': {'voce': states('input_select.bot_voce'), 'volto': states('input_select.bot_volto'), 'colore': states('input_select.bot_colore'), 'volume': states('input_number.bot_volume') | int(0), 'luminosità': states('input_number.bot_luminosita') | int(0), 'nome': states('input_text.bot_nome')}} }}"
+      - stop: ecco
+        response_variable: esito

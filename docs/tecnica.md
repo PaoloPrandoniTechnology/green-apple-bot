@@ -226,7 +226,10 @@ Scelte e misure: [parlargli sopra](ricerche/parlare-sopra.md).
   Fra i suoni `lista` toglie la foto sotto l'importanza 3: con le foto le due liste sembravano la stessa (segnalato dal proprietario il 25/12/2026). Una pagina rimasta aperta con la carta vecchia ignora `solo` e mostra tutto: va ricaricata.
   «Cancella tutto» toglie solo la lista che si guarda. Le immagini della plancia nel README sono disegnate dalla carta vera con dati inventati, non fotografate in casa.
 
-Le voci sono in [`home-assistant/bot.yaml`](../home-assistant/bot.yaml); a voce le cambia `script.bot_imposta`, esposto ad Assist.
+Le voci sono in [`home-assistant/bot.yaml`](../home-assistant/bot.yaml); a voce le cambia `script.bot_imposta`, esposto ad Assist (`voce: Prossima` passa alla voce seguente).
+Le legge `script.bot_come_sono`; `script.bot_casa` dà il quadro della casa o, con `cerca`, fino a 40 voci fra dispositivi, regolazioni e automazioni ([`casa.yaml`](../home-assistant/casa.yaml)).
+Leggono lo stato vero a ogni domanda: nelle istruzioni no, perché invecchia e perché Claude rifiuta una conversazione se le istruzioni cambiano.
+La variabile `vietato` scarta posizioni, persone, telefoni e auto: se aggiungi un'integrazione che sa dove siete, controlla che ci rientri. Mai `last_triggered` delle automazioni: direbbe chi va e viene.
 Il carattere del bot è in [`istruzioni.txt`](../home-assistant/istruzioni.txt), cioè nelle istruzioni degli agenti "Green Apple" e "Green Apple riserva", dentro l'integrazione Google Gemini di Home
 Assistant: **se se ne cambia uno va cambiato anche l'altro**. È un amico di casa, non un assistente: chiacchierando ogni tanto fa lui una
 domanda, mentre per comandi e dati della casa risponde in breve e senza domande.

@@ -1,0 +1,76 @@
+# Il bot è la casa: sa com'è impostato lui e com'è messa la casa in questo momento. Copia in packages/bot_casa.yaml, ricarica gli script ed esponi i due script ad Assist.
+# Al posto di NOME-DELL-AUTO metti come si chiama la tua auto in Home Assistant.
+# Solo lettura. Mai posizioni: persone, telefoni, auto e distanze restano fuori per scelta, non per permesso.
+
+script:
+  bot_come_sono:
+    alias: Bot, come sono impostato
+    description: "Come sei impostato TU adesso: voce, volto, colore, volume, luminosità, suoni, nome, parola di attivazione, microfono, telecamera, guardia, orari di silenzio, versione, e quali scelte hai. Usalo sempre quando ti chiedono delle tue impostazioni («che voce hai?», «che voci hai?», «a che volume sei?»): non rispondere a memoria, possono essere cambiate. Microfono, telecamera, guardia e foto fuori casa non li puoi cambiare tu: di' che si accendono e si spengono solo dalla plancia."
+    icon: mdi:robot-happy-outline
+    mode: parallel
+    sequence:
+      - variables:
+          esito: >-
+            {% set ns = namespace(l={}) %}
+            {% for k, e in {'voce': 'input_select.bot_voce', 'volto': 'input_select.bot_volto', 'colore': 'input_select.bot_colore', 'suono quando ti svegli': 'input_select.bot_suono_risveglio',
+              'suono quando ti addormenti': 'input_select.bot_suono_nanna', 'suono mentre pensi': 'input_select.bot_suono_pensiero'}.items() %}{% set ns.l = dict(ns.l, **{k: states(e) ~ ' (scelte: ' ~ (state_attr(e, 'options') or []) | join(', ') ~ ')'}) %}{% endfor %}
+            {% for k, e in {'volume': 'input_number.bot_volume', 'luminosità': 'input_number.bot_luminosita'}.items() %}{% set ns.l = dict(ns.l, **{k: states(e) | int(0) ~ ' su 100'}) %}{% endfor %}
+            {% for k, e in {'sottofondo': 'input_boolean.bot_sottofondo', 'riconosci le canzoni da solo': 'input_boolean.bot_musica', 'accendi la luce per guardare': 'input_boolean.bot_luce',
+              'microfono': 'input_boolean.bot_microfono', 'telecamera': 'input_boolean.bot_telecamera', 'guardia': 'input_boolean.bot_sorveglia', 'foto fuori casa': 'input_boolean.bot_foto'}.items() %}{% set ns.l = dict(ns.l, **{k: 'acceso' if is_state(e, 'on') else 'spento'}) %}{% endfor %}
+            {{ dict(ns.l, **{'ti addormenti dopo': states('input_number.bot_riposo') | int(0) ~ ' secondi senza vedere nessuno', 'nome': states('input_text.bot_nome'), 'parola di attivazione': states('input_text.bot_parola'),
+              'stanza': states('input_select.bot_stanza'), 'versione': '%.2f' | format(state_attr('sensor.consapevolezza_del_bot', 'versione') | float(0)),
+              'di notte muto': 'dalle ' ~ states('input_datetime.postazione_schermo_spegnimento')[:5] ~ ' alle ' ~ states('input_datetime.postazione_schermo_accensione')[:5] if has_value('input_datetime.postazione_schermo_spegnimento') else 'non impostato',
+              'come si cambia': 'con bot_imposta; microfono, telecamera, guardia, foto fuori casa e orari di silenzio solo dalla plancia'}) }}
+      - stop: ecco
+        response_variable: esito
+
+  bot_casa:
+    alias: Bot, com'è la casa adesso
+    description: "Com'è messa tutta la casa adesso, cioè tu: stanze, luci e apparecchi accesi, clima, orari, automazioni spente, che cosa non risponde, batterie scariche, aggiornamenti. Usalo per «com'è la casa?», «come stai messa?», «che cosa è acceso?», «che automazioni hai?», «come è impostato…?», e ogni volta che un dato della casa non lo trovi negli altri strumenti. Solo lettura."
+    icon: mdi:home-heart
+    mode: parallel
+    fields:
+      cerca:
+        name: Cerca
+        description: "Facoltativo: una o due parole, per avere i dettagli di una cosa sola, anche automazioni e regolazioni («deumidificatore», «irrigazione», «automazioni luci»). Vuoto = quadro generale."
+        selector: {text: }
+    sequence:
+      - variables:
+          # quello che non deve mai uscire da qui: dove sono le persone e l'auto, i telefoni, i soldi
+          vietato: "NOME-DELL-AUTO|posizion|latitud|longitud|distan|pedagg|person|sm_|telefon|geocod|indirizz|_ip_|ip_bloccat|flightradar"
+          classi: [temperature, humidity, battery, power, energy, illuminance, atmospheric_pressure, precipitation, wind_speed, data_rate]
+          parole: "{{ cerca | default('', true) | lower | regex_findall('[a-zàèéìòù0-9]{3,}') }}"
+      - variables:
+          esito: >-
+            {% macro nome(e) %}{{ (device_attr(e, 'name_by_user') or device_attr(e, 'name') or state_attr(e, 'friendly_name') or e) if e.endswith('_stato') else state_attr(e, 'friendly_name') or e }}{% endmacro %}
+            {% set tipi = {'light': 'luce', 'switch': 'interruttore', 'climate': 'clima', 'media_player': 'lettore', 'automation': 'automazione', 'input_boolean': 'opzione', 'input_number': 'regolazione', 'number': 'regolazione', 'input_select': 'scelta', 'select': 'scelta', 'input_datetime': 'orario', 'cover': 'tenda', 'lock': 'serratura', 'fan': 'ventola', 'sensor': 'sensore', 'binary_sensor': 'sensore'} %}
+            {% set ns = namespace(tutte=[], alcune=[], stanze={}, senza=[], muti=[], scariche=[], clima=[], orari=[], gradi=[]) %}
+            {% if parole %}
+              {% for s in states if s.domain in tipi and not s.object_id.startswith('bot_') and not s.entity_id | regex_search(vietato) and not s.name | lower | regex_search(vietato)
+                and (s.domain != 'sensor' or s.attributes.device_class | default('') in classi) and (s.domain != 'binary_sensor' or s.attributes.device_class | default('') in ['running', 'problem', 'connectivity', 'safety', 'door', 'window', 'moisture'])
+                and not (s.domain == 'media_player' and s.state == 'unavailable') %}
+                {% set testo = (nome(s.entity_id) ~ ' ' ~ (area_name(s.entity_id) or '') ~ ' ' ~ tipi[s.domain] ~ ' ' ~ s.object_id | replace('_', ' ')) | lower %}
+                {% set c = namespace(n=0) %}{% for p in parole if p[:-1] in testo %}{% set c.n = c.n + 1 %}{% endfor %}
+                {% if c.n %}{% set riga = nome(s.entity_id) ~ ' (' ~ tipi[s.domain] ~ (', ' ~ area_name(s.entity_id) if area_name(s.entity_id) else '') ~ '): ' ~ {'on': 'acceso', 'off': 'spento', 'unavailable': 'non risponde', 'unknown': 'non si sa'}.get(s.state, s.state) ~ (' ' ~ s.attributes.unit_of_measurement if s.attributes.unit_of_measurement is defined else '') ~ (', scelte: ' ~ s.attributes.options | join(', ') if s.domain in ['select', 'input_select'] and s.attributes.options | default([]) | length < 9 else '') %}
+                  {% if c.n == parole | length %}{% set ns.tutte = ns.tutte + [riga] %}{% else %}{% set ns.alcune = ns.alcune + [riga] %}{% endif %}{% endif %}
+              {% endfor %}
+              {% set l = ns.tutte or ns.alcune %}{{ {'trovato': l[:40], 'altri': [l | length - 40, 0] | max} if l else {'trovato': 'niente con queste parole: non inventare, di\' che non lo sai'} }}
+            {% else %}
+              {% for a in areas() %}{% set q = area_entities(a) | reject('search', vietato) | list %}
+                {% set r = namespace(acc=[]) %}
+                {% for e in q if e.split('.')[0] in ['light', 'switch', 'media_player', 'fan'] and states(e) in ['on', 'playing'] and not e | regex_search('panel_light|health|quiet|remote_access') %}{% set r.acc = r.acc + [nome(e)] %}{% endfor %}
+                {% if r.acc %}{% set ns.stanze = dict(ns.stanze, **{area_name(a): r.acc}) %}{% endif %}{% endfor %}
+              {# i sensori dell'ambiente sono quelli con l'etichetta Google #}
+              {% for e in label_entities('Google') | sort if state_attr(e, 'device_class') in ['temperature', 'humidity'] and has_value(e) %}{% set ns.gradi = ns.gradi + [state_attr(e, 'friendly_name') | regex_replace('NodeMCU |Ambiente_SHT31 |SHT31 ', '') ~ ' ' ~ states(e) | round(1)] %}{% endfor %}
+              {% for s in states if s.domain in ['light', 'switch', 'climate'] and not (s.entity_id ~ s.name) | lower | regex_search(vietato ~ '|ambilight|screen_state|stato dello schermo') %}
+                {% if s.state == 'unavailable' %}{% set ns.muti = ns.muti + [nome(s.entity_id)] %}{% elif s.state == 'on' and not area_name(s.entity_id) and s.domain != 'climate' %}{% set ns.senza = ns.senza + [nome(s.entity_id)] %}{% endif %}
+                {% if s.domain == 'climate' and s.state != 'unavailable' %}{% set ns.clima = ns.clima + [s.name ~ ': ' ~ s.state ~ ', ora ' ~ s.attributes.current_temperature | default('?') ~ ' gradi' ~ (', impostato a ' ~ s.attributes.temperature if s.attributes.temperature | default(none) is not none else '') ~ (', ' ~ s.attributes.preset_mode if s.attributes.preset_mode | default(none) else '')] %}{% endif %}{% endfor %}
+              {% for s in states.sensor if s.attributes.device_class | default('') == 'battery' and s.state | is_number and s.state | float < states('input_number.soglia_batteria_bassa') | float(20) and not s.entity_id | regex_search(vietato) %}{% set ns.scariche = ns.scariche + [s.name ~ ': carica ' ~ s.state ~ '%'] %}{% endfor %}
+              {% for s in states.input_datetime if s.attributes.has_time and not s.attributes.has_date %}{% set ns.orari = ns.orari + [s.name ~ ' ' ~ s.state[:5]] %}{% endfor %}
+              {% set auto = states.automation | rejectattr('entity_id', 'search', vietato) | list %}
+              {{ {'stanze': areas() | map('area_name') | list, 'acceso per stanza': ns.stanze or 'niente', 'prese che danno corrente (non vuol dire che l\'apparecchio lavori)': ns.senza, 'temperature e umidità': ns.gradi, 'clima': ns.clima, 'orari': ns.orari, 'non rispondono': ns.muti | unique | list, 'batterie scariche': ns.scariche,
+                'automazioni attive': auto | selectattr('state', 'eq', 'on') | list | length, 'automazioni spente': auto | selectattr('state', 'eq', 'off') | map(attribute='name') | map('regex_replace', '^[^A-Za-z0-9]+', '') | list,
+                'aggiornamenti da fare': states.update | selectattr('state', 'eq', 'on') | map(attribute='name') | list | length, 'per i dettagli': 'richiama con «cerca»'} }}
+            {% endif %}
+      - stop: ecco
+        response_variable: esito

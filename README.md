@@ -277,6 +277,8 @@ Con **Occhi e bocca** ha un viso intero, con le guance che arrossiscono. Con **O
 - **Accende la luce per guardare**: se gli mostri qualcosa e c'è buio, accende una lampada della sua stanza e poi la rispegne. Mai di notte, mai se non è sicuro di dov'è, e solo le lampade che scegli tu.
 - **La sua storia**: sa da quanto esiste, dove è stato, chi vede di solito e a che ora, e quante volte ci azzecca. Ogni notte ripensa alla giornata. Un riavvio non gli fa dimenticare niente.
 
+**Lui è la casa.** Non è un robot che la comanda da fuori: il volto è la sua faccia, stanze e apparecchi sono il resto di lui. Sa com'è impostato e com'è messa la casa in quel momento: «**che voce hai?**», «**cambia voce**», «**com'è messa la casa?**», «**quali automazioni sono spente?**», «**quanto dura l'irrigazione?**». Microfono, telecamera, guardia e foto li accendi e li spegni solo tu, dalla plancia. Dove sono le persone e l'auto non lo sa.
+
 Prova a chiedergli «**dove sei?**», «**come fai a sapere chi sono?**», «**che cosa ti è successo?**». Non vuol dire che provi qualcosa: questo non lo sa nessuno, e lui non lo dice. [Lo studio](docs/ricerche/consapevolezza.md).
 
 ## 🎛 I comandi
@@ -484,7 +486,7 @@ qualche ora. Se non hai mai usato Home Assistant, fatti aiutare da chi lo conosc
    ```
 
    Poi riavvia Home Assistant. Nella stessa cartella puoi aggiungere i pezzi che ti interessano: [`assistente.yaml`](home-assistant/assistente.yaml) (timer, avvisi, conferme),
-   [`regola.yaml`](home-assistant/regola.yaml), [`frasi.yaml`](home-assistant/frasi.yaml), [`vista.yaml`](home-assistant/vista.yaml) (guardare le foto), [`meteo.yaml`](home-assistant/meteo.yaml) (le previsioni del tempo). [`carattere.yaml`](home-assistant/carattere.yaml) e
+   [`regola.yaml`](home-assistant/regola.yaml), [`frasi.yaml`](home-assistant/frasi.yaml), [`vista.yaml`](home-assistant/vista.yaml) (guardare le foto), [`meteo.yaml`](home-assistant/meteo.yaml) (le previsioni del tempo), [`casa.yaml`](home-assistant/casa.yaml) (sa com'è impostato lui e com'è messa la casa; esponi i suoi due script). [`carattere.yaml`](home-assistant/carattere.yaml) e
    [`guardia.yaml`](home-assistant/guardia.yaml) servono solo con la memoria: li metti al passo 5. Le spiegazioni sono nelle prime righe di ogni file.
 2. **L'assistente.** In **Impostazioni → Assistenti vocali** aggiungine uno in italiano, con agente `Green Apple` e riconoscimento vocale `Green Apple STT`.
    Deve chiamarsi esattamente **`Green Apple`**: l'app lo cerca con questo nome. Se hai fatto l'agente di riserva, crea allo stesso modo l'assistente `Green Apple riserva`.

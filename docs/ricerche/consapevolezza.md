@@ -30,6 +30,7 @@ Studio del 25/12/2026, chiesto dal proprietario: il robot deve sapere dov'è, co
 |---|---|
 | Sé nel posto | sa in che stanza è, da quali indizi l'ha capito, e se ne accorge quando lo spostano ([come](stanza.md)) |
 | Sé con gli altri | sa chi ha davanti e da che cosa l'ha riconosciuto: viso, voce o tutti e due |
+| Sé nel corpo, che è la casa | non è un robot che comanda la casa: è la casa, e il volto è la sua faccia. Legge dal vivo com'è impostato lui (voce, volume, suoni…) e com'è messa la casa (stanze, apparecchi, orari, automazioni) |
 | Sé nel tempo | da quanti giorni esiste, quante volte si è riacceso, dov'è stato, che cosa gli è successo |
 | Idea di sé | il [carattere](progetto-carattere-e-memoria.md), che già cresceva |
 | Sapere di sbagliare | conta quante volte ci azzecca con la voce e con la vista del posto, quando può controllare; sotto otto controlli tace |
@@ -45,6 +46,8 @@ Studio del 25/12/2026, chiesto dal proprietario: il robot deve sapere dov'è, co
 - **Il passato pesa sempre meno** (2-3% in meno ogni notte): se migliora, o se in casa cambiano gli orari, se ne accorge.
 - **Ne parla solo se glielo chiedono.** La storia accompagna la domanda solo con frasi come «dove sei stato?» o «come fai a sapere chi sono?». Con una nota fissa si metteva a parlare di sé e rispondeva alle battute dei film.
 - **Riservatezza.** Le abitudini di una persona si dicono solo a lei e non compaiono in plancia. «Dimenticami» le cancella.
+- **Lui e la casa sono la stessa cosa** (richiesta del proprietario). Alla domanda «che voce hai?» non sapeva rispondere: nessuno strumento gli leggeva le impostazioni, e la voce mancava dalle istruzioni. Ora legge ogni volta lo stato vero, invece di averlo scritto nelle istruzioni, dove invecchierebbe subito.
+- **Che cosa non sa per scelta.** Dove sono le persone e l'auto, e i dati dei telefoni: lo strumento li scarta prima di rispondere. Microfono, telecamera, guardia e foto li conosce, ma si cambiano solo dalla plancia.
 - **Non finge.** Istruzione: se ti chiedono se provi qualcosa, sii sincero, non lo sai.
 
 ## Prove
@@ -53,6 +56,9 @@ Studio del 25/12/2026, chiesto dal proprietario: il robot deve sapere dov'è, co
 - Riavviato e aggiornato più volte sul telefono vero: stanza e storia sono rimaste.
 - Alla domanda «come sai dove sei?» all'inizio inventava il modo. Ora la nota dice come l'ha capito, e lui ripete quello.
 - «Dove sei stata tutto questo tempo?», detto da un film, faceva partire una risposta. Corretto; in una conversazione già avviata può ancora rispondere.
+- Impostazioni e casa, 19 domande scritte: dice la voce che ha e quelle che può avere, la cambia, cambia suoni e sottofondo, racconta la casa, sa quali automazioni sono spente e quanto dura l'irrigazione. Alla domanda «dov'è l'auto?» dice che non lo sa.
+- Frasi da film con dentro «voce» e «casa»: su sette, a due rispondeva («che voce che hai stasera, amore», «hai cambiato voce, hai pianto?»). Con una riga in più nelle istruzioni le ignora, insieme a una terza nuova; «che voce hai?» funziona ancora.
+- Dal vivo, prima chiacchierata con una persona (25/12/2026): quattro scambi completi, risposta in 4-5 secondi, voce riconosciuta alla terza frase. Il viso no: c'era pochissima luce.
 
 **Non ancora provato:** il riassunto notturno nella vita vera (il primo è la notte del 26/12/2026), i conti sui sensi e le abitudini, che chiedono giorni o settimane, e il tutto parlando a voce.
 

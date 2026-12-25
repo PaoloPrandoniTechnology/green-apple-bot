@@ -31,6 +31,8 @@ I tempi di Google sono misurati da un computer di casa, con tre frasi del bot de
 
 È un po' più lenta di quella di prima (0,15-0,74 s), in cambio di una voce molto più viva.
 
+Dal vivo, in quattro scambi con una persona (25/12/2026), ha cominciato a parlare dopo 0,7-1 s.
+
 Il filtro che gli permette di farsi interrompere impara la sua voce, quindi è stato riprovato: [le misure](parlare-sopra.md#con-la-voce-nuova-120).
 
 ## Fonti
