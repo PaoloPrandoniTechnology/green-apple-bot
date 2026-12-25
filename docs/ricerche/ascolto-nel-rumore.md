@@ -71,6 +71,22 @@ Le risposte cambiano un po' da una volta all'altra: una frase di differenza non 
 
 **Attenzione alle prove**: la modalità finta non scrive nei ricordi, ma gli strumenti di Home Assistant li usa davvero. Dopo ogni giro guardare i timer.
 
+## Le pause di chi parla (1.23)
+
+Dal vivo, 5 ascolti su 18 si chiudevano in meno di un secondo: chi parlava aveva solo preso fiato. La seconda metà interrompeva la risposta, e la prima andava persa. Due frasi lunghe erano state tagliate al limite di 10 secondi.
+
+Banco al computer col codice vero dell'app: 16 frasi con quattro voci sintetiche, stanza simulata, una pausa a metà. Quante volte la frase viene tagliata alla pausa:
+
+| Pausa di chi parla | Prima, stanza quieta | 1.23, stanza quieta | Prima, TV accesa | 1.23, TV accesa |
+|---|---|---|---|---|
+| 0,6 s | 3 su 16 | 0 | 3 | 0 |
+| 1,0 s | 16 | 2 | 12 | 0 |
+| 1,3 s | 16 | 4 | 12 | 0 |
+| 1,6 s | 16 | 11 | 14 | 6 |
+
+Da lontano è quasi uguale alla stanza quieta. Il prezzo è mezzo secondo di attesa in più alla fine di ogni frase (da 0,6 a 1,1; con la TV da 0,9 a 1,7).
+Per le pause più lunghe, se si riprende a parlare mentre sta ancora trascrivendo, le due metà si uniscono in una frase sola. Provato sul telefono con una pausa di 1,6 secondi.
+
 ## Che cosa resta
 
 - Voci sintetiche: da confermare con quelle vere, leggendo nel diario «qualcuno parla» e «voce lontana».

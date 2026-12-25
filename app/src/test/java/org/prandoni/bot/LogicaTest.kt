@@ -33,9 +33,10 @@ class LogicaTest {
         assertTrue("sopra la TV", tv.parla(listOf(900.0), false)); assertTrue("con un viso noto basta meno", tv.parla(listOf(390.0), true))
         fun fine(s: Vicino, vararg v: Int): Int { s.comincia(); return v.indexOfFirst { s.finita(it.toDouble()) } }
         val frase = IntArray(20) { if (it % 5 == 4) 200 else 900 }
-        assertEquals("in silenzio", 19 + 9, fine(silenzio, *frase, *IntArray(20) { 20 }) + 1)
-        assertEquals("la TV sotto continua", 19 + 9, fine(tv, *frase, *IntArray(20) { if (it % 2 == 0) 250 else 380 }) + 1)
-        assertEquals("una pausa breve non chiude", -1, fine(silenzio, *frase, *IntArray(6) { 20 }, *frase))
+        assertEquals("in silenzio", 19 + 14, fine(silenzio, *frase, *IntArray(20) { 20 }) + 1)
+        assertEquals("la TV sotto continua", 19 + 14, fine(tv, *frase, *IntArray(20) { if (it % 2 == 0) 250 else 380 }) + 1)
+        assertEquals("una pausa di un secondo non chiude", -1, fine(silenzio, *frase, *IntArray(10) { 20 }, *frase))
+        assertEquals("dopo due parole aspetta di più", 7 + 18, fine(silenzio, *IntArray(8) { 900 }, *IntArray(20) { 20 }) + 1 - 1)
         val s = stanza(17); fine(s, *IntArray(80) { if (it % 3 == 0) 200 else 400 }); s.eraRumore(); assertFalse("era la TV: ora è fondo", s.parla(listOf(400.0), false))
         assertEquals("nessuno ha ancora parlato", -1, fine(silenzio, *IntArray(60) { 20 }))
     }
@@ -449,6 +450,36 @@ class LogicaTest {
             for (i in x.indices) { val w = 2 * Math.PI * tono * (1000.0 / hz + i / 16000.0); val v = a * Math.sin(w) + b * Math.cos(w); e += (x[i] - v) * (x[i] - v); s += v * v }
             assertTrue("$hz Hz, tono $tono: sporco ${10 * Math.log10(e / s)} dB", 10 * Math.log10(e / s) < -40)
         }
+    }
+
+    @Test fun conferma() {
+        fun esito(vararg v: Pair<Int, Boolean>): Boolean? { val c = Conferma(); v.forEach { (f, p) -> c.sente(f.toDouble(), 20.0, p)?.let { return it } }; return null }
+        val coda = arrayOf(900 to true, 700 to true, 400 to true); val zitto = Array(20) { 30 to false }
+        assertEquals("la coda della sua voce non è una persona", false, esito(*coda, *zitto))
+        assertEquals("un colpo", false, esito(*coda, 900 to false, 800 to false, *zitto))
+        assertEquals("una persona", true, esito(*coda, *Array(5) { 400 to (it > 1) }))
+        assertEquals("due parole, una pausa, poi il resto", true, esito(*coda, 400 to false, *Array(12) { 30 to false }, *Array(5) { 400 to (it > 1) }))
+        assertEquals("parole che Vosk non conosce", true, esito(*coda, *Array(8) { 400 to false }))
+        assertTrue(Logica.suaVoce("stasera danno un film di avventura", "Su Rai Uno stasera danno un film di avventura alle nove."))
+        assertFalse(Logica.suaVoce("e su Canale 5 che cosa danno", "Su Rai Uno stasera danno un film di avventura alle nove.")); assertFalse(Logica.suaVoce("alle nove", "Alle nove."))
+        assertEquals(1, Logica.nonSue("alle nove basta", "Un film alle nove."))
+    }
+
+    /** Banco delle pause, solo sul computer di chi sviluppa: PAUSE = cartella con ambiente_pausa_frase.wav, durate.json e solotv.wav. */
+    @Test fun bancoPause() {
+        val d = java.io.File(System.getenv("PAUSE") ?: return); val righe = StringBuilder()
+        fun volumi(f: java.io.File) = f.readBytes().let { w -> val g = Guadagno(); (44 until w.size - 3199 step 3200).map { i -> g.alza(w.copyOfRange(i, i + 3200), 3200) } }
+        val tv = volumi(java.io.File(d, "solotv.wav")); val dur = org.json.JSONArray(java.io.File(d, "durate.json").readText())
+        val file = d.listFiles()!!.filter { it.name.count { c -> c == '_' } == 2 }.map { it to volumi(it) }
+            for (a in listOf("quieto", "lontano", "tv")) { righe.append("  $a:")
+                for (q in listOf(0, 6, 10, 13, 16)) { var tagliate = 0; var mai = 0; val attese = ArrayList<Double>(); var n = 0
+                    file.filter { it.first.name.startsWith("${a}_%02d".format(q)) }.forEach { (f, v) -> n++
+                        val i = f.nameWithoutExtension.takeLast(2).toInt(); val fine = 5 + (dur.getJSONArray(i).getDouble(0) + dur.getJSONArray(i).getDouble(1)) * 10 + if (q == 0) 1 else q
+                        val s = Vicino(); repeat(200) { s.aspetta(if (a == "tv") tv[it] * 130 / 300 else 15.0) }; s.comincia()
+                        val k = v.indexOfFirst { s.finita(it) }; if (k < 0) mai++ else if (k < fine - 3) tagliate++ else attese.add(k - fine) }
+                    righe.append("  %.1fs tagliate %d/%d mai %d attesa %.1f |".format(if (q == 0) .1 else q / 10.0, tagliate, n, mai, attese.average() / 10)) }
+                righe.append("\n") }
+        java.io.File(d, "esito.txt").writeText(righe.toString())
     }
 
     /** Banco con registrazioni vere, solo sul computer di chi sviluppa: ECO = cartella con mic.f32, voce.f32 e persone_*.f32 a 16 kHz. */

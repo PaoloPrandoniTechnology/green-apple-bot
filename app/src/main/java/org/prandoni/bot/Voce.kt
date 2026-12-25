@@ -27,6 +27,8 @@ class Voce(private val ctx: Context) {
     private var forte = MINIMO
     private var numero = 0
     private var testo = ""; private var chiesta = 0L
+    /** L'ultima cosa che ha detto, o che sta dicendo. */
+    var detta = ""; private set
     private var finita: (() -> Unit)? = null
     private var inizia: (() -> Unit)? = null
     /** Ultimo momento in cui si è sentito qualcosa. */
@@ -76,7 +78,7 @@ class Voce(private val ctx: Context) {
     /** [inizia] arriva quando la voce si sente davvero; [finita] una volta sola, anche se l'audio non parte. */
     fun parla(cosa: String, inizia: () -> Unit, finita: () -> Unit) {
         zitta()
-        testo = cosa; this.inizia = inizia; this.finita = finita
+        testo = cosa; detta = cosa; this.inizia = inizia; this.finita = finita
         val n = NATURALI[quale]
         if (n != null && naturale != null && SystemClock.elapsedRealtime() >= naturaleDa) naturale(n.first) else di(google)
     }

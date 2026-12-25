@@ -86,14 +86,36 @@ class Vicino {
     /** Durante la frase: vero quando chi parlava vicino ha smesso, anche se sotto la TV continua. */
     fun finita(volume: Double): Boolean {
         frase.add(volume); picco = maxOf(picco, volume)
-        if (volume > maxOf(picco * .3, minOf(fondo * 1.3, picco * .6))) { voce++; zitto = 0 } else zitto++
-        return voce >= 5 && picco > MINIMO && zitto >= 9
+        // chi riprende a parlare azzera l'attesa in tre blocchi; uno scatto della TV no
+        if (volume > maxOf(picco * .3, minOf(fondo * 1.3, picco * .6))) { voce++; zitto = maxOf(0, zitto - RIPRESA) } else zitto++
+        return voce >= 5 && picco > MINIMO && zitto >= if (voce < CORTA) PAUSA_CORTA else PAUSA
     }
+    /** Qualcuno sta dicendo qualcosa: si può aspettare che finisca con calma. */
+    val sentita get() = voce >= 5
 
     /** L'ultima frase era la TV: il suo volume è fondo, così la prossima volta non si riparte da capo. */
     fun eraRumore() { frase.forEach(::aspetta); frase.clear() }
 
-    private companion object { const val MINIMO = 150.0 }          // sotto è un brusio lontano
+    companion object {
+        private const val MINIMO = 150.0          // sotto è un brusio lontano
+        // blocchi da 100 ms: dopo poche parole («senti un po'…») si aspetta di più. Misure in docs/ricerche/ascolto-nel-rumore.md
+        const val PAUSA = 14; const val PAUSA_CORTA = 18; const val CORTA = 15; const val RIPRESA = 5
+    }
+}
+
+/**
+ * Il bot si è appena fermato perché forse gli parlano sopra: era una persona? Conta solo quello che si sente dopo che la sua voce è finita,
+ * se no scambia per una persona il residuo della propria (docs/ricerche/parlare-sopra.md).
+ */
+class Conferma {
+    private var blocchi = 0; private var alti = 0
+    /** Un blocco da 100 ms: vero = una persona, falso = nessuno, null = non lo sa ancora. [parole]: Vosk ne sente adesso. */
+    fun sente(volume: Double, fondo: Double, parole: Boolean): Boolean? {
+        if (++blocchi <= CODA) return null
+        if (volume > maxOf(150.0, fondo * 1.4)) alti++
+        return if (alti >= 3 && parole || alti >= 7) true else if (blocchi >= CODA + 18) false else null          // chi parla sopra dice due parole, si accorge che tace e riprende: gli si lascia il tempo
+    }
+    companion object { const val CODA = 3 }          // la coda della sua voce nella stanza e nell'altoparlante
 }
 
 /** Come sta il bot, dai sensori veri del telefono. I minuti sono null se non è successo. */
@@ -253,6 +275,14 @@ object Logica {
     /** Mentre parla gli dicono di smettere, e nient'altro. */
     fun taci(testo: String): Boolean = soloParole(testo, "basta( così)?|stop|fermati|ferma|zitto|zitta|silenzio|taci|smettila|lascia (stare|perdere)|sta(i)? zitto|fai silenzio|ok|va bene|grazie|per favore|dai") &&
         Regex("(?<!\\p{L})(basta|stop|ferm\\p{L}*|zitt\\p{L}|silenzio|taci|smettila|lascia|grazie)(?!\\p{L})", RegexOption.IGNORE_CASE).containsMatchIn(testo)
+    /** Quello che ha sentito sono le parole che stava dicendo lui: [testo] viene dal microfono, [detta] è la sua risposta. */
+    fun suaVoce(testo: String, detta: String): Boolean {
+        val a = lettere(testo)
+        return a.size >= 3 && nonSue(testo, detta) <= a.size * .2
+    }
+    /** Quante parole di [testo] non sono fra quelle che stava dicendo lui. */
+    fun nonSue(testo: String, detta: String): Int { val b = lettere(detta).toSet(); return lettere(testo).count { it !in b } }
+    private fun lettere(s: String) = Regex("\\p{L}+").findAll(s.lowercase()).map { it.value }.toList()
     /** Mentre parla gli fanno capire che lo seguono: può andare avanti. */
     fun annuisce(testo: String): Boolean = soloParole(testo, "ah|oh|eh|ehm|mh+|mhm|ok|okay|sì|si|certo|capito|ho capito|bello|bella|davvero|wow|continua|vai avanti|vai|prosegui|dimmi|va bene|interessante|giusto|esatto|infatti|scusa|pure")
 

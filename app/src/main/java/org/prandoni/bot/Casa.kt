@@ -506,13 +506,14 @@ class Casa(private val pref: SharedPreferences, private val eventi: Eventi) {
     }
 
     /** Fa partire un giro ascolto → Gemini. L'audio che arriva prima della conferma di HA viene tenuto da parte. */
-    @Synchronized fun ascolta() {
+    /** [continua]: chi parlava non aveva finito, quello che ha detto finora resta. */
+    @Synchronized fun ascolta(continua: Boolean = false) {
         chiudiGiro()
-        frase.clear(); diScorta.clear(); mandati = 0; tentativi = 0; fallite = 0; guasto = null; aperto = true; giri++; inCasa = false
+        if (!continua) frase.clear(); diScorta.clear(); mandati = 0; tentativi = 0; fallite = 0; guasto = null; aperto = true; giri++; inCasa = false
         val ora = System.currentTimeMillis()
         if (ora - ultima > 5 * 60_000) conversazione = null       // dopo 5 minuti si ricomincia da capo
         ultima = ora
-        idVivo = trascrivi()
+        detto = ""; idVivo = trascrivi()
     }
 
     /** È il bot ad attaccare discorso: niente microfono, si chiede a Gemini di cominciare lui da uno spunto. */
@@ -525,11 +526,11 @@ class Casa(private val pref: SharedPreferences, private val eventi: Eventi) {
 
     /** La prima volta col modello che sta rispondendo, le riserve con l'altro. */
     private fun trascrivi(altra: Boolean = scorta != null && Logica.altroModello(tentativi, ora() < sttScortaFino, guasto)) = invia("assist_pipeline/run", "start_stage" to "stt", "end_stage" to "stt",
-        "input" to JSONObject().put("sample_rate", 16000), "pipeline" to (if (altra) scorta else pipeline), "timeout" to 60).also { gara.add(it); if (scorta != null) diScorta[it] = altra }
+        "input" to JSONObject().put("sample_rate", 16000).put("no_vad", true), "pipeline" to (if (altra) scorta else pipeline), "timeout" to 60).also { gara.add(it); if (scorta != null) diScorta[it] = altra }
     private fun ora() = System.currentTimeMillis()
 
     @Synchronized fun audio(b: ByteArray) {
-        if (gara.isEmpty() || frase.size >= 150) return
+        if (gara.isEmpty() || frase.size >= 350) return
         frase.add(b)
         if (canale >= 0) { manda(canale, b); mandati++ }
     }
@@ -541,6 +542,9 @@ class Casa(private val pref: SharedPreferences, private val eventi: Eventi) {
         chiudiGiro()
         return agito
     }
+
+    /** Sta ancora trascrivendo: a nessuno è stato chiesto niente, si può ricominciare senza che un comando parta due volte. */
+    val trascrive get() = aperto && idGiro < 0 && detto.isEmpty()
 
     /** Fine della frase: da qui si aspetta il testo. */
     @Synchronized fun basta() {

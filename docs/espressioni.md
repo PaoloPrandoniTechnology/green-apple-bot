@@ -43,6 +43,7 @@ brutta notizia) e la rinforza con i segni dei manga, che sono una convenzione e 
 | Nel **battito** la palpebra scende più in fretta di quanto risalga; 50-130 ms per scendere, circa un terzo di secondo in tutto, 11-19 al minuto | 80 ms giù, risalita lenta, 270 ms in tutto, circa 14 al minuto |
 | Chi **ascolta** batte le palpebre più a lungo insieme ai cenni: chi parla lo legge come «ho capito» | col cenno della testa un battito lungo, 480 ms |
 | Le **sopracciglia aggrottate** di chi ascolta vogliono dire «non capisco» | mentre ascolta non le aggrotta mai |
+| Un assistente deve far **vedere** che sta ascoltando (scelta nostra, non da uno studio) | nelle pupille cinque barrette che seguono la voce di chi parla, dal centro verso i lati; nel silenzio restano basse ma sono barre, mai puntini: quelli sono di chi pensa (dalla 1.23) |
 | Occhi **aperti** = interesse, attesa; occhi **stretti** = sospetto, giudizio. È l'indizio che pesa di più | ascolto con gli occhi più aperti che a riposo; stretti solo quando fa il furbo |
 | Chi pensa **distoglie lo sguardo**, di solito in alto | mentre pensa guarda in alto di lato, con la pupilla larga e tre puntini che si accendono uno dopo l'altro (dalla 1.9) |
 | Essere fissati mette a disagio dopo **3-5 secondi** | mentre parla distoglie lo sguardo per un attimo ogni 3-5 secondi |

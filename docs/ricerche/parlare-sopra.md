@@ -140,6 +140,31 @@ Banco al computer, con la voce vera, l'eco di una stanza simulata e una persona 
 
 La stanza è simulata. Dal vivo, con la voce nuova (quattro risposte, 25/12/2026), il filtro ha tolto 6-10 dB, molto meno che al computer; non si è mai fermato a vuoto (picco 2,7, la soglia è 3), ma nessuno gli ha ancora parlato sopra.
 
+## Si fermava per la sua stessa voce (1.23)
+
+Dal vivo la 1.22 si è fermata a metà risposta senza che nessuno le parlasse. Il diario l'ha spiegato: fra «mi parlano sopra?» e «interrotto mentre parlava» c'erano 21 millesimi di secondo.
+Il controllo cercava le parole anche nell'audio di *prima* della fermata, dove le parole erano le sue: la conferma arrivava sempre.
+
+Cercando di riprodurlo è saltato fuori un secondo difetto. La voce naturale comincia con un silenzio variabile, fino a 0,7 secondi. Se la misura del ritardo cadeva lì trovava un valore a caso (−389, −414 ms), il filtro dimenticava la stanza e la sua voce passava per quella di una persona.
+
+| Che cosa cambia nella 1.23 | |
+|---|---|
+| La conferma conta solo l'audio dopo la fermata | saltati i primi 0,3 secondi, poi fino a 2,1 per chi si interrompe e riprende |
+| «Basta», «stop», «fermati», «aspetta» | li cerca a parte un secondo riconoscitore, anche nell'audio di prima, tranne se quella parola la stava dicendo lui |
+| Il testo trascritto è fatto delle sue parole | «era la mia voce», e riprende |
+| La misura del ritardo | parte quando la voce esce davvero |
+
+Sul telefono, a volume zero, con l'eco simulata spostata di 1-3 ms a ogni frase:
+
+| Prova | Prima di correggere la misura del ritardo | 1.23 |
+|---|---|---|
+| Ritardo giusto al primo colpo | 8 frasi su 13 | 10 su 10 |
+| Quanto toglie quando il ritardo è giusto | 20 dB | 16-25 dB |
+| Fermate a vuoto, senza nessuno | - | nessuna in 2 frasi intere |
+| Persona che parla sopra (cinque frasi diverse) | - | fermato 8 volte su 8 |
+
+Detto sopra la sua voce, «basta» si trascrive male («pasta», «alle 9»): se l'ha sentito anche il riconoscitore a parte, bastano al massimo quattro parole non sue per farlo tacere. Quest'ultima regola è provata solo in parte: nelle prove ha funzionato con «basta»; con «stop, fermati» la correzione è venuta dopo.
+
 ## Che cosa non è provato
 
 - **Una persona vera che gli parla sopra a volume pieno**: le voci sono state aggiunte al computer. Il filtro di Android potrebbe abbassare anche chi parla, e allora servirebbe parlare più forte.

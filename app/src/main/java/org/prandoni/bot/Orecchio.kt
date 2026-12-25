@@ -31,6 +31,10 @@ class Orecchio(private val chiamato: () -> Unit, private val parlano: () -> Unit
     @Volatile var sveglio = false
     /** Sta decidendo se una frase era per lui: lo interrompe solo una voce ben più forte di quella, non chi sta solo continuando il discorso. */
     @Volatile var incerto = false
+    /** Sta ancora trascrivendo: chi parla adesso di solito sta finendo la frase di prima. */
+    @Volatile var trascrive: () -> Boolean = { false }
+    /** Mentre si fermava ha sentito «basta» o simili. */
+    @Volatile var fermato = false
     /** La frase appena sentita non era per lui. */
     @Volatile var eraRumore = false
     /** Ha davanti un viso che conosce: basta una voce meno forte. */
@@ -39,6 +43,8 @@ class Orecchio(private val chiamato: () -> Unit, private val parlano: () -> Unit
     @Volatile var parlaQualcuno = false; private set
     /** Mentre ascoltava qualcuno ha parlato davvero, da vicino. */
     @Volatile var voce = false; private set
+    /** Sta ascoltando una frase già cominciata. */
+    @Volatile var iniziata = false; private set
     @Volatile var livello = 0f; private set
     @Volatile var modello: Model? = null
     @Volatile var frasi: List<String> = emptyList()
@@ -65,9 +71,9 @@ class Orecchio(private val chiamato: () -> Unit, private val parlano: () -> Unit
         fun apri(fonte: Int) = AudioRecord(fonte, hz, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, max(min, hz * 2)).also { if (it.state != AudioRecord.STATE_INITIALIZED) { it.release(); error("non disponibile") } }
         // mentre parla lui serve il microfono delle telefonate: l'altro con la sua voce va in saturazione e non si può più ripulire
         var fonte = MediaRecorder.AudioSource.VOICE_RECOGNITION; var mic = apri(fonte)
-        val eco = Eco(); var letti = 0L; var orologio = 0L; var dubbio = 0; var alti = 0; var parlava = false; val ts = AudioTimestamp()
+        val eco = Eco(); var letti = 0L; var orologio = 0L; var dubbio = 0; var conferma = Conferma(); var parlava = false; val ts = AudioTimestamp()
         var scarto = 0L; val mio = FloatArray(Ritardo.DURA); var presi = 0; var dal = 0L          // di quanto correggere gli orari dell'audio, misurato a ogni frase
-        var parola: Parola? = null
+        var parola: Parola? = null; var ferma: Parola? = null          // «basta» è già finito quando lui tace: si cerca nell'audio di prima, ma solo quelle parole
         val blocco = ByteArray(hz / 10 * 2)          // 100 ms
         val ultimi = ArrayDeque<Pair<ByteArray, Double>>()         // ultimi 300 ms, per non perdere l'inizio di un comando detto di seguito; 2,5 secondi da sveglio, perché che qualcuno parla si capisce dopo
         var pausa = true                             // non stava ascoltando: Vosk riparte da zero
@@ -102,6 +108,7 @@ class Orecchio(private val chiamato: () -> Unit, private val parlano: () -> Unit
                     val uscita = if (orologio == 0L) null else lui.usciva(quando + scarto, n / 2)
                     // il ritardo lo misura ascoltandosi: gli orari di Android possono sbagliare di decimi di secondo
                     if (dubbio != 0 || uscita == null || n != blocco.size) { if (presi < mio.size) presi = 0 }
+                    else if (presi == 0 && uscita.fold(0f) { s, v -> s + v * v } < n / 2 * 1000f) {}          // la voce naturale comincia con un silenzio, anche di 0,7 s: misurando lì si allineava a caso e poi si scambiava per una persona
                     else if (presi < mio.size) { if (presi == 0) dal = quando; for (i in 0 until n / 2) mio[presi + i] = ((blocco[2 * i + 1].toInt() shl 8) or (blocco[2 * i].toInt() and 255)).toFloat(); presi += n / 2 }
                     else if (presi == mio.size && quando - dal > Ritardo.DURA * 1_000_000_000L / hz && !(eco.pronto && lui.siSente())) { presi++
                         val r = lui.usciva(dal + scarto - Ritardo.INTORNO * 1_000_000_000L / hz, Ritardo.DURA + 2 * Ritardo.INTORNO)?.takeIf { v -> v.any { it != 0f } }?.let { Ritardo.trova(mio, it) }
@@ -117,12 +124,17 @@ class Orecchio(private val chiamato: () -> Unit, private val parlano: () -> Unit
                     ultimi.add(blocco.copyOf(n) to guadagno.alza(blocco, n)); while (ultimi.size > (if (dubbio == 0) 6 else 40)) ultimi.removeFirst()
                     val m = modello ?: continue
                     if (parola == null || parola.frasi != frasi) { parola?.close(); parola = Parola(m, frasi) }
-                    if (dubbio == 0) { if (!eco.sopra) continue; dubbio = 1; alti = 0; parola.ricomincia(); ultimi.forEach { parola.sente(it.first, it.first.size) }; sopra(Sopra.FORSE) }
+                    val basta = ferma ?: Parola(m, FERMA).also { ferma = it }
+                    if (dubbio == 0) { if (!eco.sopra) continue; dubbio = 1; conferma = Conferma(); fermato = false; basta.ricomincia(); ultimi.forEach { basta.sente(it.first, it.first.size) }; sopra(Sopra.FORSE) }
                     else if (dubbio > 0) {
                         // si è fermato: adesso si sente bene se è una persona
-                        parola.sente(blocco, n); dubbio++; if (ultimi.last().second > maxOf(150.0, vicino.fondo * 1.4)) alti++          // Vosk conosce poche parole: vale anche una voce forte che dura, un colpo no
-                        if ((parola.parla >= 2 || alti >= 7) && !soloMusica()) { dubbio = -1; sopra(Sopra.SI) }
-                        else if (dubbio > 13) { dubbio = 0; eco.inizia(); presi = 0; eco.pronto = !lui.siSente(); sopra(Sopra.NO) }
+                        if (dubbio++ == Conferma.CODA) parola.ricomincia()          // da qui in poi le parole non possono essere le sue
+                        if (dubbio > Conferma.CODA) parola.sente(blocco, n)
+                        val e = conferma.sente(ultimi.last().second, vicino.fondo, parola.parla >= 2)          // Vosk conosce poche parole: vale anche una voce forte che dura, un colpo no
+                        val zitto = basta.sente(blocco, n) && FERMA.none { it in lui.detta.lowercase() }
+                        if (zitto) fermato = true
+                        if (zitto || e == true && !soloMusica()) { dubbio = -1; sopra(Sopra.SI) }
+                        else if (e != null) { dubbio = 0; eco.inizia(); presi = 0; eco.pronto = !lui.siSente(); sopra(Sopra.NO) }
                     }
                     continue
                 }
@@ -131,12 +143,12 @@ class Orecchio(private val chiamato: () -> Unit, private val parlano: () -> Unit
                 livello = (medio / 1200).toFloat().coerceIn(0f, 1f)
                 val m0 = modo; if (m0 != Modo.VEGLIA) parlaQualcuno = false
                 if (eraRumore) { eraRumore = false; vicino.eraRumore() }
-                if (m0 == Modo.INVIO && !invio) { vicino.comincia(); ultimi.forEach { vicino.finita(it.second) }; voce = false; rimasta = false }
+                if (m0 == Modo.INVIO && !invio) { vicino.comincia(); ultimi.forEach { vicino.finita(it.second) }; voce = false; iniziata = false; rimasta = false }
                 invio = m0 == Modo.INVIO
                 when (m0) {
                     Modo.FERMO -> { ultimi.clear(); pausa = true; rimasta = false }
                     Modo.INVIO -> { pausa = true; ultimi.forEach { audio(it.first) }; ultimi.clear(); audio(blocco.copyOf(n))
-                        if (vicino.finita(medio) && !voce) { voce = true; finito() } }
+                        if (vicino.finita(medio) && !voce) { voce = true; finito() }; iniziata = vicino.sentita }
                     Modo.VEGLIA -> {
                         ultimi.add(blocco.copyOf(n) to medio); while (ultimi.size > (if (rimasta) 70 else if (sveglio) 25 else 3)) ultimi.removeFirst()
                         val m = modello ?: continue
@@ -153,15 +165,16 @@ class Orecchio(private val chiamato: () -> Unit, private val parlano: () -> Unit
                         else if (sveglio && ancora) { Diario.scrivi("ascolto quello che mi hanno detto mentre pensavo"); parlano() }
                         else if (sveglio && parola.parla >= 3 && soloMusica()) { if (!scartata) { scartata = true; Diario.scrivi("solo musica: non ascolto") } }
                         else if (sveglio && parola.parla >= 3) {
-                            if (vicina > 0 && (!incerto || forte > prima * 1.5)) { prima = forte; vicina = 0; Diario.scrivi("qualcuno parla: volume ${forte.toInt()}, fondo ${vicino.fondo.toInt()}"); parlano() }
+                            if (vicina > 0 && (!incerto || forte > prima * (if (trascrive()) .5 else 1.5))) { prima = forte; vicina = 0; Diario.scrivi("qualcuno parla: volume ${forte.toInt()}, fondo ${vicino.fondo.toInt()}"); parlano() }
                             else if (incerto && vicina > 0 && forte > prima * .9) rimasta = true
                             else if (!scartata) { scartata = true; Diario.scrivi("voce lontana: volume ${volumi.average().toInt()}, fondo ${vicino.fondo.toInt()}") }          // per tarare Vicino
                         }
                     }
                 }
             }
-        } finally { parola?.close(); mic.release() }
+        } finally { parola?.close(); ferma?.close(); mic.release() }
     }
+    private companion object { val FERMA = listOf("basta", "stop", "fermati", "zitto", "silenzio", "aspetta") }
 }
 
 /** Chi non è stato sentito richiama subito: due «quasi» di fila valgono una chiamata. La TV ci arriva ogni tanto, ma non due volte in pochi secondi. */

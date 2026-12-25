@@ -61,6 +61,7 @@ class Volto(ctx: Context) : View(ctx) {
     private var saltaA = 0L; private var saltoX = 0f; private var saltoY = 0f       // sguardo a riposo, a piccoli scatti come gli occhi veri
     private var gira = 0f; private var capoX = 0f; private var capoY = 0f
     private var medita = 0f; private var meditaDa = 0L          // quanto si vedono i puntini di chi pensa, e da quando
+    private var tende = 0f; private val onda = FloatArray(3)          // quanto si vede l'onda di chi ascolta, e le sue barre dal centro in fuori
     // espressione: a riposo cambia da sola ogni tanto; i valori scivolano da una all'altra
     private var capriccio = Umore.NORMALE; private var capriccioFino = 0L
     private val e = Umore.NORMALE.v.copyOf()
@@ -265,6 +266,11 @@ class Volto(ctx: Context) : View(ctx) {
 
         if (stato == Stato.PENSO) { gira += dt * 14; if (medita < .02f) meditaDa = ora }
         medita += ((if (stato == Stato.PENSO && scena == 0) 1f else 0f) - medita) * (1 - exp(-dt * if (stato == Stato.PENSO) 5f else 12f))
+
+        // la voce di chi parla entra al centro dell'onda e scorre verso i lati
+        tende += ((if (stato == Stato.ASCOLTO && scena == 0) 1f else 0f) - tende) * (1 - exp(-dt * if (stato == Stato.ASCOLTO) 9f else 14f))
+        for (i in onda.lastIndex downTo 1) onda[i] += (onda[i - 1] - onda[i]) * (1 - exp(-dt * 13))
+        onda[0] += ((if (stato == Stato.ASCOLTO) kotlin.math.sqrt(livello() * 1.8f).coerceAtMost(1f) else 0f) - onda[0]) * (1 - exp(-dt * 20))
 
         val vera = when (stato) { Stato.ERRORE -> if (tema.startsWith("Occhi")) colore else Color.rgb(255, 70, 60); Stato.SCOLLEGATO -> Color.rgb(110, 110, 110); else -> colore }
         val luce = if (dorme) .4f else 1f
@@ -491,7 +497,7 @@ class Volto(ctx: Context) : View(ctx) {
                 for (i in 1..60) { val q = i / 60f * .58f; curva.lineTo(cos(i * .3f) * q, sin(i * .3f) * q) }
                 linea(.065f, Color.argb((235 * giro).toInt(), 244, 240, 228)); c.restore()
             } else {
-                val pu = r * (e[PUP] * iridePupilla + voce * .03f).let { it + (max(it, .72f) - it) * medita }.coerceIn(.2f, .88f); val cu = e[CUO].coerceIn(0f, 1.2f); val resta = pu * max(0f, 1 - cu)
+                val pu = r * (e[PUP] * iridePupilla + voce * .03f).let { it + (max(it, .72f) - it) * max(medita, tende) }.coerceIn(.2f, .88f); val cu = e[CUO].coerceIn(0f, 1.2f); val resta = pu * max(0f, 1 - cu)
                 if (resta > .02f) { c.save(); c.scale(resta, resta); p.shader = buco; p.color = Color.BLACK; c.drawCircle(0f, 0f, 1f, p); p.shader = null; c.restore() }
                 if (cu > .05f) {
                     c.save(); (pu * 1.12f * cu).let { c.scale(it * lato, it) }; alone(c, 0f, 0f, 1.25f, 1.25f, Color.rgb(30, 0, 10), .75f)
@@ -524,6 +530,16 @@ class Volto(ctx: Context) : View(ctx) {
                     alone(c, (i - 1) * r * .4f, 0f, r * .26f, r * .26f, Color.BLACK, .6f * medita)          // stacca dal riflesso
                     p.shader = null; p.style = Paint.Style.FILL; p.color = Color.argb(((70 + 165 * su) * medita).toInt(), 244, 240, 228)
                     c.drawCircle((i - 1) * r * .4f, -su * r * .08f, r * (.095f + .035f * su), p)
+                }
+                c.restore()
+            }
+            // sta ascoltando: un'onda che si muove con la voce di chi parla. Finché c'è, si può continuare; anche nel silenzio restano barre, mai puntini: quelli sono di chi pensa
+            if (tende > .02f && giro <= .03f) {
+                c.save(); c.translate(ix, iy); alone(c, 0f, 0f, r * .78f, r * .62f, Color.BLACK, .75f * tende)
+                for (i in -2..2) {
+                    val q = abs(i); val h = r * (.19f - q * .025f + .025f * sin(t * 3f - q) + .32f * onda[q] * (1 - q * .17f)) * tende
+                    p.shader = null; p.style = Paint.Style.FILL; p.color = Color.argb((235 * tende).toInt(), 244, 240, 228)
+                    c.drawRoundRect(i * r * .23f - r * .062f, -h, i * r * .23f + r * .062f, h, r * .062f, r * .062f, p)
                 }
                 c.restore()
             }
@@ -665,7 +681,7 @@ class Volto(ctx: Context) : View(ctx) {
         c.restore()
     }
 
-    /** Tre colonne di lineette che si aprono con la voce; quando ascolta o pensa, la luce che va avanti e indietro. */
+    /** Tre colonne di lineette che si aprono con la voce; quando pensa, la luce che va avanti e indietro; quando ascolta si allarga dal centro con la voce di chi parla. */
     private fun supercar(c: Canvas, u: Float, t: Float) {
         p.style = Paint.Style.FILL
         val righe = 9
@@ -682,7 +698,7 @@ class Volto(ctx: Context) : View(ctx) {
         val muove = stato == Stato.ASCOLTO || stato == Stato.PENSO || scena != 0
         val pos = (sin(t * if (stato == Stato.PENSO) 6f else 3f) + 1) / 2 * (n - 1)
         for (i in 0 until n) {
-            p.color = tinta(if (muove) (255 * exp(-abs(i - pos) * .8f)).toInt().coerceAtLeast(28) else 28)
+            p.color = tinta(if (tende > .5f) (if (abs(i - (n - 1) / 2f) < 1 + onda[0] * n / 2f) 255 else 28) else if (muove) (255 * exp(-abs(i - pos) * .8f)).toInt().coerceAtLeast(28) else 28)
             val ox = (i - (n - 1) / 2f) * 5.2f * u
             c.drawRoundRect(ox - 2.1f * u, 38 * u, ox + 2.1f * u, 42 * u, u, u, p)
         }

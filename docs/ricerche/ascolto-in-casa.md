@@ -35,3 +35,18 @@ Cercare più strade (`beam_size` 5 invece di 1) non ha migliorato niente.
 - Whisper sul rumore a volte inventa frasi da sottotitoli: si scartano i pezzi che lui stesso giudica «non voce».
 
 **Non ancora provato:** con persone vere e con la televisione accesa. Le voci erano sintetiche e il rumore artificiale.
+
+## Con la TV accesa e da lontano (1.23)
+
+Otto frasi per caso, quattro voci sintetiche, stanza simulata. «Sbagliate» conta anche i numeri scritti in cifre («12» per «dodici»), quindi è un po' pessimista:
+
+| | Parole sbagliate | Frasi tornate vuote |
+|---|---|---|
+| Stanza quieta | 8% | 0 |
+| Da lontano | 18% | 0 |
+| TV accesa sotto | 43% | 2 |
+
+- Una parte delle frasi vuote era colpa nostra: si scartava ogni pezzo che Whisper giudica «non voce» sopra 0,6. Con la TV dà quel voto anche a frasi capite bene, per esempio 0,61 e 0,65.
+  Ora il pezzo si tiene se Whisper è sicuro delle parole (`avg_logprob` sopra −0,7). Su dieci rumori senza voce le due sole frasi inventate, da sottotitoli, restano scartate (−0,9 e −0,89).
+- Suggerirgli le parole di casa (`hotwords`) aiuta con la TV (34%) ma peggiora da lontano (24%), e storpia frasi che prima capiva: non usato.
+- La vera soluzione resta Google, che regge meglio il rumore: questa è la riserva di quando ha finito le richieste gratuite.

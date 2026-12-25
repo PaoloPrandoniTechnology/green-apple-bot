@@ -8,13 +8,14 @@ App Android (Kotlin, View/Canvas) per un Galaxy Note 8 su una mensola. Codice, p
   che sfuma nel nero. Non stravolgerlo.
 - Le espressioni devono essere **accentuate e tutte diverse** fra loro. Le guance arrossiscono quando è il caso.
 - Il bot si esprime prima di tutto **con lo sguardo**: ogni espressione deve capirsi dal volto **Occhi**; la bocca la rinforza. Niente mani.
-- I **segni** ammessi sono pochi e inequivocabili: rossore, lacrima, cuori, stelle, goccia di sudore, i tre puntini di chi pensa. La lacrima nasce dall'occhio e gli resta
+- I **segni** ammessi sono pochi e inequivocabili: rossore, lacrima, cuori, stelle, goccia di sudore, i tre puntini di chi pensa, l'onda di chi ascolta. La lacrima nasce dall'occhio e gli resta
   attaccata; il sudore sta sulla tempia, lontano dall'occhio, se no si confonde con una lacrima.
 - **Riflesso negli occhi**: solo quello vero della telecamera, curvo come su una sfera (fisheye), **lucido**, con appena un velo di morbidezza (un viso si
   riconosce, ma non sembra una maschera), equilibrato con la luce
   della stanza **piano**, mai a ogni fotogramma, e senza soglie (sembra artefatto): non deve distrarre dalla forma dell'occhio. Stanza buia o telecamera spenta = nessun riflesso, mai uno disegnato.
 - **Pupille vere**: larghe e occhi sgranati al buio, strette e occhi strizzati con troppa luce (sensore di luce, `Logica.pupilla` e `abbaglio`). Deve vedersi bene.
 - **Mentre ascolta la bocca sta ferma**: la muove solo la sua voce. La faccia è quella di chi ascolta con interesse.
+- **Si vede che ascolta** (richiesta del proprietario, 25/12/2026): cinque barrette nelle pupille seguono la voce di chi parla, così si può parlare con calma. Barre anche nel silenzio, mai puntini.
 - Tempi e muscoli seguono lo studio in `docs/espressioni.md`: se cambi un movimento, aggiorna anche quello.
 - Si lavora su: palpebra di sopra e di sotto, le due palpebre anche separate, pupilla, direzione dello sguardo, sopracciglia.
 - Un'emozione è una piccola storia, non una faccia ferma: prima si muovono sopracciglia e sguardo, poi le palpebre; poi un attimo di assestamento.
@@ -104,7 +105,8 @@ App Android (Kotlin, View/Canvas) per un Galaxy Note 8 su una mensola. Codice, p
 ## Conversazione, timer e plancia (richieste del proprietario, 25/12/2026)
 
 - **La musica non lo distrae** mentre si parla. Se sente un brano nuovo lo segna e, appena può, dice titolo e artista senza rovinare la conversazione.
-- **Se gli si parla sopra si ferma e ascolta**: risponde alla domanda nuova, se no riprende la vecchia. Una conferma delicata non si interrompe. Metodo e misure: `docs/ricerche/parlare-sopra.md`; se cambi `Eco.kt` rifai il banco **e la prova con l'eco simulata** (`--es eco 120`, e un valore diverso di 1-3 ms a ogni frase, come fa Android): a volume zero, senza quella, l'allineamento viene saltato e un guasto non si vede.
+- **Non taglia chi prende fiato** (richiesta del proprietario, 25/12/2026): se cambi `PAUSA` o `PAUSA_CORTA` rifai `bancoPause`.
+- **Se gli si parla sopra si ferma e ascolta**: risponde alla domanda nuova, se no riprende la vecchia. Una conferma delicata non si interrompe. Non deve fermarsi per la sua stessa voce (richiesta del proprietario, 25/12/2026): `Conferma` non deve mai guardare l'audio di prima della fermata. Metodo e misure: `docs/ricerche/parlare-sopra.md`; se cambi `Eco.kt` rifai il banco **e la prova con l'eco simulata** (`--es eco 120`, e un valore diverso di 1-3 ms a ogni frase, come fa Android): a volume zero, senza quella, l'allineamento viene saltato e un guasto non si vede.
 - **Quando scade un timer suona un allarme** e lo dice, finché qualcuno non lo ferma; se non c'è nessuno, telefono e altoparlanti. Di notte resta muto.
 - **Pagina Gatti**: tutte le foto di ogni passaggio, non solo le ultime.
 - **Plancia** ergonomica, moderna e pulita: una cosa per volta, spiegazioni chiuse, azioni rare nei tre puntini, niente doppioni fra le pagine.

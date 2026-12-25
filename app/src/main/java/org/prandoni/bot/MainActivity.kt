@@ -197,7 +197,8 @@ class MainActivity : Activity(), Casa.Eventi {
             Volto.COLORI[intent.getStringExtra("colore")]?.let { volto.colore = it }
             intent.getStringExtra("umore")?.let { volto.risposta = Umore.valueOf(it) }
             if (prova == "RISVEGLIO") { passa(Stato.RIPOSO); volto.avvia(2) } else passa(Stato.valueOf(prova))
-            val forza = intent.getStringExtra("voce")?.toFloat() ?: .7f; volto.livello = { forza }
+            val forza = intent.getStringExtra("voce")?.toFloatOrNull() ?: .7f          // «viva» = sale e scende come una frase, con una pausa ogni tanto
+            volto.livello = if (intent.getStringExtra("voce") == "viva") {{ val t = SystemClock.uptimeMillis() / 1000.0; if (t % 5 > 3.6) 0f else (.32 * Math.abs(Math.sin(t * 9) * Math.sin(t * 2.3))).toFloat() }} else {{ forza }}
             if (intent.hasExtra("gatti")) return cose.prova(java.io.File(getExternalFilesDir(null), "foto")) { Log.i("BotProva", it) }
             if (intent.hasExtra("rumori")) return Rumori(this, fatto = { _, _, _, _ -> }).prova(java.io.File(getExternalFilesDir(null), "suoni")) { Log.i("BotProva", it) }.let { }
             intent.getStringExtra("lux")?.toFloat()?.let { luxFinti = it; volto.lux = it }
@@ -388,7 +389,7 @@ class MainActivity : Activity(), Casa.Eventi {
     private fun sensi() {
         if (orecchio == null && ho(Manifest.permission.RECORD_AUDIO)) {
             orecchio = Orecchio({ runOnUiThread { chiamato() } }, { runOnUiThread { chiamato(true) } }, { runOnUiThread { if (stato == Stato.ASCOLTO) smetti() } }, { casa.audio(it); voci.sente(it) }, { runOnUiThread { sopra(it) } }).also { o ->
-                o.frasi = frasi; o.grezzo = { b, n -> if (ascoltano) casa.onda(3, b, n); if (orecchie || canzoni && (orecchio?.sveglio == true || orecchio?.modo == Orecchio.Modo.INVIO)) rumori.sente(b, n, orecchie) else rumori.ricomincia(); if (udito) campioni.sente(b, n) else campioni.ricomincia(); if (canzoni && !parlando) musica.sente(b, n) else musica.ricomincia() }; o.soloMusica = { canzoni && rumori.suona.soloMusica(SystemClock.elapsedRealtime()) }; o.start()
+                o.frasi = frasi; o.trascrive = { casa.trascrive }; o.grezzo = { b, n -> if (ascoltano) casa.onda(3, b, n); if (orecchie || canzoni && (orecchio?.sveglio == true || orecchio?.modo == Orecchio.Modo.INVIO)) rumori.sente(b, n, orecchie) else rumori.ricomincia(); if (udito) campioni.sente(b, n) else campioni.ricomincia(); if (canzoni && !parlando) musica.sente(b, n) else musica.ricomincia() }; o.soloMusica = { canzoni && rumori.suona.soloMusica(SystemClock.elapsedRealtime()) }; o.start()
                 StorageService.unpack(this, "modello-it", "modello", { o.modello = it; parola() },
                     { Diario.scrivi("modello vocale", it); volto.scritta = "Manca il modello vocale: tocca lo schermo per parlare" })
             }
@@ -510,8 +511,8 @@ class MainActivity : Activity(), Casa.Eventi {
             if (!allarme(ora) && !avvisa() && !comeSto() && !diceBrano(ora)) when (stato) {
                 Stato.RIPOSO, Stato.SCOLLEGATO -> if (accesso == null && ora - maxOf(presenza, dalle) > riposo * 1000L) passa(Stato.SONNO)
                 Stato.ERRORE -> if (ora - dalle > 2000) fermo()
-                // qualcun altro continua a parlare: dopo 10 secondi si risponde a quello che si è sentito
-                Stato.ASCOLTO -> if (ora - dalle > 10_000) smetti()
+                // chi parla con lui ha mezzo minuto; se non si sa chi è, forse è la TV: dopo 10 secondi si risponde a quello che si è sentito
+                Stato.ASCOLTO -> if (ora - dalle > (if (orecchio?.iniziata == true && (!spontaneo || volto())) 30_000 else 10_000)) smetti()
                     // ha fatto una domanda, nessuno risponde e suona una canzone: non è a lui che stanno cantando
                     else if (seguito && canzoni && ora - dalle > 5000 && rumori.suona.soloMusica(ora)) { Diario.scrivi("solo musica: smetto di aspettare"); casa.lascia(); fermo() }
                 Stato.PENSO -> if (!arrivata && ora - dalle > 25_000) finita(if (casa.lascia()) "senza conferma" else "lento")     // di solito bastano 2-5 secondi
@@ -546,7 +547,7 @@ class MainActivity : Activity(), Casa.Eventi {
 
     /** Era la TV, o parlavano fra loro: torna com'era, senza restare sveglio per questo. */
     private fun ignora() {
-        Diario.scrivi("non era per me"); timbro = null; if (voce.inPausa) return riprende(); orecchio?.eraRumore = true
+        Diario.scrivi("non era per me"); rifiutata = SystemClock.elapsedRealtime(); timbro = null; if (voce.inPausa) return riprende(); orecchio?.eraRumore = true
         fermo(); presenza = vistoPrima; dalle = vistoPrima
         // con la TV accesa davanti finirebbe in un'ora le richieste gratuite del giorno: dopo cinque a vuoto per un minuto serve il nome
         if (++aVuoto >= 5) { aVuoto = 0; val pausa = if (volto()) 15_000L else 60_000L; sordoFino = SystemClock.elapsedRealtime() + pausa; veglia(); ui.postDelayed(::veglia, pausa + 100) }
@@ -581,17 +582,22 @@ class MainActivity : Activity(), Casa.Eventi {
         if (stato == Stato.SONNO && !solo && !microfono) { if (!avanti) davanti(); return fermo() }          // toccato: almeno si sveglia
         val interrompe = stato == Stato.PENSO && spontaneo && !arrivata
         if (stato != Stato.RIPOSO && !interrompe && (stato != Stato.SONNO || solo) || !microfono || imparando > 0) return          // mentre impara un suono non fa conversazione
+        // non aveva finito: le due metà sono una frase sola. Una volta sola di fila, se no con la TV accesa la frase non finirebbe mai
+        val continua = !unita && (interrompe && casa.trascrive || solo && SystemClock.elapsedRealtime() - rifiutata < 500)
+        unita = continua
         if (interrompe) { Diario.scrivi("interrotto mentre pensava"); casa.lascia() } else vistoPrima = maxOf(presenza, dalle)
         spontaneo = solo
         if (!avanti) davanti()
         if (!connessa) return if (solo) fermo() else risposta(Logica.scusa("scollegato"), false)
-        ascoltaOra(solo, dopo)
+        ascoltaOra(solo, dopo, continua)
     }
-    private fun ascoltaOra(solo: Boolean, dopo: Boolean) {
+    private var rifiutata = -10_000L; private var unita = false
+    private fun ascoltaOra(solo: Boolean, dopo: Boolean, continua: Boolean = false) {
         spontaneo = solo; seguito = dopo
         presenza = SystemClock.elapsedRealtime()
         arrivata = false; sguardo++          // una foto ancora in viaggio era per la domanda di prima
-        casa.ascolta()
+        if (continua) Diario.scrivi("unisco le due metà")
+        casa.ascolta(continua)
         timbro = null; voci.inizia(orecchio?.modello)
         orecchio?.modo = Orecchio.Modo.INVIO
         passa(Stato.ASCOLTO)
@@ -1131,7 +1137,10 @@ class MainActivity : Activity(), Casa.Eventi {
 
     override fun mio(testo: String): Boolean {
         if (voce.inPausa) {
-            if (Logica.taci(testo)) { capito(testo); Diario.scrivi("zittito a voce"); zittisci(); return true }
+            val fermato = orecchio?.fermato == true
+            if (!fermato && Logica.suaVoce(testo, voce.detta)) { capito(testo); Diario.scrivi("era la mia voce"); riprende(); return true }
+            // detto sopra la sua voce si trascrive male: se «basta» l'ha sentito anche l'orecchio, poche parole bastano
+            if (Logica.taci(testo) || fermato && Logica.nonSue(testo, voce.detta) <= 4) { capito(testo); Diario.scrivi("zittito a voce"); zittisci(); return true }
             if (!domandava && !domanda && Logica.annuisce(testo)) { capito(testo); riprende(); return true }
         }
         if (allarmi.isNotEmpty() && Logica.basta(testo)) { capito(testo); risposta("Va bene.", false); return true }

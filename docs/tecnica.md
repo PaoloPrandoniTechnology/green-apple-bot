@@ -4,7 +4,7 @@ Per chi vuole cambiare il codice: file, prove e misure. Gli schemi e le formule 
 
 App Android in Kotlin, scritta da zero. L'idea viene da [Orbit](https://github.com/dinosaurmike/Orbit); il codice è tutto nostro.
 
-> Stato al 25/12/2026: versione 1.22.2 installata sul Note 8 e collegata a Home Assistant. **Da fare:** provare a voce la 1.20 (voce nuova, stanza, interruzione), confermare l'interruzione con una persona vera a volume normale (al computer, su una registrazione vera, 9 dB e 5 voci su 6), taratura con le voci di casa
+> Stato al 25/12/2026: versione 1.23 installata sul Note 8 e collegata a Home Assistant. **Da fare:** provare a voce la 1.20 (voce nuova, stanza, interruzione), confermare l'interruzione con una persona vera a volume normale (al computer, su una registrazione vera, 9 dB e 5 voci su 6), taratura con le voci di casa
 > sulla mensola vera (parola di attivazione e riconoscimento della voce), verso dello sguardo (destra/sinistra) da controllare.
 
 ## Come funziona
@@ -195,8 +195,9 @@ Scelte e misure: [parlargli sopra](ricerche/parlare-sopra.md).
 - `Eco.kt`: toglie dal microfono quello che sta uscendo dall'altoparlante e dice se `sopra` c'è qualcuno. Vale solo dopo 3 secondi di parlato e con almeno 5 dB di resa, misurati solo fra 190 e 3200 Hz (dalla 1.16: a volume pieno l'altoparlante fischia fra 5 e 8 kHz e falsava la misura), o a volume zero.
 - `Ritardo` (in `Eco.kt`, dalla 1.14): a ogni frase misura di quanto gli orari di `AudioTrack` e `AudioRecord` sono fuori tempo (GCC-PHAT, ±400 ms); `Orecchio` corregge `scarto` sempre, anche di un solo campione (dalla 1.17): fra una frase e l'altra cambia di 1-2 ms, e basta a rovinare tutto. Fino ad allora `Eco.pronto` è falso: non impara e non decide. Senza questa misura non si ferma; se non riesce ci riprova dopo un paio di secondi (dalla 1.15). `Frase.usciva` ricontrolla l'orario ogni secondo: se la rete fa arrivare la voce a singhiozzo scrive «eco: la voce ha saltato di N ms» e si riallinea.
 - Prova in silenzio (solo debug): `--es eco 120` simula la sua voce che torna nel microfono 120 ms fuori tempo, `--es eco no` la toglie; poi `--es dici` e `--es senti`. Banco sul computer: `bancoEco` in `LogicaTest`, con `ECO` = cartelle separate da `;`.
-- Si ferma al sospetto e controlla dopo: persona, ascolta; se no riprende. La voce sentita così non serve a imparare il timbro.
-- Nel diario: «eco: fuori tempo di Z ms», «eco: X dB in meno, dopo Y ms, picco P» (si ferma da 3 in su), «eco: ritardo non trovato», «mi parlano sopra?», «interrotto mentre parlava», «riprendo da dov'ero», «zittito a voce».
+- Si ferma al sospetto e controlla dopo: persona, ascolta; se no riprende. `Conferma` (`Logica.kt`, dalla 1.23) salta i primi 0,3 secondi, dove c'è ancora la coda della sua voce, e aspetta fino a 2,1. «Basta», «stop» e simili li cerca a parte un secondo riconoscitore (`FERMA` in `Orecchio.kt`), anche nell'audio di prima. Se il testo trascritto è fatto delle parole che stava dicendo lui (`Logica.suaVoce`), riprende.
+- La misura del ritardo parte solo quando la voce esce davvero (dalla 1.23): quella naturale comincia con un silenzio, anche di 0,7 secondi, e misurando lì si allineava a caso. La voce sentita così non serve a imparare il timbro.
+- Nel diario: «eco: fuori tempo di Z ms», «eco: X dB in meno, dopo Y ms, picco P» (si ferma da 3 in su), «eco: ritardo non trovato», «mi parlano sopra?», «interrotto mentre parlava», «riprendo da dov'ero», «zittito a voce», «era la mia voce».
 - **La versione debug è muta**: volume sempre zero, così le prove non disturbano. La release riprende il volume da Home Assistant.
 
 ## Chi era, che suono è, il mattino (dalla 1.7)
@@ -317,8 +318,8 @@ Perché, misure e fonti: [`ricerche/ascolto-nel-rumore.md`](ricerche/ascolto-nel
 
 - `Vicino` (`Logica.kt`) guarda solo il volume, ogni 100 ms. Il **fondo** è il volume sotto cui sta il 75% degli ultimi 20 secondi. Da sveglio si apre l'ascolto se Vosk sente parole e
   la media di mezzo secondo supera 1,4 volte il fondo (1,2 con un viso noto davanti); in silenzio resta il minimo di prima, un picco di 150.
-- **Fine della frase**: anche il telefono la decide, quando la voce resta sotto il 30% del suo picco, o vicina al fondo, per 0,9 secondi. Home Assistant da solo, con la TV accesa, non la trovava e si arrivava ai 10 secondi.
-- **Mentre pensa** a una frase forse non sua (`incerto`) continua a sentire: il nome o una voce 1,5 volte più forte lo interrompono; una voce simile resta da parte in memoria (7 secondi) e si ascolta appena ha finito.
+- **Fine della frase**: anche il telefono la decide, quando la voce resta sotto il 30% del suo picco, o vicina al fondo, per 1,4 secondi, o 1,8 se finora ha detto poco (dalla 1.23; prima 0,9). Uno scatto isolato della TV toglie mezzo secondo all'attesa invece di azzerarla. Decide solo il telefono: `no_vad` spegne il rilevatore di Home Assistant, che tagliava alla prima pausa. Al massimo 30 secondi se qualcuno sta parlando, 10 se non si sa chi è. Banco: `bancoPause` in `LogicaTest`, con `PAUSE` = cartella.
+- **Mentre pensa** a una frase forse non sua (`incerto`) continua a sentire: il nome o una voce 1,5 volte più forte lo interrompono; una voce simile resta da parte in memoria (7 secondi) e si ascolta appena ha finito. Finché sta ancora trascrivendo (`Casa.trascrive`) basta una voce normale: l'audio nuovo si **unisce** a quello di prima («unisco le due metà»), una volta sola di fila. Dopo no, se no un comando partirebbe due volte.
 - Se Gemini risponde coi tre puntini, il volume di quella frase diventa fondo (`eraRumore`).
 - **Trascrizione di casa** (dalla 1.21): appena Google rifiuta o tarda, `daCasa()` in `Casa.kt` manda la stessa frase a `POST /ascolta` della memoria, che la passa all'indirizzo scritto in `dati/ascolta-indirizzo` (audio grezzo 16 kHz mono 16 bit → `{"testo"}`); senza quel file la funzione è spenta. Vince la prima risposta. Se ha vinto la casa, per mezz'ora parte subito insieme a Google; appena Google risponde si torna come prima. Prova senza microfono, solo nella debug: un WAV 16 kHz in `files/frasi/` e `--es trascrivi nome.wav`. [Misure](ricerche/ascolto-in-casa.md).
 - **Limite del giorno finito**: se la trascrizione viene rifiutata, per dieci minuti si parte dall'altro modello, come già per le risposte.

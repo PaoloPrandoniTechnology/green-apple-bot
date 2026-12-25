@@ -10,7 +10,7 @@
 ![Home Assistant](https://img.shields.io/badge/Home%20Assistant-necessario-18BCF2?logo=homeassistant&logoColor=white)
 ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-piano%20gratuito-8E75B2?logo=googlegemini&logoColor=white)
 ![Claude](https://img.shields.io/badge/Claude-facoltativo-D97757)
-![Versione 1.22.2](https://img.shields.io/badge/versione-1.22.2-6cc04a)
+![Versione 1.23](https://img.shields.io/badge/versione-1.23-6cc04a)
 
 **[Perché è speciale](#-perché-è-speciale)** · **[Una giornata con lui](#-una-giornata-con-lui)** · **[È vivo](#-è-vivo)** · **[Ti conosce](#-ti-conosce)** · **[Lavora per te](#-lavora-per-te)** · **[I volti](#-i-suoi-volti)** · **[Come si usa](#-come-si-usa)** · **[I comandi](#-i-comandi)** · **[Come funziona](#-come-funziona)** · **[Per gli smanettoni](#-per-gli-smanettoni)** · **[Privacy](#-la-tua-privacy)** · **[Installalo](#-installalo-a-casa-tua)** · **[Problemi](#-se-qualcosa-non-va)**
 
@@ -218,6 +218,13 @@ Si accende, guarda, ascolta, fa la guardia ed esegue i comandi come di giorno, m
 
 Sei suoni corti e un po' futuristici: **Energia**, **Goccia**, **Scia**, **Battito**, **Sonar** e **Cinguettio**. Ne scegli uno per il risveglio e uno per quando si addormenta, oppure **Nessuno**.
 
+### Si vede quando ti ascolta
+
+<p align="center"><img src="docs/animazioni/ascolta.gif" width="560" alt="Green Apple ascolta: nelle pupille cinque barrette salgono e scendono con la voce di chi parla"></p>
+
+Mentre ti ascolta, nelle pupille c'è un'**onda** di cinque barrette che si muove con la tua voce. Finché la vedi puoi continuare con calma, fino a mezzo minuto: se ti fermi un attimo a pensare, ti aspetta.
+Quando l'onda lascia il posto ai tre puntini, ha capito che hai finito. Nel volto **Supercar** è la striscia in basso ad allargarsi con la tua voce.
+
 ### Si vede quando sta pensando
 
 <p align="center"><img src="docs/animazioni/pensa.gif" width="560" alt="Green Apple pensa: guarda in alto e nelle pupille si accendono tre puntini, uno dopo l'altro"></p>
@@ -247,7 +254,7 @@ Con **Occhi e bocca** ha un viso intero, con le guance che arrossiscono. Con **O
 </tr>
 <tr>
 <td align="center"><img src="docs/schermate/fiero.png" width="400" alt="Fiero, con le stelle negli occhi"><br><b>Fiero di sé</b></td>
-<td align="center"><img src="docs/schermate/ascolta.png" width="400" alt="Ascolta con gli occhi grandi"><br><b>Ti ascolta</b> (solo occhi)</td>
+<td align="center"><img src="docs/schermate/ascolta.png" width="400" alt="Ascolta: gli occhi grandi e, nelle pupille, l'onda della voce di chi parla"><br><b>Ti ascolta</b>: l'onda si muove con la tua voce</td>
 </tr>
 <tr>
 <td align="center"><img src="docs/schermate/azzurro.png" width="400" alt="Curioso, con gli occhi azzurri"><br><b>Curioso, con gli occhi azzurri</b></td>
@@ -655,12 +662,13 @@ Comandi, copie di sicurezza e come cambiare telefono: [guida della memoria](memo
 | «Che canzone è?» e dice che non riesce a cercarla | Il riconoscimento non è installato (passo 5, `MUSICA=si`), oppure gli hai chiesto troppe canzoni di fila: riprova fra qualche minuto |
 | Telecamera e Suoni mostrano la stessa lista | L'app di Home Assistant è rimasta aperta con la carta vecchia: chiudila e riaprila |
 | Gli parlo sopra e **non si ferma** | Serve almeno la 1.17. Parla un po' più forte: a bassa voce non ti sente. Oppure tocca lo schermo o metti la mano davanti. Nel primo secondo e mezzo di ogni frase, e con la voce di riserva del telefono, non ci riesce |
-| Si ferma a metà frase e poi **riprende** | Ha sentito una voce o della musica e ha controllato se era per lui |
+| Si ferma a metà frase e poi **riprende** | Ha sentito una voce o della musica e ha controllato se era per lui. Prima della 1.23 a volte era la sua stessa voce: aggiorna |
+| **Non capisce** quello che dico | Guarda gli occhi: se c'è l'onda ti sta ascoltando. Se Google ha finito le richieste gratuite del giorno capisce un computer di casa, che sbaglia di più, soprattutto con la TV accesa: avvicinati o parla più forte. Torna tutto normale il mattino dopo |
 | È cambiato e **non mi piace** | Plancia, pagina **Migliora**: togli la lezione sbagliata, o torna a una versione di prima |
 | Risponde solo con la faccia, senza voce | È negli orari di silenzio della notte: guarda «Di notte è muto» |
 
 **I suoi limiti:** funziona solo in casa, sul Wi-Fi. Parla solo italiano. Le risposte dipendono da Google e, se lo usi, da Claude: ogni tanto sono lenti.
-Le novità della 1.7 (il nome negli eventi, il riassunto del mattino, i suoni insegnati a voce) sono state provate con immagini e suoni registrati, non ancora a lungo con persone vere. La stanza, la luce per guardare e la voce naturale della 1.20 sono state provate dal telefono vero in una stanza sola, senza ancora parlarci a voce. Le ricerche della 1.22 sono state provate per iscritto, e il miglioramento notturno con giri comandati a mano: una notte intera da solo deve ancora passarla.
+Le novità della 1.7 (il nome negli eventi, il riassunto del mattino, i suoni insegnati a voce) sono state provate con immagini e suoni registrati, non ancora a lungo con persone vere. La stanza, la luce per guardare e la voce naturale della 1.20 sono state provate dal telefono vero in una stanza sola, senza ancora parlarci a voce. Le ricerche della 1.22 sono state provate per iscritto, e il miglioramento notturno con giri comandati a mano: una notte intera da solo deve ancora passarla. Le pause più lunghe e la voce sopra la sua, nella 1.23, sono state provate con voci artificiali.
 Un difetto del volto, dell'ascolto o della voce non lo sa correggere da solo: lì serve una persona.
 
 ## 📚 Per i più curiosi
