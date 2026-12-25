@@ -78,7 +78,9 @@ class Casa(private val pref: SharedPreferences, private val eventi: Eventi) {
     private var controllato = false                 // gli è già stato detto che non ha fatto niente
     private var pipeline: String? = null
     private var scorta: String? = null              // stessa cosa con un altro modello, che ha limiti suoi: entra quando il primo non risponde
-    private var scortaFino = 0L                     // fino a quando conviene partire da lei
+    private var scortaFino = 0L                     // fino a quando conviene partire da lei per le risposte
+    private var sttScortaFino = 0L                  // e per la trascrizione: servizi diversi, limiti diversi
+    private var daScorta = false                    // l'ultima domanda è andata a lei
     private var domanda = ""                        // testo del giro
     private var ripetuta = false                    // la domanda è già passata alla scorta
     private var agito = false                       // Gemini ha già toccato la casa: da qui non si ripete
@@ -219,7 +221,7 @@ class Casa(private val pref: SharedPreferences, private val eventi: Eventi) {
                 Diario.scrivi("trascrizione: ${d.optString("code")}")
                 gara.remove(id); fallite++; if (d.optString("code") == "stt-stream-failed") guasto = diScorta[id]
                 // limite del giorno finito: le prossime frasi partono subito dall'altro modello, senza un tentativo a vuoto ogni volta
-                if (d.optString("code") == "stt-stream-failed" && scorta != null && diScorta.remove(id) == (ora() < scortaFino)) scortaFino = if (ora() < scortaFino) 0L else ora() + 10 * 60_000
+                if (d.optString("code") == "stt-stream-failed" && scorta != null && diScorta.remove(id) == (ora() < sttScortaFino)) sttScortaFino = if (ora() < sttScortaFino) 0L else ora() + 10 * 60_000
                 val silenzio = d.optString("code") == "stt-no-text-recognized"
                 if (silenzio || gara.isEmpty() && (tentativi >= RISERVE || fallite >= 2)) { chiudiGiro(); eventi.finita(d.optString("code")) }
                 else if (gara.isEmpty()) { basta(); ui.removeCallbacks(riserva); riserva.run() }
@@ -415,6 +417,9 @@ class Casa(private val pref: SharedPreferences, private val eventi: Eventi) {
     }
 
     private fun chiedi(allaScorta: Boolean) {
+        // la scorta fa riscrivere le istruzioni a HA, e Claude rifiuta i suoi ragionamenti nati con quelle di prima (25/12/2026: errore 400)
+        if (daScorta && !allaScorta) conversazione = null
+        daScorta = allaScorta
         idGiro = invia("assist_pipeline/run", "start_stage" to "intent", "end_stage" to "intent",
             "input" to JSONObject().put("text", domanda), "pipeline" to (if (allaScorta) scorta else pipeline), "conversation_id" to conversazione, "timeout" to 60)
         ui.removeCallbacks(appesa); ui.postDelayed(appesa, 6000)
@@ -491,7 +496,7 @@ class Casa(private val pref: SharedPreferences, private val eventi: Eventi) {
     }
 
     /** La prima volta col modello che sta rispondendo, le riserve con l'altro. */
-    private fun trascrivi(altra: Boolean = scorta != null && Logica.altroModello(tentativi, ora() < scortaFino, guasto)) = invia("assist_pipeline/run", "start_stage" to "stt", "end_stage" to "stt",
+    private fun trascrivi(altra: Boolean = scorta != null && Logica.altroModello(tentativi, ora() < sttScortaFino, guasto)) = invia("assist_pipeline/run", "start_stage" to "stt", "end_stage" to "stt",
         "input" to JSONObject().put("sample_rate", 16000), "pipeline" to (if (altra) scorta else pipeline), "timeout" to 60).also { gara.add(it); if (scorta != null) diScorta[it] = altra }
     private fun ora() = System.currentTimeMillis()
 

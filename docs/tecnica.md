@@ -4,7 +4,7 @@ Per chi vuole cambiare il codice: file, prove e misure. Gli schemi e le formule 
 
 App Android in Kotlin, scritta da zero. L'idea viene da [Orbit](https://github.com/dinosaurmike/Orbit); il codice è tutto nostro.
 
-> Stato al 25/12/2026: versione 1.18 installata sul Note 8 e collegata a Home Assistant. **Da fare:** confermare l'interruzione con una persona vera a volume normale (al computer, su una registrazione vera, 9 dB e 5 voci su 6), taratura con le voci di casa
+> Stato al 25/12/2026: versione 1.19 installata sul Note 8 e collegata a Home Assistant. **Da fare:** confermare l'interruzione con una persona vera a volume normale (al computer, su una registrazione vera, 9 dB e 5 voci su 6), taratura con le voci di casa
 > sulla mensola vera (parola di attivazione e riconoscimento della voce), verso dello sguardo (destra/sinistra) da controllare.
 
 ## Come funziona
@@ -56,7 +56,7 @@ conferma i loro interruttori. Un tocco sullo schermo lo zittisce mentre parla. U
 viene rifiutata con un avviso sullo schermo, e resta valida la precedente.
 Se la voce di Google non parte entro 4 secondi, subentra quella del telefono.
 Se Google è sovraccarico, resta muto per 6 secondi o il limite gratuito del modello è finito, domanda e trascrizione passano da sole alla pipeline **Green Apple riserva**
-(risponde `gemini-3.5-flash-lite`, trascrive `gemini-3.5-transcribe`: gratuiti, limiti separati) e per dieci minuti si parte da quella.
+(risponde `gemini-3.5-flash-lite`, trascrive `gemini-3.5-transcribe`: gratuiti, limiti separati) e per dieci minuti si parte da quella: dalla 1.19 con due conti separati, uno per la trascrizione (`sttScortaFino`) e uno per le risposte (`scortaFino`). Tornando dalla riserva a Claude la conversazione ricomincia, se no dà errore 400 ([perché](ricerche/haiku.md)).
 La stessa frase non torna mai al modello che l'ha appena rifiutata (`Logica.altroModello`, dalla 1.15): prima, a limite finito, la prima frase ogni dieci minuti andava persa.
 Il limite gratuito è di **500 richieste al giorno per modello** e si azzera verso le 9: dalla 1.18 una frase ne usa una sola, per la trascrizione, di più quando è lenta (prima almeno due). Il 25/12/2026 l'ha finito un banco di prova da 347 domande.
  Se il primo modello aveva già toccato la

@@ -1,6 +1,6 @@
 # Claude Haiku al posto di Gemini per rispondere e guardare le foto
 
-Prove del 25/12/2026 (versione 1.18). La richiesta del proprietario: risposte e immagini migliori e più veloci, spendendo pochissimo.
+Prove del 25/12/2026 (versioni 1.18 e 1.19). La richiesta del proprietario: risposte e immagini migliori e più veloci, spendendo pochissimo.
 
 ## Com'è adesso
 
@@ -26,7 +26,7 @@ Dentro Home Assistant, con le istruzioni e i dispositivi veri, una frase alla vo
 **Senza ragionamento è più svelto di circa un secondo ma non va bene.** Con due regole in più nelle istruzioni gli errori sui dati spariscono, però 3 volte su 14 ha detto ad alta voce i suoi pensieri («Il messaggio arriva
 con la marca [ascolto], quindi devo decidere…»). Si è scelto quello che ragiona.
 
-**Non è più veloce di Gemini.** Lo stesso giorno, nelle chiacchierate vere, Gemini rispondeva in 1,0 s (mediana su 28), Haiku in circa 3 s nelle prime due frasi vere. Quello che si guadagna:
+**Non è più veloce di Gemini.** Lo stesso giorno, nelle chiacchierate vere, Gemini rispondeva in 1,0 s (mediana su 28), Haiku fra 1,1 e 3,2 s in cinque frasi dal telefono. Quello che si guadagna:
 
 - le risposte sono più precise, e due comandi in una frase vanno a segno (provato: due luci accese, spente entrambe);
 - **non si ferma più a fine quota**: quel pomeriggio tutti e due i modelli gratuiti di Gemini avevano finito le 500 richieste e il bot non capiva più niente;
@@ -37,6 +37,18 @@ Il confronto diretto con Gemini sulle stesse frasi manca: la quota era finita.
 **Foto**: 1,3 s per una foto di prova, 2,4 s dalla domanda alla risposta. Prima, con Gemini, 1,9 e 3,1 s nelle ultime due foto.
 
 **Provato e scartato**: togliere l'ora dalle istruzioni, perché cambia ogni minuto e il testo già letto non si riusa. In dodici frasi alternate nessun guadagno.
+
+## Il guasto della 1.18, corretto nella 1.19
+
+Il 25/12/2026 alle 16:41, a quota di Gemini finita, il bot ha ignorato due frasi e alla terza si è scusato. Haiku rispondeva «errore 400»: i suoi ragionamenti valgono solo finché le istruzioni della conversazione restano
+identiche. Home Assistant le tiene ferme finché risponde lo stesso agente, ma se in mezzo passa la riserva le riscrive, con l'ora nuova.
+
+Riprodotto con due conversazioni uguali, a minuto cambiato: quella passata dalla riserva dà errore, quella rimasta con Haiku continua. Dalla 1.19:
+
+- la quota finita sposta solo la **trascrizione** alla riserva, non più anche le risposte;
+- quando dalla riserva si torna ad Haiku comincia una conversazione nuova. Quello che si era detto poco prima si perde, i ricordi no.
+
+Provato dal telefono con tre domande scritte di seguito, a cavallo del minuto. La stessa prova parlata, con la quota finita, manca: il microfono del bot era spento.
 
 ## Quanto costa
 

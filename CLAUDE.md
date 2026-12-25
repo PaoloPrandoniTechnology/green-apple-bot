@@ -109,6 +109,7 @@ App Android (Kotlin, View/Canvas) per un Galaxy Note 8 su una mensola. Codice, p
   elencarli, non inventa, non confida a uno quello che ha detto un altro. Il nome di chi c'è va solo alla memoria e, con i suoi ricordi, a Gemini.
 - Gli agenti `Green Apple Haiku` (quello in uso), `Green Apple` e `Green Apple riserva` devono avere le stesse istruzioni.
 - Risponde **Claude Haiku 5.5 col ragionamento adattivo**, sforzo basso: senza ragionamento sbaglia i dati, risponde alla TV e dice i suoi pensieri ad alta voce. Misure: `docs/ricerche/haiku.md`. La trascrizione resta a Gemini.
+- **Mai far passare una conversazione da un altro agente e poi di nuovo a Claude**: errore 400. Si ricomincia con `conversazione = null`.
 - Voce: **Uomo 1 di Google**, scelta del proprietario; quella Samsung è solo di riserva (misurate nelle chiacchierate vere: Google parte dopo 0,5-0,8 s, Samsung dopo 0,04 s).
 - Prossimità accesa **solo mentre parla** (sempre accesa blocca il risveglio dello schermo sui Samsung).
 - Disegno leggero: sopra un core di processore il bot sente una chiamata su tre. Metà risoluzione, e si ridisegna solo se qualcosa si muove.

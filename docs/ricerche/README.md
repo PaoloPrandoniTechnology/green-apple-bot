@@ -14,7 +14,7 @@ Tutto quello che è stato studiato prima di costruire il robot, intero e con le 
 | [Riconoscere le canzoni](musica.md) | se il bot sente la musica, i servizi a confronto, le prove con Shazam, che cosa esce di casa | la versione 1.12 |
 | [La guardia](guardia.md) | eventi con foto e rumori, quanto tenerli, riconoscere i suoni, diretta, limiti di legge; chi era, dal viso e dai vestiti; il banco dei vetri | le versioni 1.5 e 1.7 |
 | [Insegnargli un suono](suoni.md) | due modi di riconoscere un suono preciso da tre esempi, misurati; quando essere sicuri e quando chiedere | la versione 1.6 |
-| [Claude Haiku al posto di Gemini](haiku.md) | tempi, errori e costi misurati, con e senza ragionamento; che cosa resta a Gemini | la versione 1.18 |
+| [Claude Haiku al posto di Gemini](haiku.md) | tempi, errori e costi misurati, con e senza ragionamento; che cosa resta a Gemini | le versioni 1.18 e 1.19 |
 | [Capire in che stanza è](stanza.md) | luce, telecamera, eco, Wi-Fi, Bluetooth e planimetria a confronto; quando può accendersi la luce | un progetto, da costruire |
 | [Una voce più naturale](voce.md) | se può avere la voce di Claude, le alternative e quanto ci mettono a partire | una proposta |
 | [Analisi completa della 1.5](analisi-1.5.md) | i difetti trovati, i tempi veri di risposta, dodici proposte in ordine di importanza | le correzioni della 1.6 e le novità della 1.7 |
