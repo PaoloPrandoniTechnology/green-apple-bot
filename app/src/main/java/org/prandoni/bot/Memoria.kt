@@ -60,6 +60,8 @@ class Memoria(private val pref: SharedPreferences, http: OkHttpClient) {
     /** Uno presentato a voce, coi colori del mantello se lo si vede. */
     fun animale(nome: String, colori: List<FloatArray>, poi: (Boolean) -> Unit) =
         chiama(calmo, "animali/esempio", JSONObject().put("nome", nome).put("colori", org.json.JSONArray(colori.map { c -> org.json.JSONArray(c.map { it.toDouble() }) }))) { poi(it != null) }
+    /** Che canzone è: l'audio va solo al server di casa, che manda a Shazam l'impronta. Null se il server non risponde. */
+    fun canzone(wav: ByteArray, chiesta: Boolean, poi: (JSONObject?) -> Unit) = chiama(calmo, "musica", JSONObject().put("audio", b(wav)).put("chiesta", chiesta), poi)
     fun identifica(id: Int, chi: String) = chiama(calmo, "guardia", JSONObject().put("id", id).put("chi", chi)) {}
     fun descrivi(id: Int, testo: String) = chiama(calmo, "guardia", JSONObject().put("id", id).put("testo", testo)) {}
 

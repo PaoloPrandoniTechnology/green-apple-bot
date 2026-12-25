@@ -321,6 +321,7 @@ class Casa(private val pref: SharedPreferences, private val eventi: Eventi) {
     fun animale(nome: String, colori: List<FloatArray>, poi: (Boolean) -> Unit) = if (finta) poi(true) else memoria.animale(nome, colori, poi)
     fun nuovoSuono(nome: String, poi: (Int) -> Unit) = memoria.nuovoSuono(nome, poi)
     fun frase(suono: Int, frase: String, poi: (Boolean) -> Unit) = memoria.frase(suono, frase, poi)
+    fun canzone(wav: ByteArray, chiesta: Boolean, poi: (JSONObject?) -> Unit) = memoria.canzone(wav, chiesta, poi)
     fun mattino(persona: String, poi: (String) -> Unit) = memoria.mattino(persona, poi)
     fun descrivi(id: Int, testo: String) = memoria.descrivi(id, testo)
 
@@ -548,6 +549,6 @@ class Casa(private val pref: SharedPreferences, private val eventi: Eventi) {
         private const val FOTO = "bot-foto.jpg"
         private const val SOSPESO = "input_text.bot_sospeso"
         val ENTITA = listOf(SOSPESO, "input_select.bot_volto", "input_select.bot_colore", "input_select.bot_voce", "input_select.bot_suono_risveglio", "input_select.bot_suono_nanna", "input_select.bot_suono_pensiero", "input_text.bot_parola", "input_number.bot_volume",
-            "input_number.bot_luminosita", "input_number.bot_riposo", "input_boolean.bot_microfono", "input_boolean.bot_telecamera", "input_boolean.bot_sottofondo", "input_boolean.bot_foto", "input_boolean.bot_sorveglia", "input_datetime.postazione_schermo_spegnimento", "input_datetime.postazione_schermo_accensione", "zone.home")          // di zone.home solo quanti sono in casa, mai dove
+            "input_number.bot_luminosita", "input_number.bot_riposo", "input_boolean.bot_microfono", "input_boolean.bot_telecamera", "input_boolean.bot_sottofondo", "input_boolean.bot_foto", "input_boolean.bot_sorveglia", "input_boolean.bot_musica", "input_datetime.postazione_schermo_spegnimento", "input_datetime.postazione_schermo_accensione", "zone.home")          // di zone.home solo quanti sono in casa, mai dove
     }
 }

@@ -273,6 +273,9 @@ with tempfile.TemporaryDirectory() as dove:
     # le due liste della plancia: un miagolio sta fra i suoni, e svuotarne una non tocca l'altra
     x = [s.eventi.aggiungi(d) for d in ({"tipo": "gatto", "testo": "ho sentito un gatto che miagola", "suono": 3}, {"tipo": "porta", "testo": "ho sentito una porta"})]
     assert [e["id"] for e in json.loads(leggi("eventi/0?cosa=visti"))["eventi"]] == [n] and [e["id"] for e in json.loads(leggi("eventi/0?cosa=sentiti"))["eventi"]] == x[::-1] and json.loads(leggi("eventi/0?cosa=sentiti"))["tutti"] == 2
+    s.eventi.db.execute("update guardia set foto=1"); foto = lambda: {e["foto"] for e in s.eventi.lista(cosa="sentiti")["eventi"]}
+    s.eventi.db.execute("update guardia set importanza=1"); assert foto() == {0} and {e["foto"] for e in s.eventi.lista(cosa="visti")["eventi"]} == {1}, "fra i suoni niente foto"
+    s.eventi.db.execute("update guardia set importanza=3"); assert foto() == {1}, "un vetro rotto la foto la tiene"
     assert s.eventi.cancella(cosa="sentiti") == 2 and s.eventi.lista()["tutti"] == 1
     try: leggi("eventi/99/foto"); assert False
     except urllib.error.HTTPError as e: assert e.code == 404
@@ -347,6 +350,23 @@ with tempfile.TemporaryDirectory() as dove:
         ora[0] = time.mktime((2027, 2, g, 7, 10, 0, 0, 0, -1)); an.visto(luna)
     assert an.solito(luna) == [7] and "di solito passa verso le 7" in m.ricorda("Anna", "quando passa Luna?", "v9")
     an.cambia(romeo, {"nome": "Romeone"}); assert "aspirapolvere" in m.ricorda("Anna", "di che cosa ha paura Romeone?", "v10"); m.dimentica(an.togli(romeo)); assert "aspirapolvere" not in m.ricorda("Anna", "di che cosa ha paura Romeone?", "v11") and an.lista(True)[0]["nome"] == "Birba"
+# ---- le canzoni
+import musica as mu, riconosci as ri
+with tempfile.TemporaryDirectory() as dove:
+    q = mu.Musica(m.db, dove, lambda: ora[0]); x = {"chiave": "1", "titolo": "Volare", "artista": "Tizio", "album": "Uno", "anno": "1958", "copertina": ""}; y = x | {"chiave": "2", "titolo": "Altra"}
+    assert q.ricordo("che canzone era quella di prima?") == "non hai ancora riconosciuto nessuna canzone."
+    assert q.sentita(x, False) == {"stato": "forse"} and q.lista()["tutte"] == 0
+    ora[0] += 20; assert q.sentita(x, False) == {"stato": "forse"}, "troppo presto: può essere una pubblicità"
+    ora[0] += 20; r = q.sentita(x, False); assert r["stato"] == "salvata" and r["manca"], r
+    ora[0] += 150; assert q.sentita(x, False)["id"] == r["id"] and [c["volte"] for c in q.lista()["canzoni"]] == [1], "sta ancora suonando"
+    ora[0] += 700; assert q.sentita(x, False) == {"stato": "forse"}; ora[0] += 40; q.sentita(x, False); assert q.lista()["canzoni"][0]["volte"] == 2
+    q.sentita(y, False); ora[0] += 40; assert q.sentita(x, False) == {"stato": "forse"} and q.lista()["tutte"] == 1, "due diverse non si confermano a vicenda"
+    assert q.sentita(y, True)["stato"] == "salvata" and [c["titolo"] for c in q.lista()["canzoni"]] == ["Altra", "Volare"], "chiesta a voce: subito"
+    q.copertina(r["id"], jpg_vero := b"\xff\xd8x"); assert q.file(r["id"]) == ("image/jpeg", jpg_vero) and not q.sentita(x, True)["manca"] and q.file(99) is None
+    assert "«Volare» di Tizio" in q.ricordo("Che canzone hai sentito ieri?") and q.ricordo("mi piace la musica") == "" and q.ricordo("che tempo fa oggi?") == ""
+    assert q.togli(r["id"]) == 1 and q.file(r["id"]) is None and q.togli() == 1 and q.lista() == {"canzoni": [], "tutte": 0}
+    assert mu.scarica("http://is1.mzstatic.com/a.jpg") is mu.scarica("https://mzstatic.com.esempio.it/a.jpg") is mu.scarica("file:///etc/passwd") is None and mu.riconosci(b"niente") is None
+assert ri.scegli({"matches": []}) == {} and ri.scegli({"track": {"key": 7, "title": "T", "subtitle": "A", "sections": [{"type": "SONG", "metadata": [{"title": "Album", "text": "B"}, {"title": "Released", "text": "2001"}]}]}}) == {"chiave": "7", "titolo": "T", "artista": "A", "album": "B", "anno": "2001", "copertina": ""}
 print("esempio di nota:", k.nota("Marco", "w6")); print("prove superate")
 
 if "peso" in sys.argv:

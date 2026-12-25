@@ -9,7 +9,7 @@
 ![Android 9 o più nuovo](https://img.shields.io/badge/Android-9%20o%20pi%C3%B9%20nuovo-3DDC84?logo=android&logoColor=white)
 ![Home Assistant](https://img.shields.io/badge/Home%20Assistant-necessario-18BCF2?logo=homeassistant&logoColor=white)
 ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-piano%20gratuito-8E75B2?logo=googlegemini&logoColor=white)
-![Versione 1.11](https://img.shields.io/badge/versione-1.11-6cc04a)
+![Versione 1.12](https://img.shields.io/badge/versione-1.12-6cc04a)
 
 **[Perché è speciale](#-perché-è-speciale)** · **[Una giornata con lui](#-una-giornata-con-lui)** · **[È vivo](#-è-vivo)** · **[Ti conosce](#-ti-conosce)** · **[Lavora per te](#-lavora-per-te)** · **[I volti](#-i-suoi-volti)** · **[Come si usa](#-come-si-usa)** · **[I comandi](#-i-comandi)** · **[Come funziona](#-come-funziona)** · **[Per gli smanettoni](#-per-gli-smanettoni)** · **[Privacy](#-la-tua-privacy)** · **[Installalo](#-installalo-a-casa-tua)** · **[Problemi](#-se-qualcosa-non-va)**
 
@@ -31,6 +31,7 @@ Lo appoggi su una mensola, collegato alla corrente, e sullo schermo si aprono **
 | 🙂 **Sa chi sei** | Ti riconosce dal viso e dalla voce, ti saluta per nome e si ricorda che cosa gli hai raccontato 🧩 |
 | 💡 **Comanda la casa** | Luci, prese, televisione, riscaldamento. Per le cose delicate, come un cancello, aspetta il tuo sì |
 | 🔔 **Impara i suoni di casa** 🧩 | Gli insegni il citofono o il forno: quando li sente ti avvisa sul telefono |
+| 🎶 **Riconosce le canzoni** 🧩 | «Che canzone è?», e ti dice titolo e artista. Quelle che sente da solo le segna, con la copertina |
 | 🛡 **Fa la guardia** 🧩 | Segna chi è passato, dice chi era se lo conosce, e al mattino ti racconta la notte |
 | 🐈 **I tuoi animali sono di famiglia** 🧩 | Li riconosce, non dimentica i loro nomi e sa dirti quando li ha visti |
 | 🍝 **Capisce che cosa vede** | Il piatto che hai davanti, che cosa c'è nel frigorifero |
@@ -170,6 +171,14 @@ Ogni reazione può valere sempre, **solo se non c'è nessuno in casa** o **solo 
 
 *Serve la guardia accesa.*
 
+### Riconosce le canzoni 🧩
+
+- **Chiediglielo**: «**che canzone è?**», «che canzone stai sentendo?», «chi la canta?». Ascolta qualche secondo e ti dice titolo, artista e album.
+- **Fa anche da solo**: a riposo, con la guardia accesa, se sente una canzone la segna nella pagina **Musica**. Solo se la riconosce due volte a distanza di mezzo minuto, così non segna pubblicità e sigle.
+- **Poi se le ricorda**: «che canzoni hai sentito oggi?».
+
+L'audio non viene mai salvato. Usa Shazam in modo non ufficiale: se un giorno smettesse di rispondere, tutto il resto continua a funzionare. All'inizio è spento: si accende nella pagina Musica.
+
 ### Fa la guardia 🧩
 
 Con l'interruttore **Guardia** acceso, quando è a riposo guarda e ascolta. Se succede qualcosa di importante lo segna, con una foto o con il rumore: una persona che passa, uno
@@ -296,9 +305,13 @@ Volto, colore, voce, nome, volume e luminosità si cambiano anche **a voce**: «
 
 <p align="center"><img src="docs/schermate/plancia-gatti.png" width="560" alt="La pagina Gatti con dati e disegni inventati: un gatto da riconoscere, la scheda di Luna, i suoi passaggi con le foto e i tasti Giusto e Sbagliato"></p>
 
-**Suoni** 🧩: tutto quello che ha sentito, da riascoltare e correggere, e solo quello; poi i suoni che riconosce da solo, quelli che gli hai insegnato, e che cosa fare quando li sente.
+**Suoni** 🧩: tutto quello che ha sentito, da riascoltare e correggere, e solo quello; poi i suoni che riconosce da solo, quelli che gli hai insegnato, e che cosa fare quando li sente. Accanto ai suoni c'è la foto solo se sono importanti, come un vetro rotto.
 
 <p align="center"><img src="docs/schermate/plancia-suoni.png" width="820" alt="La pagina Suoni: i suoni sentiti, quelli che riconosce e le istruzioni per insegnarne uno"></p>
+
+**Musica** 🧩: le canzoni che ha riconosciuto, dalla più recente, con copertina, album e quante volte le ha sentite. Si cancellano una alla volta o tutte.
+
+<p align="center"><img src="docs/schermate/plancia-musica.png" width="640" alt="La pagina Musica con canzoni inventate: copertina, titolo, artista, album e ora"></p>
 
 **Assistente**: timer, promemoria e gli ultimi avvisi della casa.
 
@@ -394,6 +407,7 @@ Un robot con microfono e telecamera merita risposte chiare.
 |---|---|
 | 📷 **Immagini della telecamera** | Restano nel telefono, tranne nei tre casi qui sotto |
 | 🛡 **Foto e rumori della guardia** (se la accendi) | Su un computer di casa. Li vedono e li cancellano solo gli adulti di casa. Mai le voci |
+| 🎶 **Canzoni** (se lo accendi) | **Va a Shazam**, su internet, solo un'impronta del suono: non si può riascoltare. L'audio non viene salvato; titoli e copertine stanno su un computer di casa |
 | 📡 **Diretta** (se qualcuno la apre) | Passa da Home Assistant a chi guarda. Non viene registrata, e sul volto compare «IN DIRETTA» |
 | 🖼 **Foto a Gemini** (se lo accendi) | **Va a Google** una foto, coi visi coperti, quando gli chiedi che cosa vede o per descrivere un evento. Le foto mandate da Telegram non hanno i visi coperti |
 | 😴 **Quello che dici mentre dorme** | Resta nel telefono finché non dici il suo nome |
@@ -506,6 +520,7 @@ A questo punto funziona già: ti riconosce, chiacchiera e comanda la casa. Con i
    ```
 
    Crea da solo un piccolo container e in meno di un minuto è pronto. Su un Raspberry Pi o un altro Debian l'ultima riga diventa `sudo bash installa.sh 192.168.1.10`.
+   Vuoi anche che riconosca le canzoni? Scrivi `MUSICA=si` davanti: `MUSICA=si bash proxmox.sh 192.168.1.10`, oppure `sudo MUSICA=si bash installa.sh 192.168.1.10`.
    Alla fine scrive la riga `memoria.url=…`: ti serve al punto 5.
 2. **L'agente che legge le conversazioni.** Nell'integrazione Google Gemini aggiungi un agente di conversazione:
    - nome: `Green Apple memoria`
@@ -522,8 +537,9 @@ A questo punto funziona già: ti riconosce, chiacchiera e comanda la casa. Con i
    | [`guardia.yaml`](home-assistant/guardia.yaml) | `packages/bot_guardia.yaml` |
    | la cartella [`bot_occhi`](home-assistant/bot_occhi/) | `custom_components/bot_occhi` |
    | [`bot-occhi.js`](home-assistant/bot_occhi/bot-occhi.js) | `www/bot-occhi.js` |
+   | [`bot-musica.js`](home-assistant/bot_occhi/bot-musica.js) | `www/bot-musica.js` |
 
-   Nei primi due metti l'indirizzo della memoria al posto di `INDIRIZZO` e `INDIRIZZO-DELLA-MEMORIA`. In **Impostazioni → Plance → ⋮ → Risorse** aggiungi `/local/bot-occhi.js` come **modulo JavaScript** (se non vedi Risorse,
+   Nei primi due metti l'indirizzo della memoria al posto di `INDIRIZZO` e `INDIRIZZO-DELLA-MEMORIA`. In **Impostazioni → Plance → ⋮ → Risorse** aggiungi `/local/bot-occhi.js` e `/local/bot-musica.js`, ognuno come **modulo JavaScript** (se non vedi Risorse,
    attiva la modalità avanzata nel tuo profilo). Poi riavvia Home Assistant.
 4. **Chi può vedere gli eventi.** Solo gli utenti collegati a una **persona** di Home Assistant. Per la diretta anche l'utente del bot deve essere collegato a una persona, e amministratore.
 5. **Dillo all'app.** In `local.properties` aggiungi la riga che ti ha dato l'installazione, poi premi di nuovo **Run**:
@@ -553,6 +569,8 @@ Comandi, copie di sicurezza e come cambiare telefono: [guida della memoria](memo
 | A un certo punto smette di rispondere | Forse sono finite le richieste gratuite di Gemini per oggi. Tornano il giorno dopo |
 | Non ricorda niente, o la plancia dice che **la memoria non risponde** | Controlla che il suo computer sia acceso e che gli indirizzi siano giusti in `local.properties` e nei due file. Ricorda solo le persone che riconosce |
 | Le carte degli eventi o dei suoni danno errore | Manca la risorsa `/local/bot-occhi.js`: passo 5, punto 3. Poi ricarica la pagina |
+| «Che canzone è?» e dice che non riesce a cercarla | Il riconoscimento non è installato (passo 5, `MUSICA=si`), oppure gli hai chiesto troppe canzoni di fila: riprova fra qualche minuto |
+| Telecamera e Suoni mostrano la stessa lista | L'app di Home Assistant è rimasta aperta con la carta vecchia: chiudila e riaprila |
 | Risponde solo con la faccia, senza voce | È negli orari di silenzio della notte: guarda «Di notte è muto» |
 
 **I suoi limiti:** funziona solo in casa, sul Wi-Fi. Parla solo italiano. Le risposte dipendono dai server gratuiti di Google, che ogni tanto sono lenti.
@@ -578,7 +596,7 @@ Prima di costruire ogni pezzo si è studiato come farlo. Per il carattere sono s
 - [Riconoscere cose, gatti e cibo](docs/ricerche/vista.md): che cosa si capisce nel telefono, che cosa serve mandare a Google, le prove.
 - [Gli animali di casa](docs/ricerche/gatti.md): perché dimenticava i nomi dei gatti, come li riconosce, le prove e quando avvisare.
 - [Ascoltare nel rumore](docs/ricerche/ascolto-nel-rumore.md): perché perdeva le domande con la televisione accesa, perché un filtro antirumore peggiora le cose, le soglie e le prove.
-- [Riconoscere le canzoni](docs/ricerche/musica.md): se il bot sente la musica e quale servizio può dirgli il titolo. È uno studio, la funzione non c'è ancora.
+- [Riconoscere le canzoni](docs/ricerche/musica.md): se il bot sente la musica, i servizi a confronto, quante ne riconosce Shazam a volume bassissimo e che cosa esce di casa.
 - [La guardia](docs/ricerche/guardia.md): che cosa vale un ricordo, come si riconoscono i rumori, i limiti di legge e le misure, comprese quelle deludenti.
 - [Insegnargli un suono](docs/ricerche/suoni.md): come riconosce proprio il tuo citofono, i due metodi provati e quante volte sbaglia.
 - [L'analisi completa della 1.5](docs/ricerche/analisi-1.5.md): tutti i difetti trovati, i tempi veri di risposta e come può migliorare.

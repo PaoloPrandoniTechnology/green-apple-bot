@@ -1,6 +1,7 @@
 #!/bin/bash
 # Installa o aggiorna la memoria su un computer Debian, Ubuntu o Raspberry Pi OS. I ricordi non si toccano.
 # Uso, da questa cartella: sudo bash installa.sh INDIRIZZO_DI_HOME_ASSISTANT     (per esempio 192.168.1.10)
+# Per riconoscere anche le canzoni (serve internet, circa 60 MB): sudo MUSICA=si bash installa.sh INDIRIZZO. Una volta sola, poi resta.
 set -euo pipefail
 cd "$(dirname "$0")"
 casa=${1:-}
@@ -12,6 +13,10 @@ id memoria >/dev/null 2>&1 || useradd -r memoria
 install -d /opt/memoria
 install -d -o memoria -g memoria -m 700 /opt/memoria/dati /copie
 install -m 644 ./*.py /opt/memoria/
+if [ "${MUSICA:-}" = si ]; then          # se non riesce tutto il resto funziona lo stesso
+  { dpkg -s python3-venv >/dev/null 2>&1 || { apt-get update -qq; DEBIAN_FRONTEND=noninteractive apt-get install -y -qq python3-venv >/dev/null; }
+    python3 -m venv /opt/memoria/shazam && /opt/memoria/shazam/bin/pip install -q --no-cache-dir --only-binary :all: shazamio==0.9.0; } || { rm -rf /opt/memoria/shazam; echo "Attenzione: il riconoscimento delle canzoni non si è installato."; }
+fi
 sed "s/^Environment=CASA=.*/Environment=CASA=$casa/" memoria-bot.service > /etc/systemd/system/memoria-bot.service
 systemctl daemon-reload
 systemctl enable -q memoria-bot

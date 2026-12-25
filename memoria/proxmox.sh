@@ -1,7 +1,7 @@
 #!/bin/bash
 # Dal Proxmox, in questa cartella: crea un container Debian piccolo piccolo e ci installa la memoria.
 # Uso: bash proxmox.sh INDIRIZZO_DI_HOME_ASSISTANT [INDIRIZZO_DEL_CONTAINER/24 GATEWAY]     senza indirizzo lo dà il router (DHCP)
-# Se servono: PONTE=vmbr1 DISCO=local-zfs MODELLI=local bash proxmox.sh …
+# Per riconoscere anche le canzoni: MUSICA=si bash proxmox.sh …     Se servono: PONTE=vmbr1 DISCO=local-zfs MODELLI=local bash proxmox.sh …
 set -euo pipefail
 cd "$(dirname "$0")"
 casa=${1:-}; ip=${2:-dhcp}; gw=${3:-}
@@ -19,5 +19,5 @@ pct create "$id" "$modello" --hostname memoria-bot --memory 256 --swap 256 --cor
 pct start "$id"
 for _ in $(seq 30); do pct exec "$id" -- getent hosts deb.debian.org >/dev/null 2>&1 && break; sleep 2; done
 tar c ./*.py installa.sh memoria-bot.service | pct exec "$id" -- bash -c 'mkdir -p /root/memoria-bot && tar x -C /root/memoria-bot'
-pct exec "$id" -- bash /root/memoria-bot/installa.sh "$casa"
+pct exec "$id" -- env MUSICA="${MUSICA:-}" bash /root/memoria-bot/installa.sh "$casa"
 echo "Container $id. Per aggiornare: copia i file nuovi e rilancia installa.sh dentro il container."

@@ -126,6 +126,19 @@ flowchart TD
 - **Chi era.** Prima il viso. Se non si vede, il colore dei vestiti di chi è stato riconosciuto da poco: resta solo nella memoria del telefono per 4 ore, e la frase comincia con «credo».
 - **La diretta** è un WebSocket che passa da Home Assistant. Se la plancia smette di farsi viva per 25 secondi, l'app chiude da sola.
 
+## Le canzoni
+
+```mermaid
+flowchart LR
+    MI["Microfono:<br/>12 secondi in memoria"] --> CH{"Gliel'hanno chiesto,<br/>o suona musica<br/>e nessuno parla?"}
+    CH -- "sì" --> SE["Server di casa:<br/>calcola l'impronta"]
+    SE -- "solo l'impronta" --> SH["Shazam"]
+    SH --> DU{"Chiesta, o ritrovata<br/>dopo 35 secondi?"}
+    DU -- "sì" --> MU[("Titolo, artista,<br/>album, copertina")]
+```
+
+L'audio non viene mai scritto. Metodo e misure: [riconoscere le canzoni](ricerche/musica.md).
+
 ## I suoni insegnati
 
 Due secondi di suono diventano 62 × 117 numeri: quanto è forte ogni nota, istante per istante. Un suono nuovo si confronta con gli esempi, giusti e sbagliati:

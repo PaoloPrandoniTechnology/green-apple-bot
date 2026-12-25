@@ -8,3 +8,6 @@ input_boolean:
   bot_sorveglia:
     name: Guardia
     icon: mdi:shield-search
+  bot_musica:          # a Shazam va solo l'impronta del suono, mai l'audio
+    name: Riconosce le canzoni
+    icon: mdi:music

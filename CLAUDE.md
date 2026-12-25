@@ -76,13 +76,21 @@ App Android (Kotlin, View/Canvas) per un Galaxy Note 8 su una mensola. Codice, p
 
 ## Impara i suoni di casa (richiesta del proprietario, 24/12/2026)
 
-- **Visti e sentiti mai insieme** (richiesta del proprietario, 25/12/2026): la vista Suoni mostra solo i suoni, la vista Telecamera solo quello che ha visto. Le canzoni, quando ci saranno, avranno una scheda loro.
+- **Visti e sentiti mai insieme** (richiesta del proprietario, 25/12/2026): la vista Suoni mostra solo i suoni, la vista Telecamera solo quello che ha visto. Fra i suoni niente foto della telecamera, tranne per gli eventi importanti: con le foto le due liste sembravano la stessa.
 - In plancia (vista Suoni): elenco dei suoni riconosciuti, insegnamento, reazione precisa per ogni suono (per esempio: citofono → notifica a chi si vuole).
 - **Non deve sbagliarsi**, e deve affinarsi a ogni esempio: se è sicuro reagisce, se è in dubbio **chiede e non fa niente**. Ogni risposta diventa un esempio, giusto o sbagliato.
 - Una reazione non può mai toccare cose delicate: un suono si può imitare. Il controllo sta in `bot_occhi`, non nella plancia.
 - Se cambi note o soglie (`Campioni.kt`) rifai il banco di `CampioniTest`; `Note.NOTE` e `IMPRONTA` in `suoni.py` devono coincidere. Metodo e misure: `docs/ricerche/suoni.md`.
 - **Nelle prove con suoni finti cancella subito gli eventi nati dalla prova**: uno è stato scambiato per un citofono vero.
 - Le icone delle plance devono esistere in Home Assistant (`/static/mdi/iconMetadata.json`), se no compare una segnalazione.
+
+## Riconosce le canzoni (richieste del proprietario, 25/12/2026)
+
+- Se glielo chiedono dice titolo e artista; se sente una canzone da solo la segna in una **scheda sua**, Musica, mai fra gli altri suoni.
+- L'audio non si salva mai e fuori casa va solo l'impronta. Nel diario mai quale canzone. Se qualcuno parla, da solo non chiede niente.
+- ShazamIO è l'unica dipendenza del server, approvata dal proprietario, e facoltativa: senza, il resto funziona.
+- Shazam rifiuta chi domanda troppo in fretta (dalla quarta domanda di fila): non accorciare le attese di `Pazienza`. Metodo e misure: `docs/ricerche/musica.md`.
+- Dopo le prove cancella le canzoni nate dalla prova.
 
 ## Vincoli tecnici
 
@@ -109,7 +117,7 @@ App Android (Kotlin, View/Canvas) per un Galaxy Note 8 su una mensola. Codice, p
    Aggiorna `README.md` (cosa fa e come si usa), `docs/tecnica.md` (come è fatto) e, se cambia l'aspetto, le schermate in `docs/schermate/` fatte dal telefono vero.
 3. Commit nella repo `domotica-casa` (cartella `08-bot/`) e pubblicazione in `green-apple-bot`: comandi nel `CLAUDE.md` di `domotica-casa`.
    La repo del bot è una copia: non si modifica direttamente lì.
-4. Se cambiano in Home Assistant, aggiorna le copie in `home-assistant/`: `bot.yaml`, `istruzioni.txt` (agente Green Apple), `plancia.yaml`, la cartella `bot_occhi` (se cambia `bot-occhi.js` alza il numero `?v=` della risorsa). Niente di personale lì dentro.
+4. Se cambiano in Home Assistant, aggiorna le copie in `home-assistant/`: `bot.yaml`, `istruzioni.txt` (agente Green Apple), `plancia.yaml`, la cartella `bot_occhi` (se cambia `bot-occhi.js` o `bot-musica.js` alza il numero `?v=` della sua risorsa). Niente di personale lì dentro.
 5. Gli indirizzi di casa stanno solo in `local.properties` (`casa.url`, `memoria.url`), mai nel codice o nei documenti: la repo è pubblica.
    Nel riflesso degli occhi si può riconoscere un viso: guardare ogni schermata prima di pubblicarla.
 6. La repo è pubblica: nomi, orari, avvisi e foto di casa si coprono **prima** di fotografare la plancia, e si riguarda ogni immagine intera, bordi compresi.

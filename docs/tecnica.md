@@ -4,7 +4,7 @@ Per chi vuole cambiare il codice: file, prove e misure. Gli schemi e le formule 
 
 App Android in Kotlin, scritta da zero. L'idea viene da [Orbit](https://github.com/dinosaurmike/Orbit); il codice è tutto nostro.
 
-> Stato al 25/12/2026: versione 1.11 installata sul Note 8 e collegata a Home Assistant. **Da fare:** taratura con le voci di casa
+> Stato al 25/12/2026: versione 1.12 installata sul Note 8 e collegata a Home Assistant. **Da fare:** taratura con le voci di casa
 > sulla mensola vera (parola di attivazione e riconoscimento della voce), verso dello sguardo (destra/sinistra) da controllare.
 
 ## Come funziona
@@ -164,6 +164,16 @@ Metodo e misure: [insegnargli un suono](ricerche/suoni.md).
 - Eventi di Home Assistant: `bot_impara` (id, 0 = smetti), `bot_imparo` (a che punto è), `bot_suoni` (rileggi l'elenco), `bot_suono` (riconosciuto). La carta è `custom:bot-suoni`, nello stesso `bot-occhi.js`.
 - Prove (versione debug): `--es impara <id>` e poi `--es senti file.wav` con `file.wav` in `files/frasi`. Se cambi le note o le soglie rifai il banco: `BANCO=cartella ./gradlew testDebugUnitTest --tests '*CampioniTest*'`.
 
+## Le canzoni (dalla 1.12)
+
+Scelte e misure: [riconoscere le canzoni](ricerche/musica.md).
+
+- `Musica.kt`: `Musica` tiene gli ultimi 12 secondi del microfono, solo in memoria e solo con `input_boolean.bot_musica` acceso (non mentre il bot parla); `Suona` decide dai voti di `Rumori` se c'è musica e nessuno parla; `Pazienza` dice quanto aspettare fra una domanda e l'altra.
+- A richiesta: `Logica.canzone` riconosce la domanda nel telefono, senza Gemini, e solo da chi è `fidato()`. Ascolta altri 5 secondi in silenzio, e se non la trova riprova una volta. Le canzoni di prima («che canzone era?») sono ricordi: le racconta Gemini con la nota di `ricordo` in `musica.py`.
+- Server: `/musica` riceve il WAV e lancia `riconosci.py` in un processo a parte, col Python di `/opt/memoria/shazam` (ShazamIO 0.9.0, circa 40 MB, solo se installato con `MUSICA=si`), **fuori dal blocco** del database. `musica.py` conferma, toglie i doppioni e scarica la copertina, solo da `mzstatic.com`.
+- Plancia: carta `custom:bot-musica` in `bot-musica.js` (un file suo, con il suo `?v=`), dati da `/api/bot_occhi/musica/…`.
+- Nel diario solo «musica: forse», «salvata», «ignota» o «guasto», mai quale. Prove: `--es senti musica.wav`, poi `--es scrivi "Che canzone è?"`; alla fine cancella dalla plancia le canzoni di prova.
+
 ## Chi era, che suono è, il mattino (dalla 1.7)
 
 - **Chi era**: `Vedetta` scrive il nome se il viso è fra quelli salvati, anche piccolo (`Volti.LONTANO`). Mentre il viso è riconosciuto, `Vestiti` tiene i colori di busto e gambe: solo in memoria, 4 ore, 20 minuti se nero o grigio.
@@ -185,8 +195,9 @@ Metodo e misure: [insegnargli un suono](ricerche/suoni.md).
 - **A voce**: «metti la barra di Supercar», «diventa azzurro», «cambia voce», «parla più piano», «da oggi ti chiami…».
 - **Dalla plancia** Green Apple di Home Assistant (`/bot-casa`): volto (Occhi, Occhi e bocca, Bocca, Supercar), colore, nome,
   parola di attivazione, volume, luminosità, secondi prima di dormire, interruttori di microfono, telecamera e sottofondo.
-  Viste, dal 25/12/2026: Green Apple (come sta, interruttori, ultime cose viste e sentite, timer), Telecamera (indirizzo `guardia`, com'era prima, così gli avvisi già arrivati si aprono), Suoni, Gatti, Assistente, Carattere, Impostazioni.
+  Viste, dal 25/12/2026: Green Apple (come sta, interruttori, ultime cose viste e sentite, timer), Telecamera (indirizzo `guardia`, com'era prima, così gli avvisi già arrivati si aprono), Suoni, Musica, Gatti, Assistente, Carattere, Impostazioni.
   **Visti e sentiti sono liste separate**: opzione `solo: visti` o `solo: sentiti` della carta `bot-occhi` (`quanti: 3` per le ultime), che diventa `GET /eventi/N?cosa=…` nel server. Il filtro sta nel server (`COSE` in `eventi.py`), così numero e pagine tornano; un miagolio sta fra i suoni.
+  Fra i suoni `lista` toglie la foto sotto l'importanza 3: con le foto le due liste sembravano la stessa (segnalato dal proprietario il 25/12/2026). Una pagina rimasta aperta con la carta vecchia ignora `solo` e mostra tutto: va ricaricata.
   «Cancella tutto» toglie solo la lista che si guarda. Le immagini della plancia nel README sono disegnate dalla carta vera con dati inventati, non fotografate in casa.
 
 Le voci sono in [`home-assistant/bot.yaml`](../home-assistant/bot.yaml); a voce le cambia `script.bot_imposta`, esposto ad Assist.
@@ -281,6 +292,7 @@ Con una lista di 170 parole comuni i falsi sparivano, ma si perdeva anche la chi
 | `Cose.kt` | persone, gatti e oggetti nelle immagini; copre i visi nelle foto |
 | `Rumori.kt` | riconosce i rumori della guardia e scarta quelli con delle voci |
 | `Campioni.kt` | riconosce i suoni insegnati, confrontando le note |
+| `Musica.kt` | gli ultimi secondi per riconoscere una canzone, e quando chiedere |
 | `Vedetta.kt` | decide che cosa, fra quello che vede e sente, è un evento |
 | `Guardia.kt` | servizio che tiene acceso il bot, e diario su file |
 | `Logica.kt` | conti provati da `LogicaTest.kt` |

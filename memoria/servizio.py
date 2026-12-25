@@ -3,6 +3,7 @@ import base64, glob, json, os, secrets, sqlite3, struct, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from eventi import COSE, Eventi
 from memoria import Memoria
+from musica import Musica, riconosci, scarica
 from suoni import Suoni
 
 DATI = os.environ.get("MEMORIA", "/opt/memoria/dati")
@@ -14,7 +15,8 @@ ultima = ["mai"]          # ultima copia riuscita da quando è acceso
 mem = Memoria(os.path.join(DATI, "memoria.db"))
 eventi = Eventi(mem.db, os.path.join(COPIE, "eventi"))          # foto e rumori sul disco grande
 suoni = Suoni(mem.db, os.path.join(COPIE, "suoni"), eventi)
-PLANCIA = ("/calma", "/indietro", "/eventi/cancella", "/eventi/pesa", "/eventi/etichetta", "/suoni/nuovo", "/suoni/cambia", "/suoni/togli", "/suoni/esempio/togli", "/animali/nuovo", "/animali/cambia", "/animali/togli", "/animali/etichetta", "/animali/assenti")
+musica = Musica(mem.db, os.path.join(COPIE, "musica"))
+PLANCIA = ("/calma", "/canzoni/togli", "/indietro", "/eventi/cancella", "/eventi/pesa", "/eventi/etichetta", "/suoni/nuovo", "/suoni/cambia", "/suoni/togli", "/suoni/esempio/togli", "/animali/nuovo", "/animali/cambia", "/animali/togli", "/animali/etichetta", "/animali/assenti")
 CASA = os.environ.get("CASA", "")          # indirizzo di Home Assistant: solo da lì, senza chiave, si vede e si rimette a posto il carattere
 
 
@@ -50,6 +52,11 @@ class Servizio(BaseHTTPRequestHandler):
                 f = suoni.audio(pezzi[1]) if len(pezzi) == 2 else None
                 l = suoni.lista() if len(pezzi) == 1 else None
             return self.manda(200, l) if l else self.manda(200, f[1], f[0]) if f else self.manda(404, {})
+        if pezzi[0] in ("canzoni", "copertina") and len(pezzi) == 2 and pezzi[1].isdecimal():
+            with blocco:
+                l = musica.lista(int(pezzi[1])) if pezzi[0] == "canzoni" else None
+                f = None if l else musica.file(pezzi[1])
+            return self.manda(200, l) if l else self.manda(200, f[1], f[0]) if f else self.manda(404, {})
         if self.path == "/animali":
             with blocco:
                 l = {"animali": mem.animali.lista(), "dubbi": mem.animali.dubbi()}
@@ -62,7 +69,7 @@ class Servizio(BaseHTTPRequestHandler):
 
     def do_POST(self):
         lunga = self.headers.get("Content-Length") or "0"
-        if not lunga.isdecimal() or int(lunga) > (3_000_000 if self.path in ("/guardia", "/suoni/esempio") else 200_000):
+        if not lunga.isdecimal() or int(lunga) > (3_000_000 if self.path in ("/guardia", "/suoni/esempio", "/musica") else 200_000):
             self.close_connection = True
             return self.manda(413, {})
         with blocco:
@@ -85,7 +92,9 @@ class Servizio(BaseHTTPRequestHandler):
                     return self.manda(200, {"chiave": buona})
                 if not plancia and not os.path.exists(USATA):
                     open(USATA, "w").close()
-                esito = self.fai(json.loads(corpo or b"{}"))
+                esito = None if self.path == "/musica" else self.fai(json.loads(corpo or b"{}"))
+            if esito is None:
+                esito = self.canzone(json.loads(corpo))
             self.manda(200, esito)
         except (ValueError, KeyError, TypeError, AttributeError, OverflowError, RecursionError, struct.error) as e:
             self.manda(400, {"errore": type(e).__name__})
@@ -93,11 +102,22 @@ class Servizio(BaseHTTPRequestHandler):
             print("errore:", type(e).__name__, flush=True)
             self.manda(500, {})
 
+    def canzone(self, d):
+        """Fuori dal blocco: Shazam risponde in qualche secondo, e intanto il bot deve poter ricordare. L'audio non tocca mai il disco."""
+        c = riconosci(base64.b64decode(d["audio"], validate=True))
+        if not c:
+            return {"stato": "ignota" if c is not None else "guasto"}
+        with blocco:
+            r = musica.sentita(c, d.get("chiesta") is True)
+        if r.pop("manca", False) and c["copertina"]:
+            threading.Thread(target=copertina, args=(r["id"], c["copertina"]), daemon=True).start()
+        return r | {k: c[k] for k in ("titolo", "artista", "album")}
+
     def fai(self, d):
         if self.path == "/ricorda":
             chi, conv, vuole = d["persona"], d["conv"], bool(d.get("iniziativa"))
             nota = mem.ricorda(chi, d["domanda"], conv, vuole)
-            return {"nota": nota, "carattere": mem.carattere.nota(chi, conv, d["domanda"], vuole and "in sospeso:" not in nota), "eventi": eventi.ricordo(d["domanda"]) if chi and not vuole else "", "umore": round(mem.carattere.umore()[0], 2)}
+            return {"nota": nota, "carattere": mem.carattere.nota(chi, conv, d["domanda"], vuole and "in sospeso:" not in nota), "eventi": musica.ricordo(d["domanda"]) or eventi.ricordo(d["domanda"]) if chi and not vuole else "", "umore": round(mem.carattere.umore()[0], 2)}
         if self.path == "/scambio":
             mem.scambio(d["persona"], d["conv"], d["detto"], d["risposta"])
             return {}
@@ -184,6 +204,8 @@ class Servizio(BaseHTTPRequestHandler):
             mem.dimentica(d["persona"])
             threading.Thread(target=dimentica_copie, args=(d["persona"],), daemon=True).start()
             return {}
+        if self.path == "/canzoni/togli":
+            return {"tolte": musica.togli(None if d.get("tutte") is True else int(d["id"]))}
         if self.path == "/calma":
             mem.carattere.calma()
             return {}
@@ -210,6 +232,13 @@ class Servizio(BaseHTTPRequestHandler):
 
     def log_message(self, *a):
         pass          # quello che si dice in casa non finisce nei registri
+
+
+def copertina(n, indirizzo):
+    b = scarica(indirizzo)
+    if b:
+        with blocco:
+            musica.copertina(n, b)
 
 
 def dimentica_copie(persona):

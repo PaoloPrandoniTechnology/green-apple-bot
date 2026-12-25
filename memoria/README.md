@@ -1,9 +1,9 @@
 # 🧩 La memoria di Green Apple
 
-Un piccolo programma che gira su un computer sempre acceso e tiene i **ricordi**, il **carattere**, gli **eventi della guardia** e i **suoni insegnati**. Il [robot](../README.md) funziona anche
+Un piccolo programma che gira su un computer sempre acceso e tiene i **ricordi**, il **carattere**, gli **eventi della guardia**, i **suoni insegnati** e le **canzoni sentite**. Il [robot](../README.md) funziona anche
 senza: chiacchiera e comanda la casa, ma non si ricorda i discorsi di ieri.
 
-È scritto in Python senza niente da scaricare a parte: usa solo quello che c'è già dentro Python 3, compreso il database SQLite.
+È scritto in Python senza niente da scaricare a parte: usa solo quello che c'è già dentro Python 3, compreso il database SQLite. L'unica eccezione, facoltativa, è il riconoscimento delle canzoni.
 Occupa **circa 30 MB di memoria** in tutto il container e risponde in pochi millesimi di secondo.
 
 ## Installarla
@@ -27,6 +27,9 @@ Ponte di rete e disco diversi da quelli soliti: `PONTE=vmbr1 DISCO=local-zfs bas
 ```sh
 sudo bash installa.sh 192.168.1.10
 ```
+
+**Riconoscere le canzoni (facoltativo).** Metti `MUSICA=si` davanti: `MUSICA=si bash proxmox.sh …` oppure `sudo MUSICA=si bash installa.sh …`. Scarica [ShazamIO](https://github.com/shazamio/ShazamIO), circa 40 MB, e gli serve internet.
+Si può aggiungere anche dopo, rilanciando `installa.sh`; se non si installa, tutto il resto funziona.
 
 Alla fine scrive la riga da mettere in `local.properties`, per esempio `memoria.url=http://192.168.1.20:8098`. Il resto (Gemini, Home Assistant, app) è nel
 [passo 5 del README](../README.md#passo-5-la-memoria-la-guardia-e-i-suoni-).
@@ -80,6 +83,7 @@ Le formule sono in [come è costruito](../docs/architettura.md#la-memoria-la-mat
 | `eventi.py` | la guardia: eventi, foto, rumori, scadenze |
 | `animali.py` | animali di casa: scheda, colori, passaggi, chi manca da troppo |
 | `suoni.py` | suoni insegnati: esempi giusti e sbagliati, reazioni |
+| `musica.py`, `riconosci.py` | canzoni sentite: conferma, elenco, copertine; la domanda a Shazam |
 | `cura.py` | guarda o rimette a posto il carattere |
 | `prova.py` | le prove; `installa.sh` le esegue prima di ripartire. `python3 prova.py peso` misura la velocità con 100.000 ricordi finti |
 | `installa.sh`, `proxmox.sh`, `memoria-bot.service` | installazione e avvio automatico |
@@ -95,9 +99,10 @@ Tutto è JSON. Le richieste dell'app sono `POST` con `Authorization: Bearer` e l
 | `/evento` | app | una carezza, uno scossone, la batteria; risponde con l'umore |
 | `/guardia`, `/mattino` | app | segna o corregge un evento; il riassunto della notte |
 | `/suoni`, `/suoni/esempio` | app | le impronte dei suoni, un esempio nuovo |
+| `/musica` | app | 12 secondi di suono, tenuti solo in memoria; risponde che canzone è |
 | `/animali/visto`, `/animali/esempio` | app | un gatto riconosciuto adesso, un esempio nuovo del mantello |
 | `/plancia` (`GET`) | solo l'indirizzo di Home Assistant | numeri del carattere, mai i ricordi |
-| `/eventi…`, `/suoni/…`, `/animali…`, `/calma`, `/indietro` | solo l'indirizzo di Home Assistant (o l'app con la chiave) | la plancia; Home Assistant controlla chi è l'utente |
+| `/eventi…`, `/suoni/…`, `/animali…`, `/canzoni…`, `/copertina/…`, `/calma`, `/indietro` | solo l'indirizzo di Home Assistant (o l'app con la chiave) | la plancia; Home Assistant controlla chi è l'utente |
 | `/conta` | app | quanti ricordi ci sono, quando è l'ultima copia |
 
 ## La riservatezza

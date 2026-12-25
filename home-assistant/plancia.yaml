@@ -223,6 +223,39 @@ views:
       text_only: true
       content: 'Riconosce bene i suoni con delle note: citofono, campanello, lavatrice, forno. I rumori senza note, come un colpo o l''acqua che scorre, non si possono
         insegnare. Le voci non vengono mai salvate.'
+- title: Musica
+  path: musica
+  icon: mdi:music
+  type: sections
+  max_columns: 3
+  sections:
+  - type: grid
+    column_span: 2
+    cards:
+    - type: heading
+      heading: Le canzoni che ha sentito
+      icon: mdi:playlist-music
+    - type: custom:bot-musica
+  - type: grid
+    cards:
+    - type: heading
+      heading: Come funziona
+      icon: mdi:music
+    - type: tile
+      entity: input_boolean.bot_musica
+      name: Riconosce le canzoni
+      grid_options:
+        columns: full
+      features:
+      - type: toggle
+    - type: markdown
+      content: |-
+        **Chiediglielo**: «Che canzone è?», «Che canzone stai sentendo?». Ascolta qualche secondo e ti dice titolo e artista.
+
+        **Oppure fa da solo**: quando è a riposo e fa la guardia, se sente una canzone la segna qui. Solo se la riconosce due volte a distanza di mezzo minuto, così non segna pubblicità e sigle.
+    - type: markdown
+      text_only: true
+      content: 'L''audio non viene mai salvato. A Shazam, su internet, arriva solo un''impronta del suono, da cui non si può riascoltare niente.'
 - title: Gatti
   path: gatti
   icon: mdi:cat

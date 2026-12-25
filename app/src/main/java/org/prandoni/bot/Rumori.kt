@@ -17,7 +17,7 @@ import kotlin.math.sqrt
  * I rumori di casa mentre è a riposo: vetri, allarmi, colpi, miagolii. Li riconosce il telefono da solo (YAMNet) e tiene solo gli ultimi secondi, in memoria.
  * Se nel pezzo si sente una voce, [fatto] riceve l'evento senza audio: quello che si dice in casa non si registra mai. Senza tipo = solo voci.
  */
-class Rumori(private val ctx: Context, private val fatto: (tipo: Rumore?, wav: ByteArray?, voci: Boolean, impronta: ByteArray?) -> Unit) {
+class Rumori(private val ctx: Context, private val musica: () -> Unit = {}, private val fatto: (tipo: Rumore?, wav: ByteArray?, voci: Boolean, impronta: ByteArray?) -> Unit) {
     private val lavoro = Executors.newSingleThreadExecutor { Thread(it, "rumori") }
     private val ui = Handler(Looper.getMainLooper())
     private var rete: Net? = null
@@ -25,7 +25,7 @@ class Rumori(private val ctx: Context, private val fatto: (tipo: Rumore?, wav: B
     @Volatile private var rotto = false
     private val giro = ShortArray(HZ * 6); private var scritti = 0L; private var esaminati = 0L
     private var trovato: Rumore? = null; private var quanto = 0f; private var chiude = 0L; private var parole = 0
-    private val insiste = Insiste()
+    private val insiste = Insiste(); private val suona = Suona()
 
     fun ricomincia() { scritti = 0; esaminati = 0; trovato = null }
     fun chiudi() { lavoro.shutdown() }
@@ -46,6 +46,7 @@ class Rumori(private val ctx: Context, private val fatto: (tipo: Rumore?, wav: B
             val v = voti(w, 0)
             // parlano: due finestre di fila, e una volta sola ogni tanto
             if (v[0] >= .5f) { if (++parole == 2) ui.post { fatto(null, null, true, null) } } else parole = 0
+            if (suona.sente(v, SystemClock.elapsedRealtime())) ui.post(musica)
             if (insiste.sente(v, SystemClock.elapsedRealtime())) ui.post { fatto(Rumore.INSISTE, null, false, null) }
             val (r, s) = Logica.rumore(v) ?: return@fai
             if (trovato == null) { trovato = r; quanto = s; chiude = fino + 2 * HZ } else if (s > quanto) { trovato = r; quanto = s }

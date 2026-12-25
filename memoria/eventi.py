@@ -95,9 +95,9 @@ class Eventi:
         return f"Stanotte, {detto}." + (" Il resto è nella plancia." if len(fatti) > len(scelti) else "")
 
     def lista(self, prima=0, quanti=40, cosa=""):
-        """[cosa]: «visti», «sentiti» o tutto."""
+        """[cosa]: «visti», «sentiti» o tutto. Fra i suoni la foto c'è solo per quelli importanti: se no le due liste sembrano la stessa."""
         righe = self.db.execute(f"select * from guardia where {COSE[cosa]} and (?=0 or id<?) order by id desc limit ?", (prima, prima, min(quanti, 100))).fetchall()
-        return {"eventi": [{k: r[k] for k in r.keys() if k != "impronta"} | {"impara": r["impronta"] is not None} for r in righe], "tutti": self.db.execute(f"select count(*) from guardia where {COSE[cosa]}").fetchone()[0]}
+        return {"eventi": [{k: r[k] for k in r.keys() if k != "impronta"} | {"impara": r["impronta"] is not None} | ({"foto": 0} if cosa == "sentiti" and r["importanza"] < 3 else {}) for r in righe], "tutti": self.db.execute(f"select count(*) from guardia where {COSE[cosa]}").fetchone()[0]}
 
     def file(self, n, cosa):
         if cosa not in FILE or not self.db.execute(f"select 1 from guardia where id=? and {cosa}=1", (int(n),)).fetchone():

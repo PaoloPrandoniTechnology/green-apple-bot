@@ -160,6 +160,22 @@ object Logica {
         "Rispondi solo con tre puntini, senza usare nessuno strumento, se è una notizia, una cronaca, una pubblicità, un annuncio, una frase da film o d'amore, una ricetta, se parla a un pubblico («voi», «lasciate», «vi aspettiamo»), " +
         "se parla di «lui», «lei», «loro» senza dire chi sono, o chiama per nome qualcun altro: quella è la televisione, e non si commenta."
 
+    /** «Che canzone è?», «chi la canta?»: vuole sapere quella che suona adesso. Quelle di prima sono ricordi, e li racconta Gemini. */
+    fun canzone(testo: String): Boolean {
+        val t = testo.lowercase().trim().replace('’', '\'').trimEnd('?', '.', '!', ' ')
+        val c = "(?:canzone|musica|brano|pezzo)"; val q = "(?:quest[oa]|quell[oa])"
+        return Regex("(?:.*[,.!?] ?)?(?:(?:mi )?(?:sai|puoi|riesci a) (?:dirmi |dire )?|dimmi )?(?:" +
+            "che $c (?:è|e'|sarebbe)(?: $q(?: qui| qua)?(?: $c)?| in riproduzione| che (?:sta suonando|suona|senti|si sente))?|(?:che|quale) $c (?:sta suonando|sta andando|c'è|stai (?:sentendo|ascoltando)|senti|stiamo (?:sentendo|ascoltando)|si sente|è in riproduzione)(?: adesso| ora)?|" +
+            "(?:cosa|che cosa) (?:sta suonando|c'è in riproduzione|stai ascoltando)(?: adesso| ora)?|(?:come si (?:chiama|intitola)|di chi (?:è|e')|qual è il titolo di|il titolo di) (?:$q $c|la $c|il $c)(?: qui| qua| che (?:sta suonando|senti|si sente))?|" +
+            "chi (?:è che )?(?:la )?canta(?: $q(?: $c)?)?|riconosc(?:i|ere) (?:$q|la|il) $c)(?: qui| qua)?(?: adesso| ora)?").matches(t)
+    }
+
+    /** Come la dice: l'album solo se aggiunge qualcosa. */
+    fun dice(titolo: String, artista: String, album: String): String {
+        val t = titolo.replace(Regex(" *[(\\[](?:[^)\\]]*)(?:remaster|version|edit|mix|feat|ft\\.|live)[^)\\]]*[)\\]]", RegexOption.IGNORE_CASE), "").ifBlank { titolo }.trim(); val a = album.substringBefore(" (").trim()
+        return "È «$t»" + (if (artista.isEmpty()) "" else ", di $artista") + (if (a.isEmpty() || a.contains(t, true) || t.contains(a, true)) "." else ". L'album è «$a».")
+    }
+
     /** Gli chiede di guardare qualcosa: vero = con la telecamera dietro (il telefono in mano davanti al frigo), falso = davanti, null = non è questo. */
     fun guarda(testo: String): Boolean? {
         val t = testo.lowercase().trim().replace('’', '\'')

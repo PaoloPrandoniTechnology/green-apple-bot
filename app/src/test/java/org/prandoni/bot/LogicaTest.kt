@@ -349,4 +349,23 @@ class LogicaTest {
         assertEquals("la lavatrice", 0, suona(50, 2)); assertEquals("non smette: lo dice una volta", 1, suona(300, 4)); assertEquals("un bip ogni tanto", 0, suona(300, 20))
         val w = Logica.wav(shortArrayOf(1, -2), 16000); assertEquals(48, w.size); assertEquals("RIFF", String(w, 0, 4)); assertEquals(-2, w[46].toInt())
     }
+
+    @Test fun canzoni() {
+        for (t in listOf("Che canzone è?", "che canzone è questa", "Che canzone sta suonando?", "Che canzone stai sentendo?", "che canzone è in riproduzione?", "Quale canzone è in riproduzione adesso?", "Che musica è?", "Mi sai dire che canzone è questa?",
+            "Come si chiama questa canzone?", "Come si intitola la canzone che senti?", "Di chi è questo pezzo?", "Chi canta?", "Chi la canta?", "Chi canta questa canzone?", "Dimmi il titolo di questa canzone", "Senti, che brano è?", "Riconosci questa canzone?", "Che canzone c'è?")) assertTrue(t, Logica.canzone(t))
+        for (t in listOf("Che canzone era quella di prima?", "Che canzone hai sentito ieri?", "Mi piace questa canzone", "Metti una canzone", "Che canzone ti piace?", "Che canzone è stata la più bella dell'estate, amici?", "Chi canta stasera a Sanremo?", "Canta una canzone",
+            "Che ore sono?", "Che cos'è questo?", "Di chi è la colpa?", "Come si chiama questo gatto?", "Impara questa canzone")) assertFalse(t, Logica.canzone(t))
+        assertEquals("È «Azzurro», di Adriano Celentano.", Logica.dice("Azzurro (Remastered)", "Adriano Celentano", "Azzurro (2011 Remaster)"))
+        assertEquals("È «Ti amo», di Umberto Tozzi. L'album è «The Best of Umberto Tozzi».", Logica.dice("Ti amo", "Umberto Tozzi", "The Best of Umberto Tozzi")); assertEquals("È «X».", Logica.dice("X", "", ""))
+    }
+
+    @Test fun suonaMusica() {
+        fun v(musica: Float, parla: Float = 0f) = FloatArray(521).also { it[132] = musica; it[0] = parla }
+        fun dopo(quanti: Int, voto: (Int) -> FloatArray) = Suona().let { s -> (0 until quanti).map { s.sente(voto(it), it * 500L) }.indexOf(true) }
+        assertEquals("servono una decina di secondi", 19, dopo(40) { v(.3f) }); assertEquals("anche se va e viene", 19, dopo(40) { v(if (it % 3 == 0) .05f else .3f) })
+        assertEquals("un jingle", -1, dopo(60) { v(if (it < 8) .8f else 0f) }); assertEquals("la TV che parla", -1, dopo(60) { v(.3f, .9f) }); assertEquals("ogni tanto", -1, dopo(60) { v(if (it % 3 == 0) .5f else 0f) })
+        val p = Pazienza(); assertEquals(listOf(60, 120, 240, 480, 600, 600, 40, 60, 600), listOf("ignota", "ignota", "ignota", "ignota", "ignota", "ignota", "forse", "ignota", "guasto").map { p.dopo(it) })
+        val m = Musica(); val b = ByteArray(32000) { if (it % 2 == 0) 7 else 0 }; assertNull(m.ultimi(4)); repeat(4) { m.sente(b, b.size) }; assertEquals(44 + 4 * 32000, m.ultimi(4)!!.size); assertNull(m.ultimi())
+        repeat(8) { m.sente(b, b.size) }; m.sente(ByteArray(2) { 1 }, 2); val w = m.ultimi()!!; assertEquals(44 + 12 * 32000, w.size); assertEquals("in fondo il più nuovo", 1, w.last().toInt()); assertEquals(7, w[44].toInt()); m.ricomincia(); assertNull(m.ultimi(1))
+    }
 }

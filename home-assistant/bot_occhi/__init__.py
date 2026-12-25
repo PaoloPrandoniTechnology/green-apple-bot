@@ -37,7 +37,7 @@ def adulto(hass, request):
 async def async_setup(hass, config):
     diretta = Diretta(hass)
     memoria = config[DOMAIN]["memoria"].rstrip("/")
-    for vista in (Elenco(hass, memoria), Pezzo(hass, memoria), Cancella(hass, memoria), Pesa(hass, memoria), Guarda(hass, diretta), Manda(hass, diretta), Suoni(hass, memoria), Suono(hass, memoria), SuoniFai(hass, memoria), Animali(hass, memoria), AnimaliFai(hass, memoria)):
+    for vista in (Elenco(hass, memoria), Pezzo(hass, memoria), Cancella(hass, memoria), Pesa(hass, memoria), Guarda(hass, diretta), Manda(hass, diretta), Suoni(hass, memoria), Suono(hass, memoria), SuoniFai(hass, memoria), Animali(hass, memoria), AnimaliFai(hass, memoria), Canzoni(hass, memoria), CanzoniTogli(hass, memoria)):
         hass.http.register_view(vista)
     hass.data[DOMAIN] = {}
 
@@ -305,6 +305,30 @@ class AnimaliFai(_Memoria):
         r = await self.chiedi("POST", f"animali/{cosa}", json=d)
         self.hass.bus.async_fire("bot_suoni")          # il telefono rilegge anche i colori
         return r
+
+
+# ---- canzoni sentite in casa: solo titoli e copertine, l'audio non c'è
+
+class Canzoni(_Memoria):
+    url = "/api/bot_occhi/musica/{cosa}/{numero}"
+    name = "api:bot_occhi:musica"
+
+    async def get(self, request, cosa, numero):
+        adulto(self.hass, request)
+        if cosa not in ("canzoni", "copertina") or not numero.isdecimal():
+            raise web.HTTPNotFound
+        return await self.chiedi("GET", f"{cosa}/{numero}")
+
+
+class CanzoniTogli(_Memoria):
+    url = "/api/bot_occhi/musica/togli/{numero}"
+    name = "api:bot_occhi:musica:togli"
+
+    async def post(self, request, numero):
+        adulto(self.hass, request)
+        if numero != "tutte" and not numero.isdecimal():
+            raise web.HTTPNotFound
+        return await self.chiedi("POST", "canzoni/togli", json={"tutte": True} if numero == "tutte" else {"id": int(numero)})
 
 
 class Diretta:

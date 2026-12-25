@@ -152,7 +152,7 @@ class MainActivity : Activity(), Casa.Eventi {
 
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
-        voce = Voce(this); volti = Volti(this); voci = Voci(this); cose = Cose(this); rumori = Rumori(this, ::sentito); campioni = Campioni({ rumori.voce(it) }, ::insegnato, ::esempio, rumori::ignoto, ::ignoto)
+        voce = Voce(this); volti = Volti(this); voci = Voci(this); cose = Cose(this); rumori = Rumori(this, ::suonano, ::sentito); campioni = Campioni({ rumori.voce(it) }, ::insegnato, ::esempio, rumori::ignoto, ::ignoto)
         volto = Volto(this).apply {
             emozione = { sentita = it; colora() }
             livello = { if (stato == Stato.PARLO) voce.livello() else orecchio?.livello ?: 0f }
@@ -170,7 +170,7 @@ class MainActivity : Activity(), Casa.Eventi {
             if (prova == "RISVEGLIO") { passa(Stato.RIPOSO); volto.avvia(2) } else passa(Stato.valueOf(prova))
             val forza = intent.getStringExtra("voce")?.toFloat() ?: .7f; volto.livello = { forza }
             if (intent.hasExtra("gatti")) return cose.prova(java.io.File(getExternalFilesDir(null), "foto")) { Log.i("BotProva", it) }
-            if (intent.hasExtra("rumori")) return Rumori(this) { _, _, _, _ -> }.prova(java.io.File(getExternalFilesDir(null), "suoni")) { Log.i("BotProva", it) }.let { }
+            if (intent.hasExtra("rumori")) return Rumori(this, fatto = { _, _, _, _ -> }).prova(java.io.File(getExternalFilesDir(null), "suoni")) { Log.i("BotProva", it) }.let { }
             intent.getStringExtra("lux")?.toFloat()?.let { luxFinti = it; volto.lux = it }
             volto.stanco = intent.getStringExtra("carica")?.toInt()?.let { it <= 20 } ?: false
             intent.getStringExtra("kelvin")?.toFloat()?.let { caloreFinto = it; volto.calore = Logica.calore(it) }
@@ -349,7 +349,7 @@ class MainActivity : Activity(), Casa.Eventi {
     private fun sensi() {
         if (orecchio == null && ho(Manifest.permission.RECORD_AUDIO)) {
             orecchio = Orecchio({ runOnUiThread { chiamato() } }, { runOnUiThread { chiamato(true) } }, { runOnUiThread { if (stato == Stato.ASCOLTO) smetti() } }, { casa.audio(it); voci.sente(it) }).also { o ->
-                o.frasi = frasi; o.grezzo = { b, n -> if (ascoltano) casa.onda(3, b, n); if (orecchie) rumori.sente(b, n) else rumori.ricomincia(); if (udito) campioni.sente(b, n) else campioni.ricomincia() }; o.start()
+                o.frasi = frasi; o.grezzo = { b, n -> if (ascoltano) casa.onda(3, b, n); if (orecchie) rumori.sente(b, n) else rumori.ricomincia(); if (udito) campioni.sente(b, n) else campioni.ricomincia(); if (canzoni && !parlando) musica.sente(b, n) else musica.ricomincia() }; o.start()
                 StorageService.unpack(this, "modello-it", "modello", { o.modello = it; parola() },
                     { Diario.scrivi("modello vocale", it); volto.scritta = "Manca il modello vocale: tocca lo schermo per parlare" })
             }
@@ -394,7 +394,7 @@ class MainActivity : Activity(), Casa.Eventi {
         if (stato == Stato.PENSO != (s == Stato.PENSO)) suoni.pensa(s == Stato.PENSO && !spontaneo && diGiorno())      // forse non parlavano con lui: pensa in silenzio
         guardaMano(s == Stato.PARLO)
         if (stato == Stato.SONNO && s != Stato.SONNO || svegliato == 0L) svegliato = SystemClock.elapsedRealtime()
-        stato = s; dalle = SystemClock.elapsedRealtime(); volto.stato = s
+        stato = s; dalle = SystemClock.elapsedRealtime(); volto.stato = s; parlando = s == Stato.PARLO; if (s != Stato.PENSO) tendeLOrecchio = false
         ui.removeCallbacks(buio)
         if (s == Stato.SONNO) ui.postDelayed(buio, Volto.ADDORMENTA) else {
             luce()
@@ -405,7 +405,7 @@ class MainActivity : Activity(), Casa.Eventi {
 
     /** Il sottofondo segue l'emozione; mentre parla si abbassa, mentre ascolta e dorme tace. */
     private fun colora() = atmosfera.prova(sentita, when {
-        !sottofondo || !connessa || !diGiorno() || volto.stanco -> 0f
+        tendeLOrecchio || !sottofondo || !connessa || !diGiorno() || volto.stanco -> 0f
         stato == Stato.RIPOSO -> .7f; stato == Stato.PENSO -> 1f; stato == Stato.PARLO -> .3f; else -> 0f
     })
 
@@ -572,6 +572,7 @@ class MainActivity : Activity(), Casa.Eventi {
                 "bot_microfono" -> microfono = v == "on"
                 "bot_telecamera" -> telecamera = v == "on"
                 "bot_foto" -> foto = v == "on"
+                "bot_musica" -> canzoni = v == "on"
                 "bot_sorveglia" -> sorveglia = v == "on"
                 "home" -> vedetta.vuota = v == "0"
             }
@@ -652,6 +653,46 @@ class MainActivity : Activity(), Casa.Eventi {
         if (!vista.accesa) return poi(null)
         perRumore?.invoke(null); perRumore = poi
         ui.postDelayed({ if (perRumore === poi) { perRumore = null; poi(null) } }, 3000)
+    }
+
+    // ---- canzoni
+
+    private val musica = Musica(); private val pazienza = Pazienza()
+    @Volatile private var canzoni = false; @Volatile private var parlando = false          // interruttore in Home Assistant; la sua voce coprirebbe la musica
+    private var tendeLOrecchio = false          // sta zitto del tutto per sentire la canzone
+    private var prossimaMusica = 0L
+
+    /** Da qualche secondo suona della musica: cerca da solo che canzone è, ma la segna solo se la ritrova dopo un po'. */
+    private fun suonano() {
+        val ora = SystemClock.elapsedRealtime()
+        if (!canzoni || !vigila() || imparando > 0 || ora < prossimaMusica) return
+        val wav = musica.ultimi() ?: return
+        prossimaMusica = ora + 60_000          // finché non risponde
+        casa.canzone(wav, false) { r -> val s = r?.optString("stato") ?: "guasto"; prossimaMusica = SystemClock.elapsedRealtime() + pazienza.dopo(s) * 1000L; Diario.scrivi("musica: $s") }          // mai quale
+    }
+
+    /** Gliel'hanno chiesto: ascolta ancora qualche secondo in silenzio, e se non la trova riprova una volta. */
+    private fun cheCanzone(testo: String) {
+        capito(testo)
+        if (!microfono) return risposta("Ho il microfono spento, adesso non sento niente.", false)
+        if (!canzoni) return risposta("Per riconoscere le canzoni devo chiedere a Shazam, e adesso è spento. Si accende nella mia plancia.", false)
+        if (stato != Stato.PENSO) passa(Stato.PENSO)
+        tendeLOrecchio = true; suoni.pensa(false); colora(); val questo = ++sguardo
+        fun prova(volta: Int) {
+            if (questo != sguardo || stato != Stato.PENSO) return
+            val wav = musica.ultimi(4) ?: return risposta("Non riesco a sentire bene. Riproviamo?", false)
+            casa.canzone(wav, true) { r ->
+                if (questo != sguardo || stato != Stato.PENSO) return@canzone
+                val s = r?.optString("stato") ?: "guasto"; Diario.scrivi("musica chiesta: $s")
+                if (s == "ignota" && volta == 1) ui.postDelayed({ prova(2) }, 6000)
+                else risposta(when (s) {
+                    "salvata" -> Logica.dice(r!!.getString("titolo"), r.getString("artista"), r.getString("album"))
+                    "ignota" -> "Questa non la riconosco. Se alzi un po' il volume e me lo richiedi, riprovo."
+                    else -> "Adesso non riesco a cercarla. Richiedimelo fra qualche minuto."
+                }, false)
+            }
+        }
+        ui.postDelayed({ prova(1) }, 5000)
     }
 
     // ---- suoni insegnati
@@ -948,6 +989,7 @@ class MainActivity : Activity(), Casa.Eventi {
             casa.dimentica(nome) { fatto -> suoni(); risposta(if (fatto) "Fatto, ho cancellato anche i ricordi." else "Adesso non ci riesco, la memoria non risponde. Riprova più tardi.", false) }
             return true
         }
+        if (Logica.canzone(testo) && fidato()) { domanda = false; cheCanzone(testo); return true }          // la può chiedere anche la TV
         if (mieiSuoni(testo) || mieCose(testo)) { domanda = false; return true }
         if (domanda) {
             domanda = false
