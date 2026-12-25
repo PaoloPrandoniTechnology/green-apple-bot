@@ -4,6 +4,7 @@ import json, math, re, sqlite3, time, unicodedata
 from datetime import date
 from animali import DI_TUTTI, NE_PARLA, QUANDO, RIPRENDE, SCHEMA as SCHEMA_ANIMALI, Animali, presenta
 from carattere import AGGETTIVI, DI_LUI, TEMI, Carattere
+from coscienza import Coscienza
 
 GIORNO = 86400
 SCHEMA = """
@@ -80,6 +81,7 @@ class Memoria:
         self.carattere = Carattere(self.db, adesso)
         self.carattere.ritrova()
         self.animali = Animali(self.db, adesso)
+        self.coscienza = Coscienza(self.db, adesso)
         self.discorso = {}      # conversazione -> l'ultimo scambio, per capire «e come si chiamano?»; solo in memoria
         self.elencati = {}      # conversazione -> numeri dei ricordi mostrati a Gemini: può toccare solo quelli
         self.dati = {}          # conversazione -> fatti già suggeriti: non si ripetono, e se li usa si rinforzano
@@ -327,6 +329,7 @@ class Memoria:
     def dimentica(self, persona):
         """Ha chiesto di essere dimenticato: non resta niente di suo, neanche per chi un domani avesse lo stesso nome."""
         self.carattere.dimentica(persona)
+        self.coscienza.dimentica(persona)
         with self.db:
             for (n,) in self.db.execute("select id from fatti where persona=? or da=?", (persona, persona)).fetchall():
                 self.db.execute("delete from fatti where id=?", (n,))

@@ -9,7 +9,7 @@
 ![Android 9 o più nuovo](https://img.shields.io/badge/Android-9%20o%20pi%C3%B9%20nuovo-3DDC84?logo=android&logoColor=white)
 ![Home Assistant](https://img.shields.io/badge/Home%20Assistant-necessario-18BCF2?logo=homeassistant&logoColor=white)
 ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-piano%20gratuito-8E75B2?logo=googlegemini&logoColor=white)
-![Versione 1.19](https://img.shields.io/badge/versione-1.19-6cc04a)
+![Versione 1.20](https://img.shields.io/badge/versione-1.20-6cc04a)
 
 **[Perché è speciale](#-perché-è-speciale)** · **[Una giornata con lui](#-una-giornata-con-lui)** · **[È vivo](#-è-vivo)** · **[Ti conosce](#-ti-conosce)** · **[Lavora per te](#-lavora-per-te)** · **[I volti](#-i-suoi-volti)** · **[Come si usa](#-come-si-usa)** · **[I comandi](#-i-comandi)** · **[Come funziona](#-come-funziona)** · **[Per gli smanettoni](#-per-gli-smanettoni)** · **[Privacy](#-la-tua-privacy)** · **[Installalo](#-installalo-a-casa-tua)** · **[Problemi](#-se-qualcosa-non-va)**
 
@@ -30,6 +30,7 @@ Lo appoggi su una mensola, collegato alla corrente, e sullo schermo si aprono **
 | 🎭 **Ha 18 espressioni** | Ride, si commuove, arrossisce, si preoccupa. E se gli metti un dito nell'occhio protesta |
 | 🌱 **Ha un carattere che cresce** 🧩 | È curioso, ha giornate sì e giornate no, e cambia vivendo con te |
 | 🙂 **Sa chi sei** | Ti riconosce dal viso e dalla voce, ti saluta per nome e si ricorda che cosa gli hai raccontato 🧩 |
+| 🧭 **Sa dove si trova** | Capisce in che stanza è dalle lampade che lo illuminano e da quello che vede. Se lo sposti se ne accorge da solo 🧩 |
 | 💡 **Comanda la casa** | Luci, prese, televisione, riscaldamento. Per le cose che segni come delicate aspetta il tuo sì |
 | 🔔 **Impara i suoni di casa** 🧩 | Gli insegni il citofono o il forno: quando li sente ti avvisa sul telefono |
 | 🎶 **Riconosce le canzoni** 🧩 | «Che canzone è?», e ti dice titolo e artista. Quelle che sente da solo te le dice appena c'è un momento libero, e le segna con la copertina |
@@ -269,9 +270,18 @@ Con **Occhi e bocca** ha un viso intero, con le guance che arrossiscono. Con **O
 
 **La prima volta** che ti vede ti chiede come ti chiami. Se glielo dici si ricorda di te; se cambi idea basta dire «**dimenticami**».
 
+### 🧭 Sa dove si trova e che cosa gli succede 🧩
+
+- **La stanza**: quando si accende una lampada e la luce gli arriva, capisce di essere lì. Puoi anche dirglielo: «**sei in cucina, sulla mensola**». Col tempo riconosce il posto guardandolo. Se non è sicuro dice «credo».
+- **Se lo sposti** non c'è niente da azzerare: se ne accorge, ricorda dov'era e riparte da lì.
+- **Accende la luce per guardare**: se gli mostri qualcosa e c'è buio, accende una lampada della sua stanza e poi la rispegne. Mai di notte, mai se non è sicuro di dov'è, e solo le lampade che scegli tu.
+- **La sua storia**: sa da quanto esiste, dove è stato, chi vede di solito e a che ora, e quante volte ci azzecca. Ogni notte ripensa alla giornata. Un riavvio non gli fa dimenticare niente.
+
+Prova a chiedergli «**dove sei?**», «**come fai a sapere chi sono?**», «**che cosa ti è successo?**». Non vuol dire che provi qualcosa: questo non lo sa nessuno, e lui non lo dice. [Lo studio](docs/ricerche/consapevolezza.md).
+
 ## 🎛 I comandi
 
-Tutte le impostazioni stanno in una plancia di Home Assistant, che si apre dal computer o dal telefono. Le modifiche arrivano subito al bot. Ha sette pagine: la prima dice come sta, i timer e le ultime cose che ha visto e sentito, le altre servono per approfondire. Le spiegazioni si aprono toccandole. Nelle immagini qui sotto i dati sono inventati.
+Tutte le impostazioni stanno in una plancia di Home Assistant, che si apre dal computer o dal telefono. Le modifiche arrivano subito al bot. Ha otto pagine: la prima dice come sta, i timer e le ultime cose che ha visto e sentito, le altre servono per approfondire. Le spiegazioni si aprono toccandole. Nelle immagini qui sotto i dati sono inventati.
 
 <p align="center"><img src="docs/schermate/plancia.png" width="900" alt="La prima pagina della plancia: in alto gli occhi e quattro interruttori, sotto timer, che cosa ha visto e che cosa ha sentito"></p>
 <p align="center"><img src="docs/schermate/plancia-telefono.png" width="300" alt="La stessa pagina sul telefono, mentre suona un timer: in alto c'è il tasto Ferma"></p>
@@ -287,7 +297,7 @@ I comandi stanno nella pagina **Impostazioni**; gli interruttori di guardia, tel
 | 🎨 | **Colore** | Verde, Azzurro, Rosso, Ambra, Viola, Bianco |
 | 🔆 | **Luminosità** | Quanto è luminoso lo schermo |
 | 💤 | **Si addormenta** | Dopo quanti secondi senza vedere nessuno chiude gli occhi |
-| 🗣 | **Con che voce parla** | Due voci da donna e due da uomo |
+| 🗣 | **Con che voce parla** | **Naturale uomo** e **Naturale donna** 🧩, molto vive, oppure due voci da donna e due da uomo più semplici |
 | 🔊 | **Volume** | Quanto parla forte. Di notte è sempre zero, al mattino torna com'era |
 | 🔔 | **Quando si sveglia**, **Quando si addormenta** | Il suono che fa: Energia, Goccia, Scia, Battito, Sonar, Cinguettio, oppure Nessuno. Appena lo cambi te lo fa sentire |
 | 🏷 | **Nome** e **Parola di attivazione** | Come si chiama e come lo svegli: puoi dargli il nome che vuoi |
@@ -300,6 +310,8 @@ I comandi stanno nella pagina **Impostazioni**; gli interruttori di guardia, tel
 Volto, colore, voce, nome, volume e luminosità si cambiano anche **a voce**: «diventa azzurro», «parla più piano», «da oggi ti chiami…».
 
 ### Le altre pagine
+
+**Consapevolezza** 🧩: dove crede di essere e come l'ha capito, con il tasto per correggerlo; l'interruttore della luce per guardare; che cosa gli è successo e la giornata che ha ripensato.
 
 **Carattere** 🧩: come sta oggi e perché, i suoi cinque tratti, quanta confidenza ha con ognuno. Se ha avuto una brutta giornata puoi calmarlo; se non ti piace com'è cambiato, torni indietro di qualche giorno.
 
@@ -417,6 +429,8 @@ Un robot con microfono e telecamera merita risposte chiare.
 | 😴 **Quello che dici mentre dorme** | Resta nel telefono finché non dici il suo nome |
 | 👀 **Quello che dici mentre è sveglio** | **Va a Google**, che lo trascrive, anche se non stavi parlando con lui. Se usi Claude, il testo va **ad Anthropic**, che risponde |
 | 💭 **Ricordi, umore e confidenza** (se installi la memoria) | Stanno su un computer di casa. A ogni frase quelli che c'entrano vanno a chi risponde (Claude o Google), e a fine chiacchierata Google rilegge la conversazione per capire che cosa ricordare |
+| 🧭 **Dov'è e che cosa gli è successo** 🧩 | La stanza e la sua storia stanno su un computer di casa; la stanza va anche a chi risponde. Il posto che vede resta nel telefono, come numeri: mai una foto |
+| 🗣 **Quello che dice lui** | Il testo **va a Google**, che lo legge ad alta voce |
 | 🙂 **Viso e voce di chi conosce** | Restano nel telefono, come una fila di numeri: mai foto né registrazioni. Solo di chi gli ha detto il nome |
 
 > [!IMPORTANT]
@@ -470,7 +484,7 @@ qualche ora. Se non hai mai usato Home Assistant, fatti aiutare da chi lo conosc
    ```
 
    Poi riavvia Home Assistant. Nella stessa cartella puoi aggiungere i pezzi che ti interessano: [`assistente.yaml`](home-assistant/assistente.yaml) (timer, avvisi, conferme),
-   [`regola.yaml`](home-assistant/regola.yaml), [`frasi.yaml`](home-assistant/frasi.yaml), [`vista.yaml`](home-assistant/vista.yaml) (guardare le foto). [`carattere.yaml`](home-assistant/carattere.yaml) e
+   [`regola.yaml`](home-assistant/regola.yaml), [`frasi.yaml`](home-assistant/frasi.yaml), [`vista.yaml`](home-assistant/vista.yaml) (guardare le foto), [`meteo.yaml`](home-assistant/meteo.yaml) (le previsioni del tempo). [`carattere.yaml`](home-assistant/carattere.yaml) e
    [`guardia.yaml`](home-assistant/guardia.yaml) servono solo con la memoria: li metti al passo 5. Le spiegazioni sono nelle prime righe di ogni file.
 2. **L'assistente.** In **Impostazioni → Assistenti vocali** aggiungine uno in italiano, con agente `Green Apple` e riconoscimento vocale `Green Apple STT`.
    Deve chiamarsi esattamente **`Green Apple`**: l'app lo cerca con questo nome. Se hai fatto l'agente di riserva, crea allo stesso modo l'assistente `Green Apple riserva`.
@@ -545,18 +559,22 @@ A questo punto funziona già: ti riconosce, chiacchiera e comanda la casa. Con i
    |---|---|
    | [`carattere.yaml`](home-assistant/carattere.yaml) | `packages/bot_carattere.yaml` |
    | [`guardia.yaml`](home-assistant/guardia.yaml) | `packages/bot_guardia.yaml` |
+   | [`coscienza.yaml`](home-assistant/coscienza.yaml) | `packages/bot_coscienza.yaml` |
    | la cartella [`bot_occhi`](home-assistant/bot_occhi/) | `custom_components/bot_occhi` |
    | [`bot-occhi.js`](home-assistant/bot_occhi/bot-occhi.js) | `www/bot-occhi.js` |
    | [`bot-musica.js`](home-assistant/bot_occhi/bot-musica.js) | `www/bot-musica.js` |
 
-   Nei primi due metti l'indirizzo della memoria al posto di `INDIRIZZO` e `INDIRIZZO-DELLA-MEMORIA`. In **Impostazioni → Plance → ⋮ → Risorse** aggiungi `/local/bot-occhi.js` e `/local/bot-musica.js`, ognuno come **modulo JavaScript** (se non vedi Risorse,
+   Nei primi tre metti l'indirizzo della memoria al posto di `INDIRIZZO` e `INDIRIZZO-DELLA-MEMORIA`. In **Impostazioni → Plance → ⋮ → Risorse** aggiungi `/local/bot-occhi.js` e `/local/bot-musica.js`, ognuno come **modulo JavaScript** (se non vedi Risorse,
    attiva la modalità avanzata nel tuo profilo). Poi riavvia Home Assistant.
+   Per la luce: dai un'**area** alle tue lampade e l'etichetta **Luce bot** a quelle che può accendere da solo.
 4. **Chi può vedere gli eventi.** Solo gli utenti collegati a una **persona** di Home Assistant. Per la diretta anche l'utente del bot deve essere collegato a una persona, e amministratore.
 5. **Dillo all'app.** In `local.properties` aggiungi la riga che ti ha dato l'installazione, poi premi di nuovo **Run**:
 
    ```properties
    memoria.url=http://192.168.1.20:8098
    ```
+
+6. **La voce naturale** *(facoltativa)*. Serve una chiave di [Google Cloud Text-to-Speech](https://cloud.google.com/text-to-speech): chiede una carta, ma un milione di caratteri al mese è gratis e il bot si ferma a 700.000. Limita la chiave a quel solo servizio, poi salvala sul computer della memoria nel file `/opt/memoria/dati/chiave-google`, leggibile solo dall'utente `memoria`. Senza, usa le voci del telefono.
 
    Fallo subito: la chiave della memoria va al primo telefono che si collega.
 6. Accendi la **Guardia** dalla plancia, e insegnagli il primo suono. 🍏
@@ -586,7 +604,7 @@ Comandi, copie di sicurezza e come cambiare telefono: [guida della memoria](memo
 | Risponde solo con la faccia, senza voce | È negli orari di silenzio della notte: guarda «Di notte è muto» |
 
 **I suoi limiti:** funziona solo in casa, sul Wi-Fi. Parla solo italiano. Le risposte dipendono dai server gratuiti di Google, che ogni tanto sono lenti.
-Le novità della 1.7 (il nome negli eventi, il riassunto del mattino, i suoni insegnati a voce) sono state provate con immagini e suoni registrati, non ancora a lungo con persone vere.
+Le novità della 1.7 (il nome negli eventi, il riassunto del mattino, i suoni insegnati a voce) sono state provate con immagini e suoni registrati, non ancora a lungo con persone vere. La stanza, la luce per guardare e la voce naturale della 1.20 sono state provate dal telefono vero in una stanza sola, senza ancora parlarci a voce.
 
 ## 📚 Per i più curiosi
 
@@ -613,8 +631,9 @@ Prima di costruire ogni pezzo si è studiato come farlo. Per il carattere sono s
 - [La guardia](docs/ricerche/guardia.md): che cosa vale un ricordo, come si riconoscono i rumori, i limiti di legge e le misure, comprese quelle deludenti.
 - [Insegnargli un suono](docs/ricerche/suoni.md): come riconosce proprio il tuo citofono, i due metodi provati e quante volte sbaglia.
 - [Claude Haiku al posto di Gemini](docs/ricerche/haiku.md): quanto è preciso, quanto ci mette, quanto costa, e perché deve ragionare.
-- [Capire in che stanza è](docs/ricerche/stanza.md): il progetto per sapere dov'è e accendersi la luce quando ci vede male. Non ancora costruito.
-- [Una voce più naturale](docs/ricerche/voce.md): se può avere la voce di Claude, e le alternative misurate.
+- [Che cosa vuol dire essere consapevole](docs/ricerche/consapevolezza.md): che cosa dicono filosofia e neuroscienze, che cosa un robot può avere davvero e che cosa no.
+- [Capire in che stanza è](docs/ricerche/stanza.md): luce, telecamera e altri indizi a confronto, com'è fatto e le misure.
+- [Una voce più naturale](docs/ricerche/voce.md): se può avere la voce di Claude, le alternative e quanto ci mette quella scelta.
 - [L'analisi completa della 1.5](docs/ricerche/analisi-1.5.md): tutti i difetti trovati, i tempi veri di risposta e come può migliorare.
 - [L'analisi della prima app](docs/ricerche/analisi-app-0.5.md): i difetti trovati nella 0.5 e le proposte per il volto.
 

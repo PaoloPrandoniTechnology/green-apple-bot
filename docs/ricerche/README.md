@@ -15,8 +15,9 @@ Tutto quello che è stato studiato prima di costruire il robot, intero e con le 
 | [La guardia](guardia.md) | eventi con foto e rumori, quanto tenerli, riconoscere i suoni, diretta, limiti di legge; chi era, dal viso e dai vestiti; il banco dei vetri | le versioni 1.5 e 1.7 |
 | [Insegnargli un suono](suoni.md) | due modi di riconoscere un suono preciso da tre esempi, misurati; quando essere sicuri e quando chiedere | la versione 1.6 |
 | [Claude Haiku al posto di Gemini](haiku.md) | tempi, errori e costi misurati, con e senza ragionamento; che cosa resta a Gemini | le versioni 1.18 e 1.19 |
-| [Capire in che stanza è](stanza.md) | luce, telecamera, eco, Wi-Fi, Bluetooth e planimetria a confronto; quando può accendersi la luce | un progetto, da costruire |
-| [Una voce più naturale](voce.md) | se può avere la voce di Claude, le alternative e quanto ci mettono a partire | una proposta |
+| [Capire in che stanza è](stanza.md) | luce, telecamera, eco, Wi-Fi, Bluetooth e planimetria a confronto; com'è fatto, le misure, quando si accende la luce | la versione 1.20 |
+| [Una voce più naturale](voce.md) | se può avere la voce di Claude, le alternative, quanto ci mette a partire quella scelta | la versione 1.20 |
+| [Che cosa vuol dire essere consapevole](consapevolezza.md) | che cosa dicono filosofia, neuroscienze e robotica, che cosa si può costruire e che cosa no | la versione 1.20 |
 | [Analisi completa della 1.5](analisi-1.5.md) | i difetti trovati, i tempi veri di risposta, dodici proposte in ordine di importanza | le correzioni della 1.6 e le novità della 1.7 |
 | [Analisi dell'app 0.5](analisi-app-0.5.md) | bug, punti deboli e proposte per il volto (23/12/2026) | le correzioni fino alla 1.1 e il volto della 1.2 |
 | [Lo studio sulle espressioni](../espressioni.md) | come si muovono occhi, palpebre e sopracciglia | le 18 espressioni |

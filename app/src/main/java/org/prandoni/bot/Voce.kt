@@ -69,17 +69,43 @@ class Voce(private val ctx: Context) {
     fun usciva(nano: Long, n: Int) = frase?.usciva(nano, n)
     fun siSente() = frase?.muta == false
 
+    /** La voce del server di casa: testo, chi, e il WAV quando arriva (null se non riesce), sempre sul thread principale. */
+    var naturale: ((testo: String, chi: String, poi: (ByteArray?) -> Unit) -> Unit)? = null
+    private var naturaleDa = 0L          // dopo un guasto per un minuto non si prova più: ogni frase aspetterebbe
     private var rifatta = 0L
     /** [inizia] arriva quando la voce si sente davvero; [finita] una volta sola, anche se l'audio non parte. */
     fun parla(cosa: String, inizia: () -> Unit, finita: () -> Unit) {
         zitta()
         testo = cosa; this.inizia = inizia; this.finita = finita
-        di(google)
+        val n = NATURALI[quale]
+        if (n != null && naturale != null && SystemClock.elapsedRealtime() >= naturaleDa) naturale(n.first) else di(google)
+    }
+
+    /** Una frase per volta, chieste tutte insieme: comincia appena arriva la prima. Se ne manca una, da lì in poi continua la voce del telefono. */
+    private fun naturale(chi: String) {
+        val id = "${++numero}"; chiesta = SystemClock.elapsedRealtime(); frase = null; attesa = true
+        val pezzi = Logica.pezzi(testo); val arrivati = arrayOfNulls<ByteArray>(pezzi.size); var prossimo = 0; var fino = pezzi.size
+        val f = Frase(24000, sessione, forza()) { ui.post { if (id == "$numero" && fino < pezzi.size) { testo = pezzi.drop(fino).joinToString(" "); di(google) } else fine(id) } }
+        fun guasto(perche: String) { naturaleDa = SystemClock.elapsedRealtime() + 60_000; Diario.scrivi("voce naturale: $perche, uso quella del telefono") }
+        fun suona() {
+            while (prossimo < fino && arrivati[prossimo] != null) {
+                f.aggiungi(arrivati[prossimo]!!)
+                if (prossimo++ == 0) { frase = f; attesa = false; f.suona(); partita(id, "it.naturale") }
+            }
+            if (prossimo == fino) f.tutta()
+        }
+        pezzi.forEachIndexed { i, p -> naturale!!(p, chi) { wav -> if (id == "$numero") {
+            arrivati[i] = wav?.let(Logica::pcm)
+            if (arrivati[i] != null) suona()
+            else if (attesa) { guasto("non arriva"); di(google) }
+            else if (i < fino) { guasto("si è fermata a metà"); fino = maxOf(i, prossimo); suona() }
+        } } }
+        ui.postDelayed({ if (id == "$numero" && attesa) { guasto("troppo lenta"); di(google) } }, 2500)
     }
 
     private fun di(m: TextToSpeech) {
         val id = "${++numero}"; chiesta = SystemClock.elapsedRealtime()
-        if (m === google) m.voices?.firstOrNull { it.name == VOCI[quale] }?.let { m.voice = it } else m.language = Locale.ITALY
+        if (m === google) m.voices?.firstOrNull { it.name == VOCI[NATURALI[quale]?.second ?: quale] }?.let { m.voice = it } else m.language = Locale.ITALY
         frase = null; attesa = m === google
         val esito = if (m === google) { m.stop(); m.synthesizeToFile(testo, Bundle(), File(ctx.cacheDir, "voce.wav"), id) }
             else m.speak(testo, TextToSpeech.QUEUE_FLUSH, Bundle().apply { putInt(TextToSpeech.Engine.KEY_PARAM_SESSION_ID, sessione) }, id)
@@ -91,7 +117,7 @@ class Voce(private val ctx: Context) {
             return di(samsung)
         }
         // Google può restare appeso senza dare errore: dopo 4 secondi parla la voce del telefono
-        if (m === google) ui.postDelayed({ if (id == "$numero" && inizia != null) { Diario.scrivi("voce di Google muta, passo a quella del telefono"); google.stop(); di(samsung) } }, 4000)
+        if (m === google) ui.postDelayed({ if (id == "$numero" && attesa) { Diario.scrivi("voce di Google muta, passo a quella del telefono"); google.stop(); di(samsung) } }, 4000)
     }
 
     private fun fine(id: String) {
@@ -121,6 +147,8 @@ class Voce(private val ctx: Context) {
 
     companion object {
         private const val MINIMO = 6f
+        /** Nome in plancia → voce del server, e quella del telefono che la sostituisce se non risponde. */
+        val NATURALI = mapOf("Naturale uomo" to ("uomo" to "Uomo 1"), "Naturale donna" to ("donna" to "Donna 1"))
         val VOCI = mapOf("Donna 1" to "it-it-x-itb-network", "Donna 2" to "it-it-x-kda-network", "Uomo 1" to "it-it-x-itc-network", "Uomo 2" to "it-it-x-itd-network")
     }
 }

@@ -84,6 +84,14 @@ App Android (Kotlin, View/Canvas) per un Galaxy Note 8 su una mensola. Codice, p
 - **Nelle prove con suoni finti cancella subito gli eventi nati dalla prova**: uno è stato scambiato per un citofono vero.
 - Le icone delle plance devono esistere in Home Assistant (`/static/mdi/iconMetadata.json`), se no compare una segnalazione.
 
+## Sa dov'è, con chi parla e che cosa gli succede (richieste del proprietario, 25/12/2026)
+
+- La consapevolezza è persistente e cresce col tempo; un riavvio o uno spostamento **non la azzera mai**: se ne accorge da solo e riformula da lì. Niente tasto di reset.
+- Se non è sicuro dice «credo». Dice **come** l'ha capito solo se è vero: lo prende dalla nota, non lo inventa. Non afferma mai di provare qualcosa.
+- La storia sta in `memoria/coscienza.py` e nasce solo da fatti contati. Le abitudini di una persona si dicono solo a lei, mai in plancia. Del posto restano numeri nel telefono, mai una foto.
+- **La luce per guardare**: solo se è sicuro della stanza, mai di notte, solo lampade con l'etichetta «Luce bot», e la rispegne solo se l'ha accesa lui. `bot_luce` e `bot_luci` mai esposti ad Assist.
+- Se cambi `DOMANDA` in `coscienza.py` riprovala con frasi di film; se cambi `SOMIGLIA` o l'impronta in `Dove.kt` rifai le misure di `docs/ricerche/stanza.md`.
+
 ## Riconosce le canzoni (richieste del proprietario, 25/12/2026)
 
 - Se glielo chiedono dice titolo e artista; se sente una canzone da solo la segna in una **scheda sua**, Musica, mai fra gli altri suoni.
@@ -110,7 +118,7 @@ App Android (Kotlin, View/Canvas) per un Galaxy Note 8 su una mensola. Codice, p
 - Gli agenti `Green Apple Haiku` (quello in uso), `Green Apple` e `Green Apple riserva` devono avere le stesse istruzioni.
 - Risponde **Claude Haiku 5.5 col ragionamento adattivo**, sforzo basso: senza ragionamento sbaglia i dati, risponde alla TV e dice i suoi pensieri ad alta voce. Misure: `docs/ricerche/haiku.md`. La trascrizione resta a Gemini.
 - **Mai far passare una conversazione da un altro agente e poi di nuovo a Claude**: errore 400. Si ricomincia con `conversazione = null`.
-- Voce: **Uomo 1 di Google**, scelta del proprietario; quella Samsung è solo di riserva (misurate nelle chiacchierate vere: Google parte dopo 0,5-0,8 s, Samsung dopo 0,04 s).
+- Voce: **Google Chirp 3 HD**, quella del TG (Naturale uomo e Naturale donna), scelta del proprietario del 25/12/2026; deve partire subito. Passa da `/voce` della memoria, tetto 700.000 caratteri al mese. Di riserva Uomo 1 di Google e poi Samsung (misurate nelle chiacchierate vere: Google parte dopo 0,5-0,8 s, Samsung dopo 0,04 s).
 - Prossimità accesa **solo mentre parla** (sempre accesa blocca il risveglio dello schermo sui Samsung).
 - Disegno leggero: sopra un core di processore il bot sente una chiamata su tre. Metà risoluzione, e si ridisegna solo se qualcosa si muove.
 - Il volto si sposta sempre piano: lo schermo AMOLED si segna.

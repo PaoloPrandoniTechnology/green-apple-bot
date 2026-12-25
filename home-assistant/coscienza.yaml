@@ -1,0 +1,103 @@
+# La consapevolezza del bot: in che stanza è, la luce per guardare e la sua storia. Copia in packages/bot_coscienza.yaml, metti l'indirizzo della memoria e riavvia.
+# Poi dai l'etichetta «Luce bot» (luce_bot) alle lampade che può usare: luci o interruttori, ognuno con la sua area. Solo quelle.
+
+rest_command:
+  bot_coscienza: {url: "http://INDIRIZZO:8098/coscienza", timeout: 8}
+
+input_boolean:
+  bot_luce:
+    name: Accende la luce per guardare
+    icon: mdi:lightbulb-on
+
+input_select:
+  # le stanze le mette bot_luci, leggendo le aree di casa. La prima voce è la stessa di NON_SO in Casa.kt
+  bot_stanza:
+    name: Stanza del bot
+    icon: mdi:map-marker
+    options: [Non lo so]
+
+script:
+  bot_luci:
+    alias: Bot, stanze e lampade
+    description: "Dice al bot quali stanze e quali lampade ci sono. La chiama l'app a ogni collegamento: non esporre ad Assist."
+    icon: mdi:floor-lamp
+    mode: queued
+    sequence:
+      - action: input_select.set_options
+        target: {entity_id: input_select.bot_stanza}
+        data: {options: "{{ ['Non lo so'] + areas() | map('area_name') | list }}"}
+      - variables:
+          casa: >-
+            {% set ns = namespace(s=[], l=[]) %}
+            {% for a in areas() %}{% set ns.s = ns.s + [{'nome': area_name(a), 'altri': [a | replace('_', ' ')]}] %}{% endfor %}
+            {% for e in label_entities('luce_bot') if area_name(e) %}{% set ns.l = ns.l + [{'id': e, 'nome': state_attr(e, 'friendly_name') or e, 'stanza': area_name(e)}] %}{% endfor %}
+            {{ {'stanze': ns.s, 'luci': ns.l} }}
+      - stop: ecco
+        response_variable: casa
+
+  bot_luce:
+    alias: Bot, luce per guardare
+    description: "Accende una lampada della stanza e la rispegne appena il bot ha guardato, solo se l'ha accesa lui. La chiama l'app: non esporre ad Assist."
+    icon: mdi:lightbulb-auto
+    mode: single
+    fields:
+      stanza: {name: Stanza, required: true, selector: {text: }}
+      lampada: {name: Lampada preferita, selector: {text: }}
+    sequence:
+      - condition: state
+        entity_id: input_boolean.bot_luce
+        state: "on"
+      - variables:
+          spente: "{{ label_entities('luce_bot') | select('is_state', 'off') | select('in', area_entities(stanza)) | list }}"
+          quale: "{{ lampada if lampada | default('') in spente else spente | first | default('') }}"
+      - condition: template
+        value_template: "{{ quale != '' }}"
+      - action: homeassistant.turn_on
+        target: {entity_id: "{{ quale }}"}
+        continue_on_error: true
+      - wait_template: "{{ is_state(quale, 'on') }}"
+        timeout: 5
+      - variables:
+          pronta: "{{ wait.completed }}"
+          da: "{{ states[quale].last_changed | string }}"
+      - wait_for_trigger:
+          - trigger: event
+            event_type: bot_guardato
+        timeout: 20
+      # una lampada lenta può accendersi adesso: la aspetta, se no resterebbe accesa
+      - if: "{{ not pronta }}"
+        then:
+          - wait_template: "{{ is_state(quale, 'on') }}"
+            timeout: 30
+      # se intanto qualcuno l'ha spenta, o spenta e riaccesa, non è più la sua
+      - condition: template
+        value_template: "{{ is_state(quale, 'on') and (not pronta or states[quale].last_changed | string == da) }}"
+      - action: homeassistant.turn_off
+        target: {entity_id: "{{ quale }}"}
+
+template:
+  - triggers:
+      - {trigger: time_pattern, minutes: "/5"}
+      - {trigger: state, entity_id: input_select.bot_stanza, for: "00:00:03"}
+      - {trigger: event, event_type: event_template_reloaded}
+      - {trigger: homeassistant, event: start}
+    actions:
+      - action: rest_command.bot_coscienza
+        response_variable: r
+        continue_on_error: true
+    sensor:
+      - name: Consapevolezza del bot
+        unique_id: bot_consapevolezza
+        icon: mdi:head-lightbulb
+        availability: "{{ r is defined and r.status == 200 }}"
+        state: "{{ r.content.stanza or 'Non sa dov\\'è' }}"
+        attributes:
+          sicuro: "{{ r.content.sicuro }}"
+          come: "{{ {'detto': 'gliel\\'hanno detto', 'luce': 'dalle lampade che lo illuminano', 'vista': 'riconosce quello che vede', 'ricordo': 'era lì prima di spegnersi'}.get(r.content.come, '') }}"
+          giorni: "{{ r.content.giorni }}"
+          accensioni: "{{ r.content.accensioni }}"
+          versione: "{{ r.content.versione }}"
+          sensi: "{{ r.content.sensi }}"
+          controlli: "{{ r.content.controlli }}"
+          momenti: "{{ r.content.momenti }}"
+          ieri: "{{ r.content.ieri }}"

@@ -126,6 +126,20 @@ Dalla 1.17 il filtro si riallinea a ogni frase, e finché non l'ha fatto non imp
 | Indizio più alto senza nessuno (si ferma a 3) | 4,0, e una fermata a vuoto | 1,2, nessuna fermata |
 | Persona che parla sopra, a volume 200 e 400 | non provata | fermato 3 volte su 3 |
 
+## Con la voce nuova (1.20)
+
+La [voce naturale](voce.md) arriva a 24.000 campioni al secondo, il filtro lavora a 16.000. Il passaggio, scritto per voci a 48.000, a 24.000 sporcava la copia della voce che il filtro deve togliere. Corretto: lo sporco è sotto i −40 dB, con una prova automatica.
+
+Banco al computer, con la voce vera, l'eco di una stanza simulata e una persona che parla sopra a un quarto, metà e lo stesso volume dell'eco:
+
+| | |
+|---|---|
+| Quanto toglie | 25 dB |
+| Fermate a vuoto in 66 secondi da solo | nessuna |
+| Persone che lo fermano | 6 prove su 6, dopo 0,8-1,6 s |
+
+La stanza è simulata: dal vivo, con la voce nuova, non è ancora stato provato.
+
 ## Che cosa non è provato
 
 - **Una persona vera che gli parla sopra a volume pieno**: le voci sono state aggiunte al computer. Il filtro di Android potrebbe abbassare anche chi parla, e allora servirebbe parlare più forte.

@@ -4,7 +4,7 @@ Per chi vuole cambiare il codice: file, prove e misure. Gli schemi e le formule 
 
 App Android in Kotlin, scritta da zero. L'idea viene da [Orbit](https://github.com/dinosaurmike/Orbit); il codice è tutto nostro.
 
-> Stato al 25/12/2026: versione 1.19 installata sul Note 8 e collegata a Home Assistant. **Da fare:** confermare l'interruzione con una persona vera a volume normale (al computer, su una registrazione vera, 9 dB e 5 voci su 6), taratura con le voci di casa
+> Stato al 25/12/2026: versione 1.20 installata sul Note 8 e collegata a Home Assistant. **Da fare:** provare a voce la 1.20 (voce nuova, stanza, interruzione), confermare l'interruzione con una persona vera a volume normale (al computer, su una registrazione vera, 9 dB e 5 voci su 6), taratura con le voci di casa
 > sulla mensola vera (parola di attivazione e riconoscimento della voce), verso dello sguardo (destra/sinistra) da controllare.
 
 ## Come funziona
@@ -247,9 +247,20 @@ Le schermate del README si rifanno così, con la versione debug, a ogni cambio d
 `adb shell "am start -n org.prandoni.bot/.MainActivity --es prova PARLO --es volto Occhi --es colore Verde --es umore RIDE --es voce 0 --es lux 80"`
 (`voce` da 0 a 1 apre la bocca, `lux` è la luce finta). In prova la telecamera è spenta: nessun viso può finire nelle immagini.
 
+## Dove si trova e la sua storia (dalla 1.20)
+
+- `Dove.kt` decide la stanza (lampade, «sei in…», vista): regole e misure in [stanza](ricerche/stanza.md). Lo stato sta in `files/dove.json`, nel telefono.
+- `script.bot_luci` dà all'app le aree e le lampade con l'etichetta `luce_bot`, a ogni collegamento (sei tentativi). `script.bot_luce` accende per guardare e rispegne all'evento `bot_guardato`, o dopo 20 secondi.
+- La storia sta nella memoria (`coscienza.py`, `POST` e `GET /coscienza`); `sensor.consapevolezza_del_bot` la legge ogni 5 minuti per la plancia. Studio: [consapevolezza](ricerche/consapevolezza.md).
+- Alla domanda si aggiungono la stanza e chi ha davanti, dentro `[corpo]`; la nota `[coscienza]` solo se gli chiedono di lui.
+- `script.bot_meteo` dà le previsioni: prima sapeva solo che tempo fa adesso.
+- Prove, solo nella debug: `--es posto ora` confronta subito quello che vede, `--es mossa SOLLEVATO` finge uno spostamento, `--es lux 0` il buio.
+
 ## La voce
 
-La risposta la legge il telefono con le voci di Google (`it-it-x-…-network`): Donna 1 (predefinita, 242 Hz), Donna 2 (225 Hz),
+**Naturale uomo** e **Naturale donna** (dalla 1.20, Google Chirp 3 HD): l'app chiede il WAV a `/voce` della memoria, frase per frase. Parte in 0,6-1,2 s; se non arriva legge il telefono, come sotto. [Scelta e misure](ricerche/voce.md).
+
+Le altre voci: la risposta la legge il telefono con le voci di Google (`it-it-x-…-network`): Donna 1 (predefinita, 242 Hz), Donna 2 (225 Hz),
 Uomo 1 e Uomo 2 (circa 160 Hz), scelte da `input_select.bot_voce`. Il testo passa dai server di Google; se non rispondono
 subentra la voce Samsung, tutta nel telefono (ripiego non ancora provato). Il TTS della pipeline non si usa più.
 
@@ -305,6 +316,7 @@ Con una lista di 170 parole comuni i falsi sparivano, ma si perdeva anche la chi
 | `MainActivity.kt` | mette insieme i pezzi e tiene lo stato (dorme, riposo, ascolta, pensa, parla) |
 | `Volto.kt` | disegna i volti; si sposta piano per non segnare lo schermo AMOLED |
 | `Memoria.kt` | collegamento alla [memoria](../memoria/README.md) |
+| `Dove.kt` | in che stanza è, e i posti che riconosce |
 | `Scossa.kt` | urto, sollevato, scosso dall'accelerometro |
 | `Orecchio.kt` | microfono, voci nella stanza e parola di attivazione (soglia `SOGLIA`, da tarare) |
 | `Vista.kt` | telecamera: movimento e visi |
@@ -313,7 +325,7 @@ Con una lista di 170 parole comuni i falsi sparivano, ma si perdeva anche la chi
 | `Impronte.kt` | archivio delle impronte di visi e voci (`volti.json`, `voci.json`) |
 | `Suoni.kt` | l'allarme dei timer e i suoni di risveglio, nanna e pensiero, scelti in plancia; tutti zitti di notte, i primi due anche quando lo si chiama per nome |
 | `Atmosfera.kt` | il sottofondo: un accordo per ogni emozione (`TINTE`) |
-| `Voce.kt` | dice la risposta con le voci del telefono e ne misura il volume |
+| `Voce.kt` | dice la risposta, con la voce naturale o con quelle del telefono, e ne misura il volume |
 | `Eco.kt` | toglie la sua voce dal microfono e si accorge se gli parlano sopra |
 | `Casa.kt` | accesso, impostazioni dal vivo e conversazione con Home Assistant |
 | `Cose.kt` | persone, gatti e oggetti nelle immagini; copre i visi nelle foto |

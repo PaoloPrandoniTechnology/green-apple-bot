@@ -1,6 +1,6 @@
 # 🧩 La memoria di Green Apple
 
-Un piccolo programma che gira su un computer sempre acceso e tiene i **ricordi**, il **carattere**, gli **eventi della guardia**, i **suoni insegnati** e le **canzoni sentite**. Il [robot](../README.md) funziona anche
+Un piccolo programma che gira su un computer sempre acceso e tiene i **ricordi**, il **carattere**, gli **eventi della guardia**, i **suoni insegnati**, le **canzoni sentite** e **la storia del robot**: dov'è stato, che cosa gli è successo. Il [robot](../README.md) funziona anche
 senza: chiacchiera e comanda la casa, ma non si ricorda i discorsi di ieri.
 
 È scritto in Python senza niente da scaricare a parte: usa solo quello che c'è già dentro Python 3, compreso il database SQLite. L'unica eccezione, facoltativa, è il riconoscimento delle canzoni.
@@ -84,9 +84,16 @@ Le formule sono in [come è costruito](../docs/architettura.md#la-memoria-la-mat
 | `animali.py` | animali di casa: scheda, colori, passaggi, chi manca da troppo |
 | `suoni.py` | suoni insegnati: esempi giusti e sbagliati, reazioni |
 | `musica.py`, `riconosci.py` | canzoni sentite: conferma, elenco, copertine; la domanda a Shazam |
+| `coscienza.py` | la sua storia: stanze, riavvii, abitudini, quanto ci azzecca, il riassunto della notte ([studio](../docs/ricerche/consapevolezza.md)) |
+| `voce.py` | la voce naturale di Google, con il tetto mensile |
 | `cura.py` | guarda o rimette a posto il carattere |
 | `prova.py` | le prove; `installa.sh` le esegue prima di ripartire. `python3 prova.py peso` misura la velocità con 100.000 ricordi finti |
 | `installa.sh`, `proxmox.sh`, `memoria-bot.service` | installazione e avvio automatico |
+
+## La voce naturale (facoltativa)
+
+Metti la chiave di Google Cloud Text-to-Speech in `/opt/memoria/dati/chiave-google` (proprietario `memoria`, permessi 600). Se la chiave ce l'ha un altro computer di casa che risponde come Google, scrivi il suo indirizzo in
+`/opt/memoria/dati/voce-indirizzo`. Senza nessuno dei due il robot usa le voci del telefono. Si ferma a 700.000 caratteri al mese.
 
 ## Chi può chiedere che cosa
 
@@ -101,6 +108,9 @@ Tutto è JSON. Le richieste dell'app sono `POST` con `Authorization: Bearer` e l
 | `/suoni`, `/suoni/esempio` | app | le impronte dei suoni, un esempio nuovo |
 | `/musica` | app | 12 secondi di suono, tenuti solo in memoria; risponde che canzone è |
 | `/animali/visto`, `/animali/esempio` | app | un gatto riconosciuto adesso, un esempio nuovo del mantello |
+| `/coscienza` | app | si è acceso, l'hanno spostato, sa dov'è |
+| `/voce` | app | legge una frase con la voce naturale; l'audio non viene salvato |
+| `/coscienza` (`GET`) | solo l'indirizzo di Home Assistant | dove si trova e che cosa gli è successo, mai le persone |
 | `/plancia` (`GET`) | solo l'indirizzo di Home Assistant | numeri del carattere, mai i ricordi |
 | `/eventi…`, `/suoni/…`, `/animali…`, `/canzoni…`, `/copertina/…`, `/calma`, `/indietro` | solo l'indirizzo di Home Assistant (o l'app con la chiave) | la plancia; Home Assistant controlla chi è l'utente |
 | `/conta` | app | quanti ricordi ci sono, quando è l'ultima copia |

@@ -14,7 +14,7 @@ input_select:
   bot_voce:
     name: Voce del bot
     icon: mdi:account-voice
-    options: [Donna 1, Donna 2, Uomo 1, Uomo 2]
+    options: [Naturale uomo, Naturale donna, Donna 1, Donna 2, Uomo 1, Uomo 2]
   # gli stessi nomi di LISTA in Suoni.kt; Nessuno = silenzio
   bot_suono_risveglio:
     name: Suono del risveglio
@@ -96,8 +96,8 @@ script:
         selector: {select: {options: [Verde, Azzurro, Rosso, Ambra, Viola, Bianco]}}
       voce:
         name: Voce
-        description: "La voce con cui parla. Donna 1 brillante, Donna 2 più morbida, Uomo 1 e Uomo 2. Se chiede solo di cambiarla, passa alla successiva."
-        selector: {select: {options: [Donna 1, Donna 2, Uomo 1, Uomo 2]}}
+        description: "La voce con cui parla. Naturale uomo e Naturale donna sono le più belle; le altre sono del telefono: Donna 1 brillante, Donna 2 più morbida, Uomo 1 e Uomo 2. Se chiede solo di cambiarla, passa alla successiva."
+        selector: {select: {options: [Naturale uomo, Naturale donna, Donna 1, Donna 2, Uomo 1, Uomo 2]}}
       nome:
         name: Nome
         description: Il nome del robot. Non cambia la parola di attivazione.

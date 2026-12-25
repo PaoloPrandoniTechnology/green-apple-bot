@@ -1,6 +1,8 @@
 # Capire in che stanza è, e accendersi la luce per vedere
 
-Analisi del 25/12/2026, chiesta dal proprietario. **È un progetto: non c'è ancora niente di costruito.**
+Analisi del 25/12/2026, chiesta dal proprietario. **Costruito nella versione 1.20**: sotto, l'analisi di partenza e poi [com'è fatto e le misure](#comè-fatto).
+
+Fa parte della sua [consapevolezza](consapevolezza.md).
 
 ## Risposta breve
 
@@ -14,7 +16,7 @@ Misurato per caso durante una prova, con un cronometro vero:
 | 16:37:29,1 | si accendono due luci del soggiorno | **28 lux dopo 0,35 s** |
 | 16:37:31,5 | si spengono | 4 lux subito dopo |
 
-È una prova sola, in una stanza: mancano le altre stanze, il giorno e le porte aperte.
+È la prova che ha fatto nascere l'idea.
 
 ## Gli indizi, dal più utile
 
@@ -35,21 +37,35 @@ Misurato per caso durante una prova, con un cronometro vero:
 Utile, ma non per confrontarla con quello che vede: è un disegno, senza i mobili e i colori veri, e il confronto con una foto sbaglierebbe spesso. Vale molto di più quello che ha dentro: **la posizione di ogni lampada, stanza per
 stanza, in metri**. In uno spazio unico (soggiorno con cucina) dice anche da che parte è, da quale lampada lo illumina di più. E può mostrare il bot nel punto dov'è.
 
-## Che cosa ha già e che cosa manca
+## Com'è fatto
 
-- **Visione**: movimento, visi, gatti e 80 oggetti nel telefono; una foto a Claude se è permesso. Manca un ricordo dell'aspetto del posto.
-- **Memoria**: persone, animali, eventi, suoni, canzoni. Non ha un'idea di «dove sono».
-- **Luce**: conosce i lux e sa di vederci male sotto 3, ma non fa niente per rimediare.
+`Dove.kt` nell'app, provato da `DoveTest.kt`.
 
-## Come si può costruire
+1. **Le lampade.** Quando una lampada cambia stato, confronta la luce di prima e di dopo. Se il salto è di almeno 3 lux e del 15%, la sua stanza prende un voto: con uno «crede», con due concordi «sa».
+   Due stanze che cambiano insieme non contano, e neanche la poca luce che passa da una porta.
+2. **Glielo dicono.** «Sei in cucina, sulla mensola», a voce o dalla plancia: vale subito, e più di due lampade.
+3. **Lo riconosce guardando.** Quando sa dov'è si tiene un'impronta di quello che vede: da che parte vanno i bordi in 48 zone dell'immagine, 384 numeri. Resta nel telefono, e da quei numeri la stanza non si può ridisegnare.
+   La vista da sola gli fa dire «credo»: due stanze possono somigliarsi.
+4. **Se lo spostano** se ne accorge dall'accelerometro, o perché una lampada che lo illuminava non arriva più. Non azzera niente: ricorda dov'era e riparte dagli indizi. I posti imparati restano.
 
-1. **Sa dov'è.** Ogni volta che una lampada cambia stato e entro un secondo cambia anche la luce che vede, quella stanza prende un voto. Bastano due voti concordi. Se lo spostano ricomincia da «non lo so». «Sei in cucina» vale subito.
-   In plancia: la stanza, e il modo di correggerla. Se non è sicuro dice «credo».
-2. **Si accende la luce.** Quando gli si chiede di guardare qualcosa e c'è poca luce, accende la lampada della sua stanza, aspetta un secondo, guarda, e **la rispegne se l'aveva accesa lui**.
-   Mai negli orari di silenzio, mai da solo per curiosità, mai se non sa dov'è. Un interruttore in plancia per toglierlo. Con la guardia solo se in casa non c'è nessuno, e solo se il proprietario lo vuole.
-3. **Riconosce i posti.** Quando sa dov'è, si tiene un'impronta della vista (numeri, nel telefono, mai una foto). Spostato, la confronta. Eco e Wi-Fi si aggiungono solo se le misure dicono che servono.
+**La luce per guardare.** Se gli si chiede di guardare qualcosa e ci sono meno di 12 lux, accende la lampada della sua stanza che lo illumina di più, guarda e la rispegne.
+Solo se è **sicuro** di dov'è, mai negli orari di silenzio, solo lampade con l'etichetta «Luce bot», e mai se la lampada è già accesa. Se intanto qualcuno la tocca, la lascia com'è. C'è un interruttore in plancia.
 
-Il punto 1 si prova in ogni stanza, di sera e di giorno, prima di passare al 2.
+## Le misure
+
+| Prova, sul telefono vero | Risultato |
+|---|---|
+| Seconda lampada accesa nella stessa stanza | da 20 a 24 lux: la prima soglia (40% in più) non la vedeva, ora basta il 15% |
+| Lampada spenta, poi riaccesa | 20 → 0 lux «crede», 0 → 20 lux «sa» |
+| Guardare una mela al buio | da 0 lux: lampada accesa, mela descritta, lampada rispenta |
+| Il posto vero, dopo averlo spostato e rimesso | somiglianza 0,92 e 0,84 |
+| Lo stesso posto con luce diversa | mediana 0,84; il 5% peggiore 0,54 |
+| 37 immagini di altre scene contro il posto vero | al massimo 0,22 |
+| Girato di poco (2 punti su 80) e di più (6 su 80) | 0,89 e 0,57 |
+
+La soglia per riconoscere un posto è 0,6. Se lo si gira molto non lo riconosce, e lo reimpara la volta dopo.
+
+**Non ancora provato:** le altre stanze vere, di giorno, con le porte aperte, e la lampada che si accende in ritardo (scritta, non riprovata). Di giorno le lampade cambiano poco la luce, quindi lì contano la vista e quello che gli si dice.
 
 ## Fonti
 

@@ -19,6 +19,7 @@ class Memoria(private val pref: SharedPreferences, http: OkHttpClient) {
     private val ui = Handler(Looper.getMainLooper())
     private val svelto = http.newBuilder().callTimeout(300, TimeUnit.MILLISECONDS).build()
     private val calmo = http.newBuilder().callTimeout(15, TimeUnit.SECONDS).build()
+    private val parla = http.newBuilder().callTimeout(8, TimeUnit.SECONDS).build()
     private var abbinando = false; private var rifiutato = 0L
 
     /** I ricordi e il carattere di adesso da mettere accanto alla domanda, null se non ha risposto. Sempre sul thread principale, al più dopo 300 ms. */
@@ -62,6 +63,12 @@ class Memoria(private val pref: SharedPreferences, http: OkHttpClient) {
         chiama(calmo, "animali/esempio", JSONObject().put("nome", nome).put("colori", org.json.JSONArray(colori.map { c -> org.json.JSONArray(c.map { it.toDouble() }) }))) { poi(it != null) }
     /** Che canzone è: l'audio va solo al server di casa, che manda a Shazam l'impronta. Null se il server non risponde. */
     fun canzone(wav: ByteArray, chiesta: Boolean, poi: (JSONObject?) -> Unit) = chiama(calmo, "musica", JSONObject().put("audio", b(wav)).put("chiesta", chiesta), poi)
+    /** Il WAV della voce naturale, null se il server non riesce. */
+    fun voce(testo: String, chi: String, poi: (ByteArray?) -> Unit) = chiama(parla, "voce", JSONObject().put("testo", testo).put("chi", chi)) { r ->
+        poi(try { r?.optString("audio")?.takeIf { it.isNotEmpty() }?.let { android.util.Base64.decode(it, android.util.Base64.DEFAULT) } } catch (_: IllegalArgumentException) { null })
+    }
+    /** Un fatto della sua storia: si è acceso, l'hanno mosso, sa dov'è. */
+    fun vive(d: JSONObject) = chiama(calmo, "coscienza", d) {}
     fun identifica(id: Int, chi: String) = chiama(calmo, "guardia", JSONObject().put("id", id).put("chi", chi)) {}
     fun descrivi(id: Int, testo: String) = chiama(calmo, "guardia", JSONObject().put("id", id).put("testo", testo)) {}
 

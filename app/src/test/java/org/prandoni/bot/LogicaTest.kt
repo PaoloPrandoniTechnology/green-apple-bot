@@ -440,6 +440,17 @@ class LogicaTest {
         return l
     }
 
+    /** La voce naturale è a 24 kHz: portata a 16 deve restare la stessa onda, se no la sua eco sembra una persona. */
+    @Test fun voceA24() {
+        for (hz in listOf(24000, 48000)) for (tono in listOf(300, 1500, 3000)) {
+            val p = ShortArray(hz) { (8000 * Math.sin(2 * Math.PI * tono * it / hz)).toInt().toShort() }; val x = Frase.a16k(p, 1000, 8000, hz, 0, p.size); var e = 0.0; var s = 0.0
+            // l'ampiezza può cambiare un po' vicino ai 4 kHz: conta che non ci sia sporco, cioè quello che il filtro non può imparare
+            var a = 0.0; var b = 0.0; for (i in x.indices) { val w = 2 * Math.PI * tono * (1000.0 / hz + i / 16000.0); a += x[i] * Math.sin(w) / 4000; b += x[i] * Math.cos(w) / 4000 }
+            for (i in x.indices) { val w = 2 * Math.PI * tono * (1000.0 / hz + i / 16000.0); val v = a * Math.sin(w) + b * Math.cos(w); e += (x[i] - v) * (x[i] - v); s += v * v }
+            assertTrue("$hz Hz, tono $tono: sporco ${10 * Math.log10(e / s)} dB", 10 * Math.log10(e / s) < -40)
+        }
+    }
+
     /** Banco con registrazioni vere, solo sul computer di chi sviluppa: ECO = cartella con mic.f32, voce.f32 e persone_*.f32 a 16 kHz. */
     @Test fun bancoEco() {
         fun leggi(f: java.io.File) = java.nio.ByteBuffer.wrap(f.readBytes()).order(java.nio.ByteOrder.LITTLE_ENDIAN).asFloatBuffer().let { b -> FloatArray(b.remaining()).also(b::get) }

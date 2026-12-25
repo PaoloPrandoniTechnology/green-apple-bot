@@ -51,6 +51,10 @@ class Casa(private val pref: SharedPreferences, private val eventi: Eventi) {
         fun finita(errore: String?)
         /** Dalla plancia: impara questo suono, o 0 = smetti. */
         fun impara(id: Int)
+        /** Le stanze di casa coi loro altri nomi, e le lampade che può usare: identificativo → nome e stanza. */
+        fun lampade(stanze: Map<String, List<String>>, lampade: Map<String, Pair<String, String>>)
+        /** Una lampada si è accesa o spenta adesso. */
+        fun lampada(id: String, accesa: Boolean)
         /** L'elenco dei suoni è cambiato. */
         fun suoni()
         /** Qualcuno di casa ha aperto la diretta dalla plancia, o l'ha chiusa. Si ripete ogni dieci secondi finché è aperta. */
@@ -72,7 +76,7 @@ class Casa(private val pref: SharedPreferences, private val eventi: Eventi) {
     private var idStati = -1
     private var idPipeline = -1
     private var idAvvisi = -1
-    private var idDiretta = -1; private var idImpara = -1; private var idSuoni = -1
+    private var idDiretta = -1; private var idImpara = -1; private var idSuoni = -1; private var idLuci = -1; private val accese = HashMap<String, Boolean>()
     private var idFatto = -1; private var fatto: ((String) -> Unit)? = null      // operazione delicata mandata, si aspetta l'esito
     private var chiesto: String? = null             // operazione delicata nata in questo giro
     private var controllato = false                 // gli è già stato detto che non ha fatto niente
@@ -169,6 +173,8 @@ class Casa(private val pref: SharedPreferences, private val eventi: Eventi) {
                 idAvvisi = invia("subscribe_events", "event_type" to "bot_avviso")
                 idDiretta = invia("subscribe_events", "event_type" to "bot_diretta")
                 idImpara = invia("subscribe_events", "event_type" to "bot_impara"); idSuoni = invia("subscribe_events", "event_type" to "bot_suoni")
+                accese.clear(); idLuci = -1
+                chiediLuci(6)
                 // se si è spento a metà, una foto può essere rimasta in Home Assistant
                 aspetta("image/list") { r -> r?.optJSONArray("result")?.let { l -> for (i in 0 until l.length()) l.getJSONObject(i).let { if (it.optString("name") == FOTO) invia("image/delete", "image_id" to it.getString("id")) } } }
                 while (rimasti.isNotEmpty()) rimasti.removeFirst().let { evento(it.first, it.second) }
@@ -196,6 +202,7 @@ class Casa(private val pref: SharedPreferences, private val eventi: Eventi) {
                     s[SOSPESO]?.let { chiesto = it.takeIf { aperto && idGiro >= 0 && it.endsWith("|persona") } }
                     eventi.impostazioni(s)
                 }
+                idLuci -> Logica.stati(m.getJSONObject("event")).forEach { (id, v) -> if (v == "on" || v == "off") { val prima = accese.put(id, v == "on"); if (prima != null && prima != (v == "on")) eventi.lampada(id, v == "on") } else accese.remove(id) }
                 idAvvisi -> m.getJSONObject("event").getJSONObject("data").let { d ->
                     val visto = eventi.avviso(d.optString("messaggio"), d.optBoolean("urgente"), d.optBoolean("conserva"), d.optBoolean("allarme"))
                     evento("bot_ricevuto", JSONObject().put("id", d.optString("id")).put("visto", visto))
@@ -326,6 +333,25 @@ class Casa(private val pref: SharedPreferences, private val eventi: Eventi) {
     fun animale(nome: String, colori: List<FloatArray>, poi: (Boolean) -> Unit) = if (finta) poi(true) else memoria.animale(nome, colori, poi)
     fun nuovoSuono(nome: String, poi: (Int) -> Unit) = memoria.nuovoSuono(nome, poi)
     fun frase(suono: Int, frase: String, poi: (Boolean) -> Unit) = memoria.frase(suono, frase, poi)
+    fun voce(testo: String, chi: String, poi: (ByteArray?) -> Unit) = memoria.voce(testo, chi, poi)
+    fun vive(d: JSONObject) = memoria.vive(d)
+    /** Mostra in plancia la stanza che crede di sapere. */
+    fun stanza(nome: String) { invia("call_service", "domain" to "input_select", "service" to "select_option", "service_data" to JSONObject().put("entity_id", "input_select.bot_stanza").put("option", nome.ifEmpty { NON_SO })) }
+    /** Stanze e lampade. Appena Home Assistant riparte gli script possono non essere pronti: si riprova; senza il pacchetto della consapevolezza il resto funziona. */
+    private fun chiediLuci(prove: Int) {
+        aspetta("call_service", "domain" to "script", "service" to "bot_luci", "service_data" to JSONObject(), "return_response" to true) { r ->
+            val e = r?.optJSONObject("result")?.optJSONObject("response") ?: return@aspetta Unit.also { if (prove > 1) ui.postDelayed({ if (pronta && idLuci == -1) chiediLuci(prove - 1) }, 5000) }
+            val l = e.optJSONArray("luci") ?: JSONArray(); val s = e.optJSONArray("stanze") ?: JSONArray()
+            val luci = (0 until l.length()).map { l.getJSONObject(it) }.associate { it.getString("id") to (it.getString("nome") to it.getString("stanza")) }
+            if (luci.isNotEmpty()) idLuci = invia("subscribe_entities", "entity_ids" to JSONArray(luci.keys.toList()))
+            eventi.lampade((0 until s.length()).map { s.getJSONObject(it) }.associate { it.getString("nome") to it.getJSONArray("altri").let { a -> (0 until a.length()).map(a::getString) } }, luci)
+        }
+    }
+
+    /** Accende una lampada per guardare; la rispegne Home Assistant, anche se intanto il bot si blocca. */
+    fun luce(stanza: String, lampada: String) { invia("call_service", "domain" to "script", "service" to "turn_on", "service_data" to JSONObject().put("entity_id", "script.bot_luce").put("variables", JSONObject().put("stanza", stanza).put("lampada", lampada))) }
+    fun spenta(lampada: String) = accese[lampada] == false
+    fun guardato() = evento("bot_guardato", JSONObject())
     fun canzone(wav: ByteArray, chiesta: Boolean, poi: (JSONObject?) -> Unit) = memoria.canzone(wav, chiesta, poi)
     fun mattino(persona: String, poi: (String) -> Unit) = memoria.mattino(persona, poi)
     fun descrivi(id: Int, testo: String) = memoria.descrivi(id, testo)
@@ -373,7 +399,7 @@ class Casa(private val pref: SharedPreferences, private val eventi: Eventi) {
         memoria.ricorda(di, testo, filo, iniziativa) { n ->
             if (n == null) filo = nuovoFilo()          // non ha risposto in tempo ma crede di averci già detto tutto: si ricomincia
             umore(n)
-            if (aperto && giro == turno) poi(listOf("carattere" to "carattere", "memoria" to "nota", "guardia" to "eventi").joinToString("") { (nome, campo) -> n?.optString(campo).orEmpty().let { if (it.isEmpty()) "" else "\n[$nome] $it" } })
+            if (aperto && giro == turno) poi(listOf("carattere" to "carattere", "memoria" to "nota", "guardia" to "eventi", "coscienza" to "coscienza").joinToString("") { (nome, campo) -> n?.optString(campo).orEmpty().let { if (it.isEmpty()) "" else "\n[$nome] $it" } })
         }
     }
     private fun umore(r: JSONObject?) { r?.optDouble("umore")?.takeIf { !it.isNaN() }?.let { eventi.umore(it.toFloat()) } }
@@ -551,6 +577,7 @@ class Casa(private val pref: SharedPreferences, private val eventi: Eventi) {
 
     companion object {
         private const val RISERVE = 2
+        const val NON_SO = "Non lo so"
         const val URL = BuildConfig.CASA
         const val RITORNO = "$URL/?auth_callback=1"
         const val PIPELINE = "Green Apple"
@@ -558,6 +585,6 @@ class Casa(private val pref: SharedPreferences, private val eventi: Eventi) {
         private const val SOSPESO = "input_text.bot_sospeso"
         private const val ALLARME = "input_boolean.bot_allarme"
         val ENTITA = listOf(SOSPESO, ALLARME, "input_select.bot_volto", "input_select.bot_colore", "input_select.bot_voce", "input_select.bot_suono_risveglio", "input_select.bot_suono_nanna", "input_select.bot_suono_pensiero", "input_text.bot_parola", "input_number.bot_volume",
-            "input_number.bot_luminosita", "input_number.bot_riposo", "input_boolean.bot_microfono", "input_boolean.bot_telecamera", "input_boolean.bot_sottofondo", "input_boolean.bot_foto", "input_boolean.bot_sorveglia", "input_boolean.bot_musica", "input_datetime.postazione_schermo_spegnimento", "input_datetime.postazione_schermo_accensione", "zone.home")          // di zone.home solo quanti sono in casa, mai dove
+            "input_number.bot_luminosita", "input_number.bot_riposo", "input_boolean.bot_microfono", "input_boolean.bot_telecamera", "input_boolean.bot_sottofondo", "input_boolean.bot_foto", "input_boolean.bot_sorveglia", "input_boolean.bot_musica", "input_boolean.bot_luce", "input_select.bot_stanza", "input_datetime.postazione_schermo_spegnimento", "input_datetime.postazione_schermo_accensione", "zone.home")          // di zone.home solo quanti sono in casa, mai dove
     }
 }

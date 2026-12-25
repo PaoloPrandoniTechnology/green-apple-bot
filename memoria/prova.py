@@ -368,6 +368,37 @@ with tempfile.TemporaryDirectory() as dove:
     assert q.togli(r["id"]) == 1 and q.file(r["id"]) is None and q.togli() == 1 and q.lista() == {"canzoni": [], "tutte": 0}
     assert mu.scarica("http://is1.mzstatic.com/a.jpg") is mu.scarica("https://mzstatic.com.esempio.it/a.jpg") is mu.scarica("file:///etc/passwd") is None and mu.riconosci(b"niente") is None
 assert ri.scegli({"matches": []}) == {} and ri.scegli({"track": {"key": 7, "title": "T", "subtitle": "A", "sections": [{"type": "SONG", "metadata": [{"title": "Album", "text": "B"}, {"title": "Released", "text": "2001"}]}]}}) == {"chiave": "7", "titolo": "T", "artista": "A", "album": "B", "anno": "2001", "copertina": ""}
+# la consapevolezza: la storia resta dopo un riavvio, le abitudini si imparano, una persona dimenticata sparisce
+with tempfile.TemporaryDirectory() as dove:
+    adesso = [time.mktime((2026, 3, 2, 18, 0, 0, 0, 0, -1))]; f = dove + "/m.db"; c = Memoria(f, lambda: adesso[0]); k2 = c.coscienza
+    k2.vive({"avvio": True, "versione": "1.0"}); k2.vive({"stanza": "Cucina", "come": "luce", "sicuro": True}); assert k2.nota("", "accendi la luce") == "", "se non si parla di lui non dice niente"
+    for g in range(5): k2.incontra("Marco"); k2.incontra("Marco"); adesso[0] += 86400 * (3 if time.localtime(adesso[0]).tm_wday == 4 else 1)
+    assert "verso le 18" in k2.nota("Marco", "quando mi vedi di solito?") and "18" not in k2.nota("Anna", "chi sono io?")
+    for i in range(10): k2.vive({"senso": "voce", "giusto": i > 0})
+    assert k2.fiducia() == {"voce": 9}; c.db.close(); adesso[0] += 7200; c = Memoria(f, lambda: adesso[0]); k2 = c.coscienza          # riavvio
+    k2.vive({"avvio": True, "versione": "1.0"}); k2.vive({"mosso": True}); k2.vive({"mosso": True}); k2.vive({"stanza": "", "come": "", "sicuro": False}); k2.vive({"stanza": "Sala", "come": "detto", "sicuro": True})
+    n = k2.nota("Marco", "sei mai stato spento? ti sei riavviato?"); assert "riacceso 2 volte" in n and "da Cucina a Sala" in n and n.count("spostato") == 1 and "9 volte su 10" in n, n
+    k2.vive({"senso": "voce", "giusto": True}); k2.db.execute("update sensi set giuste=100"); k2._segna("fiducia ieri", '{"voce": 9}'); quanti = c.db.execute("select count(*) from momenti").fetchone()[0]
+    k2.notte(); s = k2.plancia()["ieri"]; assert "Sala" in s and "spostato una volta" in s and "sei migliorato" in s and "Marco" not in s, s
+    assert c.db.execute("select count(*) from momenti").fetchone()[0] == quanti, "ripensare non cancella"; assert "ripensato" in k2.nota("", "sei consapevole?")
+    assert not any(k2.nota("", t) for t in ("Dove sei stata tutto questo tempo?", "Dove sei stato tutto questo tempo?", "Sei sicuro di quello che dici, Marco?")), "frasi della TV"
+    assert all(k2.nota("", t) for t in ("dove sei?", "dove sei stato ieri?", "sei sicuro di essere in cucina?"))
+    p = k2.plancia(); assert p["stanza"] == "Sala" and p["sicuro"] and "Marco" not in json.dumps(p); assert [m["tipo"] for m in p["momenti"]] == ["stanza", "mosso", "riacceso"], p
+    try: k2.vive({"senso": "sesto"}); assert False
+    except ValueError: pass
+    c.dimentica("Marco"); assert not c.db.execute("select count(*) from incontri where persona='Marco'").fetchone()[0]; adesso[0] += 400 * 86400; k2.notte(); assert k2.plancia()["momenti"] == []; c.db.close()
+# la voce naturale: il tetto del mese non si supera, la chiave non esce verso altri computer, un guasto non rompe niente
+import io, voce as vo
+with tempfile.TemporaryDirectory() as dove:
+    viste = []; adesso = [1.8e9]
+    def finto(r, timeout): viste.append(r); return io.BytesIO(b'{"audioContent": "QUJD"}')
+    v = vo.Voce(dove, lambda: adesso[0], finto); assert v.audio("ciao", "uomo") is None and not viste, "senza chiave non chiede niente"
+    open(dove + "/chiave-google", "w").write("prova\n"); assert v.audio("ciao", "uomo") == "QUJD" and viste[0].full_url == vo.GOOGLE and viste[0].get_header("X-goog-api-key") == "prova"
+    open(dove + "/voce-indirizzo", "w").write("http://casa/voce"); v.audio("ciao", "donna"); assert viste[1].full_url == "http://casa/voce" and viste[1].get_header("X-goog-api-key") is None
+    assert v.prenota("perché") and v.usati() == 7; json.dump({"mese": time.strftime("%Y-%m", time.localtime(adesso[0])), "caratteri": vo.TETTO - 3}, open(v.conto, "w"))
+    assert not v.prenota("ciao") and v.prenota("sì"), "il tetto"; adesso[0] += 40 * 86400; assert v.usati() == 0 and v.prenota("ciao"), "il mese dopo si ricomincia"
+    def rotto(r, timeout): raise TimeoutError
+    v.apri = rotto; assert v.audio("ciao", "uomo") is None
 print("esempio di nota:", k.nota("Marco", "w6")); print("prove superate")
 
 if "peso" in sys.argv:

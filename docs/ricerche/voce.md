@@ -1,6 +1,6 @@
 # Una voce più naturale
 
-Analisi del 25/12/2026, chiesta dal proprietario: si può dare al bot la voce con cui parla Claude, restando immediato? **Per ora la voce del bot non è cambiata.**
+Analisi del 25/12/2026, chiesta dal proprietario: si può dare al bot la voce con cui parla Claude, restando immediato? **Dalla 1.20 parla con Google Chirp 3 HD.**
 
 - **Proprio quella no.** La voce dell'app Claude non è offerta a chi fa programmi: nella documentazione delle API non c'è nessuna sintesi vocale. Secondo The Decoder la fa ElevenLabs.
 - **Il modo di rispondere sì**: dalla 1.18 le risposte le scrive Claude.
@@ -15,7 +15,23 @@ Analisi del 25/12/2026, chiesta dal proprietario: si può dare al bot la voce co
 
 I tempi di Google sono misurati da un computer di casa, con tre frasi del bot dette due volte. Quelli di ElevenLabs e i prezzi vengono dalle fonti qui sotto, che fra loro non concordano del tutto.
 
-**Proposta**: Chirp 3 HD, con la voce di adesso di riserva se non parte. Prima si ascoltano due o tre voci e si misura dal telefono. Se cambia, il filtro dell'eco va riprovato: impara la voce del bot.
+## Com'è fatto
+
+- Il telefono chiede l'audio alla [memoria](../../memoria/README.md), che lo chiede a Google: la chiave non sta nel telefono. L'audio non viene salvato e il testo non finisce in nessun registro.
+- Le frasi si chiedono una dopo l'altra mentre la prima suona. Se la prima è lunga si parte dalla virgola.
+- Se Google non risponde, o la memoria è spenta, parla la voce di prima.
+- Tetto di 700.000 caratteri al mese: il milione gratuito non si supera.
+- In plancia: **Naturale uomo** (Fenrir) e **Naturale donna** (Zephyr), più le quattro voci di prima.
+
+| Misura, sul telefono vero | |
+|---|---|
+| Quando comincia a parlare | 0,6-1,2 s |
+| Buchi in 18 secondi di discorso | nessuno |
+| Tenere aperto il collegamento con Google | 0,45 → 0,35 s sulle frasi corte, ma peggio nei casi lenti: non adottato |
+
+È un po' più lenta di quella di prima (0,15-0,74 s), in cambio di una voce molto più viva.
+
+Il filtro che gli permette di farsi interrompere impara la sua voce, quindi è stato riprovato: [le misure](parlare-sopra.md#con-la-voce-nuova-120).
 
 ## Fonti
 

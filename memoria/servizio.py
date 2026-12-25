@@ -5,6 +5,7 @@ from eventi import COSE, Eventi
 from memoria import Memoria
 from musica import Musica, riconosci, scarica
 from suoni import Suoni
+from voce import VOCI, Voce
 
 DATI = os.environ.get("MEMORIA", "/opt/memoria/dati")
 COPIE = os.environ.get("COPIE", "/copie")
@@ -15,6 +16,7 @@ ultima = ["mai"]          # ultima copia riuscita da quando è acceso
 mem = Memoria(os.path.join(DATI, "memoria.db"))
 eventi = Eventi(mem.db, os.path.join(COPIE, "eventi"))          # foto e rumori sul disco grande
 suoni = Suoni(mem.db, os.path.join(COPIE, "suoni"), eventi)
+voce = Voce(DATI)
 musica = Musica(mem.db, os.path.join(COPIE, "musica"))
 PLANCIA = ("/calma", "/canzoni/togli", "/indietro", "/eventi/cancella", "/eventi/pesa", "/eventi/etichetta", "/suoni/nuovo", "/suoni/cambia", "/suoni/togli", "/suoni/esempio/togli", "/animali/nuovo", "/animali/cambia", "/animali/togli", "/animali/etichetta", "/animali/assenti")
 CASA = os.environ.get("CASA", "")          # indirizzo di Home Assistant: solo da lì, senza chiave, si vede e si rimette a posto il carattere
@@ -61,6 +63,10 @@ class Servizio(BaseHTTPRequestHandler):
             with blocco:
                 l = {"animali": mem.animali.lista(), "dubbi": mem.animali.dubbi()}
             return self.manda(200, l)
+        if self.path == "/coscienza":
+            with blocco:
+                l = mem.coscienza.plancia()
+            return self.manda(200, l)
         if self.path != "/plancia":
             return self.manda(404, {})
         with blocco:
@@ -92,9 +98,19 @@ class Servizio(BaseHTTPRequestHandler):
                     return self.manda(200, {"chiave": buona})
                 if not plancia and not os.path.exists(USATA):
                     open(USATA, "w").close()
-                esito = None if self.path == "/musica" else self.fai(json.loads(corpo or b"{}"))
+                d = json.loads(corpo or b"{}")
+                if self.path == "/voce":
+                    testo, chi = d["testo"], d["chi"]
+                    if not isinstance(testo, str) or not 0 < len(testo) <= 1000 or chi not in VOCI:
+                        raise ValueError
+                    if not voce.prenota(testo):
+                        return self.manda(429, {})
+                esito = None if self.path in ("/musica", "/voce") else self.fai(d)
+            if self.path == "/voce":          # fuori dal blocco: Google risponde in mezzo secondo
+                a = voce.audio(testo, chi)
+                return self.manda(200, {"audio": a}) if a else self.manda(502, {})
             if esito is None:
-                esito = self.canzone(json.loads(corpo))
+                esito = self.canzone(d)
             self.manda(200, esito)
         except (ValueError, KeyError, TypeError, AttributeError, OverflowError, RecursionError, struct.error) as e:
             self.manda(400, {"errore": type(e).__name__})
@@ -117,9 +133,12 @@ class Servizio(BaseHTTPRequestHandler):
         if self.path == "/ricorda":
             chi, conv, vuole = d["persona"], d["conv"], bool(d.get("iniziativa"))
             nota = mem.ricorda(chi, d["domanda"], conv, vuole)
-            return {"nota": nota, "carattere": mem.carattere.nota(chi, conv, d["domanda"], vuole and "in sospeso:" not in nota), "eventi": musica.ricordo(d["domanda"]) or eventi.ricordo(d["domanda"]) if chi and not vuole else "", "umore": round(mem.carattere.umore()[0], 2)}
+            return {"nota": nota, "coscienza": "" if vuole else mem.coscienza.nota(chi, d["domanda"]), "carattere": mem.carattere.nota(chi, conv, d["domanda"], vuole and "in sospeso:" not in nota), "eventi": musica.ricordo(d["domanda"]) or eventi.ricordo(d["domanda"]) if chi and not vuole else "", "umore": round(mem.carattere.umore()[0], 2)}
         if self.path == "/scambio":
             mem.scambio(d["persona"], d["conv"], d["detto"], d["risposta"])
+            return {}
+        if self.path == "/coscienza":
+            mem.coscienza.vive(d)
             return {}
         if self.path == "/compito":
             return mem.compito()
@@ -262,6 +281,7 @@ def ogni_notte():
                 mem.pulizia()
                 eventi.pulizia()
                 mem.carattere.notte()
+                mem.coscienza.notte()
                 copia = sqlite3.connect(os.path.join(COPIE, f"memoria-{time.localtime().tm_wday}.db"))
                 mem.db.backup(copia)
                 copia.close()

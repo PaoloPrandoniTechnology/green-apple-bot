@@ -453,6 +453,88 @@ views:
         - {{ p.quando }}: {{ 'più' if p.delta > 0 else 'meno' }} {{ p.tratto }} ({{ '%+.1f' | format(p.delta) }}){% if p.motivo %}, {{ p.motivo }}{% endif %}{% endfor %}{% else %}Non è ancora cambiato.{% endif %}
         {% set m = state_attr('sensor.umore_del_bot', 'maturano') | int(0) %}{% if m %}
         Sta maturando {{ 'un\'esperienza' if m == 1 else m ~ ' esperienze' }}: diventeranno carattere solo se si ripetono.{% endif %}
+- title: Consapevolezza
+  path: consapevolezza
+  icon: mdi:head-lightbulb
+  show_icon_and_title: true
+  type: sections
+  max_columns: 2
+  sections:
+  - type: grid
+    cards:
+    - type: heading
+      heading: Dove si trova
+      icon: mdi:map-marker
+    - type: markdown
+      content: |-
+        {% set c = 'sensor.consapevolezza_del_bot' %}{% if not has_value(c) %}La memoria del bot non risponde: controlla che il suo computer sia acceso.{% elif not state_attr(c, 'come') %}## Non lo sa
+        Dimmelo qui sotto, oppure diglielo a voce: «sei in cucina, sulla mensola».{% else %}## {{ states(c) }}
+        {{ 'Ne è sicuro' if state_attr(c, 'sicuro') else 'Lo crede, ma non ne è certo' }}: {{ state_attr(c, 'come') }}.{% endif %}
+    - type: tile
+      entity: input_select.bot_stanza
+      name: Correggi la stanza
+      grid_options:
+        columns: full
+      features_position: inline
+      features:
+      - type: select-options
+    - type: tile
+      entity: input_boolean.bot_luce
+      name: Accende la luce per guardare
+      grid_options:
+        columns: full
+      features_position: inline
+      features:
+      - type: toggle
+    - type: markdown
+      text_only: true
+      content: |-
+        <details><summary>Come capisce dov'è</summary>
+
+        Guarda quali lampade, accendendosi, lo illuminano. Quando sa dov'è impara com'è fatto il posto, e poi lo riconosce guardandolo. Nel telefono restano solo numeri, mai una foto.
+
+        Se lo sposti se ne accorge da solo e riparte da lì: non c'è niente da azzerare.
+
+        </details>
+    - type: markdown
+      text_only: true
+      content: |-
+        <details><summary>Quando accende la luce</summary>
+
+        Solo se gli chiedi di guardare qualcosa, c'è poca luce ed è sicuro della stanza. Poi la rispegne. Di notte mai. Può usare soltanto le lampade con l'etichetta «Luce bot».
+
+        </details>
+  - type: grid
+    cards:
+    - type: heading
+      heading: Che cosa sa di sé
+      icon: mdi:head-lightbulb
+    - type: markdown
+      content: |-
+        {% set c = 'sensor.consapevolezza_del_bot' %}{% if has_value(c) %}{% set g = state_attr(c, 'giorni') | int(0) %}{% set n = state_attr(c, 'accensioni') | int(0) %}Esiste da {{ 'un giorno' if g == 1 else 'oggi' if g == 0 else g ~ ' giorni' }}. Si è riacceso {{ 'una volta' if n == 1 else n ~ ' volte' }} e ricorda ancora tutto.
+
+        {% if state_attr(c, 'ieri') %}**L'ultima giornata che ha ripensato**: {{ state_attr(c, 'ieri') }}.{% else %}Stanotte ripenserà alla sua prima giornata.{% endif %}
+
+        {% for s in state_attr(c, 'sensi') or [] %}Nel {{ s.nome }} ci azzecca **{{ s.su10 }} volte su 10**.
+        {% else %}Non ha ancora controllato i suoi sensi abbastanza volte da sapere quanto fidarsi.{% endfor %}{% endif %}
+    - type: heading
+      heading: Che cosa gli è successo
+      icon: mdi:history
+    - type: markdown
+      content: |-
+        {% for m in state_attr('sensor.consapevolezza_del_bot', 'momenti') or [] %}**{{ m.quando }}** {{ m.testo }}
+
+        {% else %}Ancora niente.{% endfor %}
+    - type: markdown
+      text_only: true
+      content: |-
+        <details><summary>Che cosa vuol dire consapevolezza</summary>
+
+        Sa dove si trova, con chi parla e come l'ha riconosciuto, che cosa gli è successo e quando può sbagliarsi. Ogni notte ripensa alla giornata e il mattino dopo parte da lì.
+
+        Non vuol dire che provi qualcosa: questo nessuno lo sa, e lui non lo dice.
+
+        </details>
 - title: Impostazioni
   path: impostazioni
   icon: mdi:cog
@@ -612,7 +694,7 @@ views:
       content: |-
         <details><summary>Che cosa esce di casa</summary>
 
-        Quando dorme, l'audio esce dal telefono solo dopo la parola di attivazione. Quando è sveglio, quello che si dice nella stanza va a Google, che lo trascrive, e il testo a Claude (Anthropic), che risponde.
+        Quando dorme, l'audio esce dal telefono solo dopo la parola di attivazione. Quando è sveglio, quello che si dice nella stanza va a Google, che lo trascrive, e il testo a Claude (Anthropic), che risponde. Con una voce «Naturale» la risposta va a Google, che la legge.
 
         **Guardia**: le foto e i rumori degli eventi restano in casa, sul computer della memoria. Le voci non vengono mai salvate.
 

@@ -39,7 +39,7 @@ class MainActivity : Activity(), Casa.Eventi {
     private lateinit var volto: Volto
     private lateinit var casa: Casa
     private lateinit var voce: Voce
-    private val vista = Vista({ g, n -> volto.rifletti(g, n, verso()) }, ::visto)
+    private val vista = Vista({ g, n -> volto.rifletti(g, n, verso()); osservaPosto(g, n) }, ::visto)
     private var orecchio: Orecchio? = null
     private lateinit var volti: Volti
     private lateinit var voci: Voci
@@ -88,7 +88,8 @@ class MainActivity : Activity(), Casa.Eventi {
     private var caldoDetto = false
     private var caduto = 0L; private var tornato = 0L; private var spostato = 0L; private var svegliato = 0L
     private fun minuti(da: Long, massimo: Int = 60) = if (da == 0L) null else ((SystemClock.elapsedRealtime() - da) / 60_000).toInt().takeIf { it <= massimo }
-    private fun stato() = Corpo(carica, inCarica, gradi, vista.accesa, volto.lux, minuti(tornato, 15), minuti(spostato), minuti(svegliato, Int.MAX_VALUE) ?: 0)
+    private fun stato() = Corpo(carica, inCarica, gradi, vista.accesa, volto.lux, minuti(tornato, 15), minuti(spostato), minuti(svegliato, Int.MAX_VALUE) ?: 0,
+        if (stanze.isEmpty()) "" else dove.nota(luci[dove.migliore()]?.first.orEmpty()), Logica.riconosce(davanti, parla, timbro?.let { t -> davanti?.takeIf { it.isNotEmpty() }?.let { voci.altra(it, t) } } == true))
     override fun corpo() = stato().nota()
     override fun umore(quanto: Float) { volto.fondo = quanto }
 
@@ -180,7 +181,7 @@ class MainActivity : Activity(), Casa.Eventi {
 
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
-        voce = Voce(this); volti = Volti(this); voci = Voci(this); cose = Cose(this); rumori = Rumori(this, ::suonano, ::sentito); campioni = Campioni({ rumori.voce(it) }, ::insegnato, ::esempio, rumori::ignoto, ::ignoto)
+        voce = Voce(this).apply { if (BuildConfig.MEMORIA.isNotEmpty()) naturale = { t, chi, poi -> casa.voce(t, chi, poi) } }; volti = Volti(this); voci = Voci(this); cose = Cose(this); rumori = Rumori(this, ::suonano, ::sentito); campioni = Campioni({ rumori.voce(it) }, ::insegnato, ::esempio, rumori::ignoto, ::ignoto)
         volto = Volto(this).apply {
             emozione = { sentita = it; colora() }
             livello = { if (stato == Stato.PARLO) voce.livello() else orecchio?.livello ?: 0f }
@@ -257,6 +258,7 @@ class MainActivity : Activity(), Casa.Eventi {
         // scatto vero, senza mandarlo né salvarlo: nel log solo le misure
         if (i.hasExtra("scatta")) vista.scatta(i.getStringExtra("scatta") == "dietro", 0, true) { f, g -> sensi(); Log.i("BotProva", "scatto ${f?.size} byte, $g gradi"); if (f != null) cose.copri(f, g) { Log.i("BotProva", "coperta ${it?.size} byte") } }
         i.getStringExtra("impara")?.let { impara(it.toInt()) }
+        if (i.hasExtra("posto")) { moto = 0; postoGuardato = -60_000 }          // guarda subito dov'è
         i.getStringExtra("diretta")?.let { casa.provaDiretta(it) { r -> Log.i("BotProva", r) } }
         i.getStringExtra("scrivi")?.let { arrivata = false; spontaneo = i.getBooleanExtra("tv", false); passa(Stato.ASCOLTO); orecchio?.modo = Orecchio.Modo.FERMO; casa.prova(it) }
         val f = i.getStringExtra("senti") ?: return
@@ -314,6 +316,9 @@ class MainActivity : Activity(), Casa.Eventi {
         override fun onAccuracyChanged(s: Sensor, a: Int) {}
     }
     private fun mossa(m: Mossa) {
+        // la stanza può essere un'altra anche se lo spostano mentre parla
+        if (m != Mossa.URTO && stanze.isNotEmpty() && SystemClock.elapsedRealtime() - toccato > 1200) {          // una carezza non lo sposta
+            dove.mosso(); casa.vive(org.json.JSONObject().put("mosso", true)); doveSono() }
         if (stato != Stato.SONNO && stato != Stato.RIPOSO) return
         Diario.scrivi("mosso: $m")
         presenza = SystemClock.elapsedRealtime(); spostato = presenza
@@ -342,7 +347,7 @@ class MainActivity : Activity(), Casa.Eventi {
     override fun onResume() { super.onResume(); avanti = true; Diario.scrivi("sullo schermo"); if (spento && stato == Stato.SONNO) fermo(); spento = false; sensi()
         getSystemService(SensorManager::class.java).run { getDefaultSensor(Sensor.TYPE_LIGHT)?.let { registerListener(luxometro, it, SensorManager.SENSOR_DELAY_NORMAL) } } }
     private val luxometro = object : SensorEventListener {
-        override fun onSensorChanged(e: SensorEvent) { if (luxFinti == null) volto.lux = e.values[0]
+        override fun onSensorChanged(e: SensorEvent) { if (luxFinti == null) { volto.lux = e.values[0]; dove.lux(e.values[0], SystemClock.elapsedRealtime()) }
             // su questo telefono il secondo valore è la temperatura di colore; con poca luce non è affidabile
             if (caloreFinto == null && e.values[0] >= 3) e.values.getOrNull(1)?.let { volto.calore = Logica.calore(it) } }
         override fun onAccuracyChanged(s: Sensor, a: Int) {}
@@ -351,7 +356,7 @@ class MainActivity : Activity(), Casa.Eventi {
     private var luxFinti: Float? = null      // solo per le prove
     override fun onPause() {
         getSystemService(SensorManager::class.java).unregisterListener(luxometro)
-        avanti = false
+        avanti = false; dove.buio()
         // spento col tasto invece resta spento anche se passa qualcuno: si riaccende solo chiamandolo o col tasto
         spento = stato == Stato.SONNO && !schermo()
         Diario.scrivi(if (spento) "schermo spento, guarda ancora" else if (schermo()) "coperta" else "spento col tasto")
@@ -493,9 +498,11 @@ class MainActivity : Activity(), Casa.Eventi {
             orecchio?.davanti = volto()
             udito = avanti && microfono && (sorveglia || imparando > 0) && stato != Stato.PARLO && ora - parlato > 1000 && (orecchie || stato != Stato.RIPOSO && stato != Stato.SONNO)
             if (imparando > 0 && ora > imparaFino) impara(0)
+            contaLampade(ora)
             if (vigila()) vedetta.chiudi(ora, davanti)
             if ((guardano || ascoltano) && ora > direttaFino) diretta(false, false, "")          // Home Assistant non lo ripete più
-            if (connessa && ora - vivo > 5 * 60_000) { vivo = ora; casa.vivo(carica, inCarica) }
+            if (connessa && ora - vivo > 5 * 60_000) { vivo = ora; casa.vivo(carica, inCarica); if (stanze.isNotEmpty()) casa.vive(org.json.JSONObject()) }
+            if (stanze.isNotEmpty() && ora - segnato > 5 * 60_000) segnaDove()          // così al riavvio sa per quanto è stato spento
             if (!allarme(ora) && !avvisa() && !comeSto() && !diceBrano(ora)) when (stato) {
                 Stato.RIPOSO, Stato.SCOLLEGATO -> if (accesso == null && ora - maxOf(presenza, dalle) > riposo * 1000L) passa(Stato.SONNO)
                 Stato.ERRORE -> if (ora - dalle > 2000) fermo()
@@ -555,6 +562,8 @@ class MainActivity : Activity(), Casa.Eventi {
         Diario.scrivi("timbro ${if (i == null) "troppo corto" else "pronto"} dopo ${SystemClock.elapsedRealtime() - da} ms")
         timbro = i; parla = voci.chi(i, davanti == "")
         if (parla != null) Diario.scrivi("voce riconosciuta")              // mai chi
+        // il viso lo conferma o lo smentisce: così sa quanto si può fidare dell'orecchio
+        if (parla != null && !davanti.isNullOrEmpty() && SystemClock.elapsedRealtime() - confermato < 10_000) casa.vive(org.json.JSONObject().put("senso", "voce").put("giusto", parla == davanti))
     } }
     override fun nomi() = frasi
     override fun diretto(testo: String): Boolean {
@@ -606,7 +615,7 @@ class MainActivity : Activity(), Casa.Eventi {
 
     override fun collegata(si: Boolean) {
         if (si != connessa) { val ora = SystemClock.elapsedRealtime(); if (!si) caduto = ora else if (caduto > 0) tornato = ora }
-        connessa = si; vivo = 0L; if (si) suoni()
+        connessa = si; vivo = 0L; mostrata = null; if (si) suoni()
         // se dorme o parla continua: un riavvio di Home Assistant di notte non deve accendere lo schermo
         if (stato == (if (si) Stato.SCOLLEGATO else Stato.RIPOSO)) fermo()
     }
@@ -633,6 +642,8 @@ class MainActivity : Activity(), Casa.Eventi {
                 "bot_telecamera" -> telecamera = v == "on"
                 "bot_foto" -> foto = v == "on"
                 "bot_musica" -> canzoni = v == "on"
+                "bot_luce" -> accende = v == "on"
+                "bot_stanza" -> scelta(v)
                 "bot_sorveglia" -> sorveglia = v == "on"
                 "home" -> vedetta.vuota = v == "0"
             }
@@ -960,11 +971,80 @@ class MainActivity : Activity(), Casa.Eventi {
         if (!foto) return dì("Per guardare le cose devo mandare una foto fuori casa, e adesso non ho il permesso. Si accende nella mia plancia.")
         if (!telecamera || !ho(Manifest.permission.CAMERA)) return dì("Ho la telecamera spenta, adesso non vedo niente.")
         @Suppress("DEPRECATION") val schermo = windowManager.defaultDisplay.rotation * 90
-        vista.scatta(dietro, schermo, BuildConfig.DEBUG) { scatto, gradi ->
-            sensi()
+        fun scatta() = vista.scatta(dietro, schermo, BuildConfig.DEBUG) { scatto, gradi ->
+            casa.guardato(); sensi()
+            if (questo != sguardo) return@scatta          // intanto gli hanno chiesto altro: la foto non esce
             if (scatto == null) return@scatta dì("")
             cose.copri(scatto, gradi) { pronta -> if (pronta == null || !foto) dì("") else casa.guarda(pronta, testo, ::dì) }
         }
+        // c'è poca luce: accende la lampada della sua stanza, ma mai di notte e mai se non è sicuro di dov'è
+        val prima = volto.lux
+        if (!accende || !diGiorno() || prima >= POCA || !dove.sicuro || luci.none { (id, l) -> l.second == dove.stanza && casa.spenta(id) }) return scatta()
+        Diario.scrivi("poca luce, accendo"); casa.luce(dove.stanza, dove.migliore())
+        val da = SystemClock.elapsedRealtime()
+        ui.post(object : Runnable { override fun run() { if (questo == sguardo && volto.lux < prima + 3 && SystemClock.elapsedRealtime() - da < 2500) ui.postDelayed(this, 100) else if (questo == sguardo) scatta() else casa.guardato() } })
+    }
+
+    // ---- consapevolezza: dove si trova (vedi Dove.kt), e la sua storia nel server della memoria
+
+    private val dove = Dove(); private var stanze = emptyMap<String, List<String>>(); private var luci = emptyMap<String, Pair<String, String>>()
+    private var accende = false                       // interruttore in Home Assistant
+    private var mostrata: String? = null              // la stanza scritta in plancia; null = non l'ha ancora letta
+    private var postoGuardato = 0L
+    private val archivioDove by lazy { java.io.File(filesDir, "dove.json") }
+
+    override fun lampade(stanze: Map<String, List<String>>, lampade: Map<String, Pair<String, String>>) {
+        val prima = this.stanze.isEmpty(); this.stanze = stanze; luci = lampade
+        if (prima && stanze.isNotEmpty()) {
+            try { if (archivioDove.exists()) dove.leggi(archivioDove.readText(), System.currentTimeMillis()) } catch (e: org.json.JSONException) { Diario.scrivi("posti non leggibili", e) }
+            casa.vive(org.json.JSONObject().put("avvio", true).put("versione", BuildConfig.VERSION_NAME))
+        }
+        doveSono()
+    }
+    override fun lampada(id: String, accesa: Boolean) { if (avanti) luci[id]?.let { dove.lampada(id, it.second, accesa, SystemClock.elapsedRealtime()) } }
+
+    private fun contaLampade(ora: Long) {
+        val vista = dove.stanza.takeIf { dove.come == "vista" }
+        val cambiato = dove.conta(ora)
+        if (dove.misura.isNotEmpty()) { Diario.scrivi("lampade: ${dove.misura}"); dove.misura = "" }
+        if (!cambiato) return
+        if (vista != null && dove.come == "luce") casa.vive(org.json.JSONObject().put("senso", "posto").put("giusto", dove.stanza == vista))          // la luce dice se guardando aveva indovinato
+        Diario.scrivi("lampade: ${if (dove.sicuro) "sa" else "crede di sapere"} dov'è"); doveSono()
+    }
+
+    /** Salva, e dice in plancia e alla memoria che cosa crede. */
+    private fun doveSono() { crede(); mostrata = dove.stanza.ifEmpty { Casa.NON_SO }; casa.stanza(dove.stanza) }
+    private fun crede() { segnaDove(); casa.vive(org.json.JSONObject().put("stanza", dove.stanza).put("come", dove.come).put("sicuro", dove.sicuro)) }
+    private var segnato = 0L
+    private fun segnaDove() {
+        segnato = SystemClock.elapsedRealtime()
+        val t = java.io.File(archivioDove.path + ".tmp"); t.writeText(dove.json(System.currentTimeMillis())); t.renameTo(archivioDove)
+    }
+
+    /** Cambiata a mano dalla plancia: vale come detta. Il primo valore dopo un collegamento è quello vecchio. */
+    private fun scelta(v: String) {
+        if (mostrata == null || v == mostrata) { if (mostrata == null) mostrata = v; return }
+        if (v in stanze) { dove.detto(v, ""); Diario.scrivi("stanza detta dalla plancia"); mostrata = v; crede() }          // non si riscrive in plancia: due scelte di fila si rincorrerebbero
+    }
+
+    /** «Adesso sei in cucina, sulla mensola.» */
+    private fun miaStanza(testo: String): Boolean {
+        val (s, p) = Dove.detta(testo, stanze, dove.stanza) ?: return false
+        if (!fidato()) return false          // può essere la televisione
+        capito(testo); val gia = dove.sicuro && dove.stanza == s && (p.isEmpty() || p == dove.punto)
+        dove.detto(s, p.ifEmpty { if (dove.stanza == s) dove.punto else "" }); Diario.scrivi("stanza detta a voce"); doveSono()
+        risposta(if (gia) "Sì, lo sapevo già." else "Va bene, adesso so dove sono: $s${if (p.isEmpty()) "" else ", $p"}.", false)
+        return true
+    }
+
+    /** Una volta al minuto, se davanti non si muove niente e ci si vede: impara il posto, o lo cerca. */
+    private fun osservaPosto(g: IntArray, colonne: Int) {
+        val ora = SystemClock.elapsedRealtime()
+        if (stanze.isEmpty() || volto.lux < 8 || ora - moto < 15_000 || ora - postoGuardato < 60_000) return
+        postoGuardato = ora
+        val noti = dove.postiNoti; dove.misura = ""
+        if (dove.guarda(Dove.impronta(g, colonne))) { Diario.scrivi("riconosce il posto guardando"); doveSono() } else if (dove.postiNoti != noti) { Diario.scrivi("posto imparato"); doveSono() }
+        if (dove.misura.isNotEmpty()) { Diario.scrivi("posto: ${dove.misura}"); dove.misura = "" }
     }
 
     /** Le frasi sui gatti e su quello che ha davanti. */
@@ -1065,7 +1145,7 @@ class MainActivity : Activity(), Casa.Eventi {
             return true
         }
         if (Logica.canzone(testo) && fidato()) { domanda = false; cheCanzone(testo); return true }          // la può chiedere anche la TV
-        if (mieiSuoni(testo) || mieCose(testo)) { domanda = false; return true }
+        if (miaStanza(testo) || mieiSuoni(testo) || mieCose(testo)) { domanda = false; return true }
         if (domanda) {
             domanda = false
             if (Logica.comando(testo)) return false
@@ -1164,6 +1244,7 @@ class MainActivity : Activity(), Casa.Eventi {
     }
 }
 
+private const val POCA = 12f                      // sotto questi lux una foto viene male
 private const val SALUTO = 30 * 60_000L          // ogni quanto risaluta lo stesso gatto
 
 /** Al riavvio del telefono il bot riparte da solo. */

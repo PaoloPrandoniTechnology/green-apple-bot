@@ -208,16 +208,23 @@ class Frase(private val hz: Int, private val sessione: Int, private val volume: 
         }
         // 20 ms in anticipo: gli orologi dell'audio non sono precisi, e il filtro sa solo guardare indietro
         val primo = nano / 1000 * hz / 1_000_000 + sposta + hz / 50
-        synchronized(this) { return FloatArray(n) { i ->
-            val c = (primo + i.toLong() * hz / 16000).toInt(); val m = PASSA.size / 2; var s = 0f
-            if (c - m >= da.coerceAtMost(fino) && c + m < min(quanti, fino)) for (j in PASSA.indices) s += PASSA[j] * pcm[c + j - m]
-            s * volume
-        } }
+        synchronized(this) { return a16k(pcm, primo, n, hz, da.coerceAtMost(fino), min(quanti, fino)).also { for (i in it.indices) it[i] *= volume } }
     }
 
     companion object {
-        /** Filtro che lascia passare fino a 4 kHz, per una voce a 48 kHz. */
-        private val PASSA = FloatArray(49) { val x = (it - 24) / 6.0; ((if (x == 0.0) 1.0 else sin(PI * x) / (PI * x)) * (.5 + .5 * cos(PI * (it - 24) / 25)) / 6).toFloat() }
+        /** Filtro che lascia passare fino a 4 kHz, per una voce a [hz] (48 kHz quella del telefono, 24 quella naturale); [mezzo]: a metà fra due campioni. */
+        private val FILTRI = java.util.concurrent.ConcurrentHashMap<Int, FloatArray>()
+        private fun filtro(hz: Int, mezzo: Boolean) = FILTRI.getOrPut(if (mezzo) -hz else hz) { FloatArray(49) { val r = hz / 8000.0; val d = it - 24 - (if (mezzo) .5 else .0); val x = d / r; ((if (x == 0.0) 1.0 else sin(PI * x) / (PI * x)) * (.5 + .5 * cos(PI * d / 25)) / r).toFloat() } }
+
+        /** [n] campioni a 16 kHz di [pcm], dal campione [primo]. Da 24 kHz uno su due cade a metà fra due campioni: preso il più vicino, l'eco non si toglieva bene. */
+        fun a16k(pcm: ShortArray, primo: Long, n: Int, hz: Int, da: Int, fino: Int): FloatArray {
+            val intero = filtro(hz, false); val mezzo = filtro(hz, true)
+            return FloatArray(n) { i ->
+                val c = (primo + i.toLong() * hz / 16000).toInt(); val f = if (i.toLong() * hz % 16000 >= 4000) mezzo else intero; var s = 0f
+                if (c - 24 >= da && c + 24 < fino) for (j in f.indices) s += f[j] * pcm[c + j - 24]
+                s
+            }
+        }
 
         /** La pausa fra due parole prima di [qui], al massimo due secondi indietro; se non c'è, un secondo prima. */
         fun riprendi(pcm: ShortArray, qui: Int, hz: Int): Int {

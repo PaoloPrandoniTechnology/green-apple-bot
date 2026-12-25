@@ -1,0 +1,34 @@
+# Le previsioni per il bot: senza, sa solo che tempo fa adesso. Copia in packages/bot_meteo.yaml, ricarica gli script ed esponi script.bot_meteo ad Assist.
+# Usa la prima entità meteo di Home Assistant che sa dare le previsioni per giorno.
+
+script:
+  bot_meteo:
+    alias: Bot, previsioni del tempo
+    description: "Le previsioni del tempo di casa per le prossime ore e i prossimi giorni. Usalo sempre per «che tempo farà», «piove domani?», «devo prendere l'ombrello?». Rispondi solo sul giorno chiesto."
+    icon: mdi:weather-partly-rainy
+    mode: parallel
+    sequence:
+      - variables:
+          fonte: "{{ states.weather | rejectattr('state', 'in', ['unavailable', 'unknown']) | map(attribute='entity_id') | first }}"
+          cieli: {clear-night: sereno, sunny: sole, partlycloudy: poco nuvoloso, cloudy: nuvoloso, fog: nebbia, rainy: pioggia, pouring: pioggia forte, lightning: temporale, lightning-rainy: temporale con pioggia, snowy: neve, snowy-rainy: neve e pioggia, hail: grandine, windy: vento, windy-variant: vento e nuvole, exceptional: tempo estremo}
+      - action: weather.get_forecasts
+        target: {entity_id: "{{ fonte }}"}
+        data: {type: daily}
+        response_variable: giorni
+      - action: weather.get_forecasts
+        target: {entity_id: "{{ fonte }}"}
+        data: {type: hourly}
+        response_variable: ore
+      - variables:
+          esito:
+            giorni: >-
+              {% set ns = namespace(l=[]) %}{% set nomi = ['lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato', 'domenica'] %}
+              {% for f in giorni[fonte].forecast[:6] %}{% set d = as_local(as_datetime(f.datetime)) %}{% set q = (d.date() - now().date()).days %}
+              {% set ns.l = ns.l + [(['oggi', 'domani', 'dopodomani'][q] if 0 <= q < 3 else nomi[d.weekday()]) ~ ': ' ~ cieli.get(f.condition, f.condition) ~ ', massima ' ~ f.temperature | round | int ~ ', minima ' ~ f.templow | default(f.temperature) | round | int ~ ', pioggia ' ~ f.precipitation | default(0) ~ ' mm'] %}
+              {% endfor %}{{ ns.l }}
+            prossime_ore: >-
+              {% set ns = namespace(l=[]) %}{% for f in ore[fonte].forecast[:13:3] %}
+              {% set ns.l = ns.l + ['alle ' ~ as_local(as_datetime(f.datetime)).strftime('%H') ~ ': ' ~ cieli.get(f.condition, f.condition) ~ ', ' ~ f.temperature | round | int ~ ' gradi, pioggia ' ~ f.precipitation | default(0) ~ ' mm'] %}
+              {% endfor %}{{ ns.l }}
+      - stop: ecco
+        response_variable: esito

@@ -97,7 +97,7 @@ class Vicino {
 }
 
 /** Come sta il bot, dai sensori veri del telefono. I minuti sono null se non è successo. */
-data class Corpo(val carica: Int, val inCarica: Boolean, val gradi: Float, val vede: Boolean, val lux: Float, val collegato: Int? = null, val mosso: Int? = null, val sveglio: Int = 0) {
+data class Corpo(val carica: Int, val inCarica: Boolean, val gradi: Float, val vede: Boolean, val lux: Float, val collegato: Int? = null, val mosso: Int? = null, val sveglio: Int = 0, val dove: String = "", val parla: String = "") {
     val scarico get() = carica <= 20 && !inCarica
     val caldo get() = gradi >= 45
 
@@ -106,6 +106,7 @@ data class Corpo(val carica: Int, val inCarica: Boolean, val gradi: Float, val v
         "batteria al $carica%, " + when { inCarica && carica >= 100 -> "carica completa"; inCarica -> "sei in carica"; carica <= 10 -> "quasi spento, vuoi essere messo in carica"; carica <= 20 -> "sei stanco, vuoi essere messo in carica"; else -> "non sei in carica" },
         if (caldo) "sei troppo caldo (${gradi.toInt()} gradi)" else "temperatura normale (${gradi.toInt()} gradi)",
         if (!vede) "la telecamera è spenta, non vedi" else if (lux < 3) "la telecamera funziona ma è buio, vedi male" else if (lux < 40) "ci vedi, c'è poca luce" else "ci vedi bene",
+        dove.ifEmpty { null }, parla.ifEmpty { null },
         "ci senti bene", collegato?.let { "il collegamento con la casa è tornato ${fa(it)}" } ?: "collegamento buono",
         mosso?.let { "ti hanno mosso ${fa(it)}" }, "sei sveglio da ${if (sveglio < 1) "poco" else tempo(sveglio)}").joinToString("; ")
 
@@ -271,7 +272,42 @@ object Logica {
     }
 
     /** Gli chiedono di lui: come sta, la batteria, se vede o sente. */
-    fun diLui(testo: String): Boolean = Regex("\\b(come (stai|ti senti|va)|batteria|scaric\\p{L}*|in carica|caricat\\p{L}*|(mi|ci|che|cosa|chi) (vedi|senti)|sei (stanc|svegli|cald|accalorat)\\p{L}*|hai (sonno|caldo|freddo|fame|dormito)|telecamera|microfono|temperatura hai)\\b", RegexOption.IGNORE_CASE).containsMatchIn(testo)
+    fun diLui(testo: String): Boolean = Regex("\\b(come (stai|ti senti|va)|batteria|scaric\\p{L}*|in carica|caricat\\p{L}*|(mi|ci|che|cosa|chi) (vedi|senti)|dove (sei|ti trovi|stai)|in che stanza|chi sono io|mi riconosci|con chi (stai parlando|parli)|coscien\\p{L}*|consapevol\\p{L}*|sei (stanc|svegli|cald|accalorat)\\p{L}*|hai (sonno|caldo|freddo|fame|dormito)|telecamera|microfono|temperatura hai)\\b", RegexOption.IGNORE_CASE).containsMatchIn(testo)
+
+    /** Come sa chi ha davanti: [viso] e [voce] null = non lo sa, "" = visto ma sconosciuto. Il nome qui non c'è: lo mette la memoria. */
+    fun riconosce(viso: String?, voce: String?, discordi: Boolean) = when {
+        discordi || !viso.isNullOrEmpty() && voce != null && voce != viso -> "il viso e la voce non vanno d'accordo: non sei sicuro di chi ti parla"
+        !viso.isNullOrEmpty() -> if (voce != null) "riconosci chi ti parla dal viso e dalla voce" else "riconosci dal viso chi hai davanti"
+        voce != null -> "riconosci chi ti parla solo dalla voce, non lo vedi: potresti sbagliarti"
+        viso != null -> "vedi qualcuno che non conosci ancora"
+        else -> "non vedi chi ti parla e non sai chi sia"
+    }
+
+    /** Frasi da far dire alla voce naturale: la prima corta, così parte subito; le altre più lunghe, così l'intonazione resta. */
+    fun pezzi(testo: String): List<String> {
+        val r = ArrayList<String>()
+        for (f in testo.trim().split(Regex("(?<=[.!?…])\\s+")).flatMap { it.chunked(900) }) {
+            val u = r.lastOrNull()
+            if (u != null && u.length < (if (r.size == 1) 25 else 120) && u.length + f.length < 900) r[r.size - 1] = "$u $f" else r.add(f)
+        }
+        // Google ci mette circa un secondo ogni cento lettere: se la prima frase è lunga si comincia dalla virgola
+        r.firstOrNull()?.takeIf { it.length > 50 }?.let { f -> Regex("[,;:] ").find(f, 15)?.let { r[0] = f.substring(0, it.range.first + 1); r.add(1, f.substring(it.range.last + 1)) } }
+        return r
+    }
+
+    /** I campioni di un WAV, senza l'intestazione. Null se non è un WAV. */
+    fun pcm(wav: ByteArray): ByteArray? {
+        var i = 12
+        fun n(da: Int) = (0..3).fold(0) { s, k -> s or ((wav[da + k].toInt() and 255) shl 8 * k) }
+        if (wav.size < 44 || String(wav, 0, 4, Charsets.US_ASCII) != "RIFF") return null
+        while (i + 8 <= wav.size) {
+            val lungo = n(i + 4)
+            if (String(wav, i, 4, Charsets.US_ASCII) == "data") return wav.copyOfRange(i + 8, if (lungo in 1..wav.size - i - 8) i + 8 + lungo else wav.size)
+            if (lungo < 0) return null
+            i += 8 + lungo + (lungo and 1)
+        }
+        return null
+    }
 
     /** Gemini risponde solo con dei puntini quando la frase sentita non era per il bot. */
     fun zitto(risposta: String): Boolean = risposta.none { it.isLetterOrDigit() }
