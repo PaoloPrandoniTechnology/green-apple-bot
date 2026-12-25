@@ -1,6 +1,6 @@
 # Parlargli sopra: smettere di parlare e ascoltare
 
-Studio e misure del 25/12/2026, versione **1.13**. La richiesta: se il robot sta parlando e qualcuno gli parla sopra, deve fermarsi ad ascoltare. Se c'è una domanda nuova risponde a quella, se no riprende da dov'era.
+Studio e misure del 25/12/2026, versioni **1.13** e **1.14**. La richiesta: se il robot sta parlando e qualcuno gli parla sopra, deve fermarsi ad ascoltare. Se c'è una domanda nuova risponde a quella, se no riprende da dov'era.
 
 ## Il problema
 
@@ -25,6 +25,20 @@ La voce di Google viene quindi preparata come file e suonata dall'app: così si 
 4. **Decide.** Una domanda nuova sostituisce la vecchia risposta; «basta», «zitto», «stop», «grazie» lo fanno tacere; «ok», «sì», «continua» lo fanno riprendere. Se era la televisione, o niente, riprende da dov'era.
 
 Due freni: dopo due falsi allarmi nella stessa risposta non ci fa più caso, e una domanda di conferma per una cosa delicata non si può interrompere.
+## Dal vivo la 1.13 non si fermava
+
+Provata in casa col volume normale, la 1.13 ha continuato a parlare. Nel diario non c'era mai la riga «eco: X dB in meno»: con la voce che esce davvero il filtro non aveva mai tolto niente, e per prudenza il robot non si fidava di quello che sentiva.
+Le prove non l'avevano visto perché a volume zero il confronto fra voce e microfono viene saltato.
+
+Il sospetto principale è l'allineamento. Il filtro cerca l'eco in una finestra di 128 ms, e si fidava degli orari che Android dà ai suoni in uscita e in entrata. Quegli orari arrivano regolarmente, ma se sbagliano di più l'eco cade fuori dalla finestra.
+
+La 1.14 cambia tre cose:
+
+1. **Il ritardo lo misura da solo**, a ogni frase: confronta un secondo e mezzo di microfono con quello che stava dicendo, da 0,4 secondi prima a 0,4 dopo (correlazione che guarda solo la fase, GCC-PHAT), si corregge e reimpara subito la stanza da quel pezzo.
+2. **Soglie rifatte** sul banco: servono più indizi, e non bastano rumori debolissimi. Prima, in simulazione, si fermava anche da solo.
+3. **Il diario scrive sempre** quanto ha filtrato e quanto è andato vicino a fermarsi, anche quando va male.
+
+Finché non ha misurato il ritardo (circa due secondi e mezzo dall'inizio della prima frase) non si può interromperlo a voce.
 Se il filtro toglie meno di 5 dB, il robot si comporta come prima della 1.13: finisce di parlare e poi ascolta.
 
 ## Le misure
@@ -48,16 +62,29 @@ Se il filtro toglie meno di 5 dB, il robot si comporta come prima della 1.13: fi
 | una frase della televisione | riprende |
 | un colpo secco | riprende |
 
+**Nella 1.14**, sul telefono, sempre a volume zero ma con un'eco simulata, 120 ms fuori tempo e con un rimbalzo:
+
+| Prova | Esito |
+|---|---|
+| Ritardo trovato | alla prima frase, poi sempre lo stesso campione |
+| Quanto abbassa la sua voce | 15-21 dB |
+| Frasi intere senza nessuno | 5, nessuna fermata a vuoto; una volta l'indizio più alto è arrivato proprio alla soglia (2,2) |
+| Persona sopra, a volume 150 e 300 | si è fermato 3 volte su 3 |
+
+**Sul computer**, con stanze simulate (12 frasi per stanza, volume da 100 a 300): 11 su 12 in una stanza che rimbomba poco, 7 su 12 in una normale, 2 su 12 se in più l'altoparlante distorce molto. Nessun falso allarme.
+Quindi più l'altoparlante distorce, più bisogna parlare forte.
+
 L'ascolto mentre parla costa circa il 6% di un core. In tutto, mentre parla, l'app sta sul 112%: quasi tutto è il disegno del volto.
 
 ## Che cosa non è provato
 
-- **La catena intera con la sua voce che esce davvero dall'altoparlante**: le prove sul telefono sono state fatte in silenzio. Il diario scrive quanto filtra («eco: X dB in meno, dopo Y ms») e quando si ferma («mi parlano sopra?», «interrotto», «riprendo»): da lì si tara.
+- **La catena intera con la sua voce che esce davvero dall'altoparlante**: anche la 1.14 è stata provata in silenzio, con un'eco simulata. Che la causa fosse l'allineamento è quindi la spiegazione più probabile, non una certezza. Il diario scrive di quanto era fuori tempo («eco: fuori tempo di Z ms»), quanto filtra («eco: X dB in meno, dopo Y ms, picco P») e quando si ferma («mi parlano sopra?», «interrotto», «riprendo»): da lì si tara.
 - Con musica nella stanza può fermarsi per poco più di un secondo e riprendere, al massimo due volte per risposta. Nelle prove a volume zero, in una stanza vera, ogni tanto è successo.
 - La voce di riserva del telefono non si può interrompere così: resta il tocco o la mano davanti.
 
 ## Fonti
 
+- C. Knapp, G. C. Carter, «The generalized correlation method for estimation of time delay», IEEE Transactions on Acoustics, Speech and Signal Processing, vol. 24, n. 4, pp. 320-327, 1976: la misura del ritardo guardando solo la fase. Metodo noto, citato a memoria, non riletto.
 - J. S. Soo, K. K. Pang, «Multidelay block frequency domain adaptive filter», IEEE Transactions on Acoustics, Speech and Signal Processing, vol. 38, n. 2, pp. 373-376, 1990: il metodo del filtro a blocchi. Trovato citato in altri lavori, non letto per intero.
 - [Auto-DSP: Learning to Optimize Acoustic Echo Cancellers](https://arxiv.org/abs/2110.04284): lo stesso filtro usato come base di confronto. Letto nei risultati di ricerca.
 - [Android, elaborazione del microfono](https://source.android.com/docs/core/audio/implement-pre-processing): che cosa promette `VOICE_COMMUNICATION`.

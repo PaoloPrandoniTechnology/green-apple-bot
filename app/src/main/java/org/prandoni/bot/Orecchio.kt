@@ -44,6 +44,8 @@ class Orecchio(private val chiamato: () -> Unit, private val parlano: () -> Unit
     @Volatile var frasi: List<String> = emptyList()
     /** Banco di prova: registrazione da sentire al posto del microfono (16 kHz mono, senza intestazione). */
     @Volatile var finto: java.io.InputStream? = null
+    /** Prova in silenzio: la sua voce torna nel microfono dopo tanti millisecondi (anche negativi). */
+    @Volatile var ecoFinta: Int? = null
     /** Ogni blocco com'è uscito dal microfono, anche mentre non cerca parole. Sul thread dell'orecchio. */
     @Volatile var grezzo: ((ByteArray, Int) -> Unit)? = null
     @Volatile private var vivo = true
@@ -64,6 +66,7 @@ class Orecchio(private val chiamato: () -> Unit, private val parlano: () -> Unit
         // mentre parla lui serve il microfono delle telefonate: l'altro con la sua voce va in saturazione e non si può più ripulire
         var fonte = MediaRecorder.AudioSource.VOICE_RECOGNITION; var mic = apri(fonte)
         val eco = Eco(); var letti = 0L; var orologio = 0L; var dubbio = 0; var alti = 0; var parlava = false; val ts = AudioTimestamp()
+        var scarto = 0L; var fidato = false; var stabile = false; val mio = FloatArray(Ritardo.DURA); var presi = 0; var dal = 0L          // di quanto correggere gli orari dell'audio, misurato a ogni frase
         var parola: Parola? = null
         val blocco = ByteArray(hz / 10 * 2)          // 100 ms
         val ultimi = ArrayDeque<Pair<ByteArray, Double>>()         // ultimi 300 ms, per non perdere l'inizio di un comando detto di seguito; 2,5 secondi da sveglio, perché che qualcuno parla si capisce dopo
@@ -85,19 +88,35 @@ class Orecchio(private val chiamato: () -> Unit, private val parlano: () -> Unit
                 val n = mic.read(blocco, 0, blocco.size)
                 check(n >= 0) { "lettura fallita: $n" }
                 if (n == 0) { sleep(200); continue }
-                finto?.let { f -> blocco.fill(0); if (f.read(blocco, 0, n) <= 0) { f.close(); finto = null } }
+                val f = finto
+                if (f != null) { blocco.fill(0); if (f.read(blocco, 0, n) <= 0) { f.close(); finto = null } }
+                else if (ecoFinta != null) for (i in 0 until n) blocco[i] = if (i % 2 == 0) (i * 7 % 13).toByte() else 0          // simulazione: la stanza vera non c'entra
                 grezzo?.invoke(blocco, n)
                 if (orologio == 0L && lui != null && mic.getTimestamp(ts, AudioTimestamp.TIMEBASE_MONOTONIC) == AudioRecord.SUCCESS && ts.framePosition > 0) orologio = ts.nanoTime - ts.framePosition * 1_000_000_000 / hz
                 val quando = orologio + letti * 1_000_000_000 / hz; letti += n / 2
-                if (lui == null && parlava) { parlava = false; if (eco.resa > 1) Diario.scrivi("eco: %.0f dB in meno, dopo %d ms".format(eco.resa, eco.ritardo())) }
+                if (lui == null && parlava) { parlava = false; Diario.scrivi("eco: %.0f dB in meno, dopo %d ms, picco %.1f".format(eco.resa, eco.ritardo(), eco.massimo)) }
                 if (lui != null) {
-                    if (!parlava) { parlava = true; dubbio = 0; ultimi.clear(); eco.inizia() }
-                    val uscita = if (orologio == 0L) null else lui.usciva(quando, n / 2)
+                    if (!parlava) { parlava = true; dubbio = 0; ultimi.clear(); eco.inizia(); presi = 0; fidato = stabile }
+                    ecoFinta?.let { ms -> if (orologio != 0L) lui.usciva(quando - ms * 1_000_000L, n / 2)?.let { v ->
+                        for (i in 0 until n / 2) { val x = (((blocco[2 * i + 1].toInt() shl 8) or (blocco[2 * i].toInt() and 255)) + v[i] * .6f + (if (i > 90) v[i - 90] * .25f else 0f)).toInt().coerceIn(-32768, 32767); blocco[2 * i] = x.toByte(); blocco[2 * i + 1] = (x shr 8).toByte() } } }
+                    val uscita = if (orologio == 0L) null else lui.usciva(quando + scarto, n / 2)
+                    // il ritardo lo misura ascoltandosi: gli orari di Android possono sbagliare di decimi di secondo
+                    if (dubbio != 0 || uscita == null || n != blocco.size) { if (presi < mio.size) presi = 0 }
+                    else if (presi < mio.size) { if (presi == 0) dal = quando; for (i in 0 until n / 2) mio[presi + i] = ((blocco[2 * i + 1].toInt() shl 8) or (blocco[2 * i].toInt() and 255)).toFloat(); presi += n / 2 }
+                    else if (presi == mio.size && quando - dal > (Ritardo.DURA + Ritardo.INTORNO) * 1_000_000_000L / hz) { presi++
+                        val r = lui.usciva(dal + scarto - Ritardo.INTORNO * 1_000_000_000L / hz, Ritardo.DURA + 2 * Ritardo.INTORNO)?.takeIf { v -> v.any { it != 0f } }?.let { Ritardo.trova(mio, it) }
+                        if (r != null) { val sposta = r - 320          // l'eco deve arrivare 20 ms dopo la voce: il filtro guarda solo indietro
+                            fidato = true; stabile = sposta in -80..80; if (!stabile) Diario.scrivi("eco: fuori tempo di ${sposta / 16} ms")
+                            if (!stabile) { scarto -= sposta * 1_000_000_000L / hz; eco.dimentica()
+                                // reimpara subito da quello che ha appena sentito, così serve già in questa frase
+                                lui.usciva(dal + scarto, mio.size)?.let { v -> repeat(3) { eco.studia(mio, v) } }; continue } }
+                        else if (lui.siSente()) Diario.scrivi("eco: ritardo non trovato")
+                    }
                     if (uscita != null) eco.togli(blocco, n, uscita) else if (dubbio == 0) continue
                     ultimi.add(blocco.copyOf(n) to guadagno.alza(blocco, n)); while (ultimi.size > (if (dubbio == 0) 6 else 40)) ultimi.removeFirst()
                     val m = modello ?: continue
                     if (parola == null || parola.frasi != frasi) { parola?.close(); parola = Parola(m, frasi) }
-                    if (dubbio == 0) { if (!eco.sopra) continue; dubbio = 1; alti = 0; parola.ricomincia(); ultimi.forEach { parola.sente(it.first, it.first.size) }; sopra(Sopra.FORSE) }
+                    if (dubbio == 0) { if (!eco.sopra || !fidato && lui.siSente()) continue; dubbio = 1; alti = 0; parola.ricomincia(); ultimi.forEach { parola.sente(it.first, it.first.size) }; sopra(Sopra.FORSE) }
                     else if (dubbio > 0) {
                         // si è fermato: adesso si sente bene se è una persona
                         parola.sente(blocco, n); dubbio++; if (ultimi.last().second > maxOf(150.0, vicino.fondo * 1.4)) alti++          // Vosk conosce poche parole: vale anche una voce forte che dura, un colpo no

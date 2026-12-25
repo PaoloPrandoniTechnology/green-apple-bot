@@ -251,6 +251,7 @@ class MainActivity : Activity(), Casa.Eventi {
         i.getStringExtra("carica")?.let { batteriaFinta = it.toIntOrNull(); registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))?.let { b -> batteria.onReceive(this, b) } }          // «vera» = torna quella del telefono
         i.getStringExtra("davanti")?.let { davanti = it; presenza = SystemClock.elapsedRealtime(); confermato = presenza }
         i.getStringExtra("ora")?.let { o -> orologio = { java.time.LocalTime.parse(o) } }
+        i.getStringExtra("eco")?.let { orecchio?.ecoFinta = it.toIntOrNull(); voce.finta = it.toIntOrNull() != null }
         i.getStringExtra("dici")?.let { risposta(it, false) }
         i.getStringExtra("foto")?.let { vista.finta = java.io.File(getExternalFilesDir(null), "foto/" + java.io.File(it).name).readBytes() }
         // scatto vero, senza mandarlo né salvarlo: nel log solo le misure

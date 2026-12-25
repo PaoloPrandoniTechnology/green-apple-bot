@@ -95,7 +95,7 @@ App Android (Kotlin, View/Canvas) per un Galaxy Note 8 su una mensola. Codice, p
 ## Conversazione, timer e plancia (richieste del proprietario, 25/12/2026)
 
 - **La musica non lo distrae** mentre si parla. Se sente un brano nuovo lo segna e, appena può, dice titolo e artista senza rovinare la conversazione.
-- **Se gli si parla sopra si ferma e ascolta**: risponde alla domanda nuova, se no riprende la vecchia. Una conferma delicata non si interrompe. Metodo e misure: `docs/ricerche/parlare-sopra.md`; se cambi `Eco.kt` rifai il banco.
+- **Se gli si parla sopra si ferma e ascolta**: risponde alla domanda nuova, se no riprende la vecchia. Una conferma delicata non si interrompe. Metodo e misure: `docs/ricerche/parlare-sopra.md`; se cambi `Eco.kt` rifai il banco **e la prova con l'eco simulata** (`--es eco 120`): a volume zero, senza quella, l'allineamento viene saltato e un guasto non si vede.
 - **Quando scade un timer suona un allarme** e lo dice, finché qualcuno non lo ferma; se non c'è nessuno, telefono e altoparlanti. Di notte resta muto.
 - **Pagina Gatti**: tutte le foto di ogni passaggio, non solo le ultime.
 - **Plancia** ergonomica, moderna e pulita: una cosa per volta, spiegazioni chiuse, azioni rare nei tre puntini, niente doppioni fra le pagine.

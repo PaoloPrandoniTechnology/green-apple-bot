@@ -4,7 +4,7 @@ Per chi vuole cambiare il codice: file, prove e misure. Gli schemi e le formule 
 
 App Android in Kotlin, scritta da zero. L'idea viene da [Orbit](https://github.com/dinosaurmike/Orbit); il codice è tutto nostro.
 
-> Stato al 25/12/2026: versione 1.13 installata sul Note 8 e collegata a Home Assistant. **Da fare:** interruzione con la voce vera dall'altoparlante (righe «eco» e «mi parlano sopra?» del diario), taratura con le voci di casa
+> Stato al 25/12/2026: versione 1.14 installata sul Note 8 e collegata a Home Assistant. **Da fare:** interruzione con la voce vera dall'altoparlante (righe «eco» e «mi parlano sopra?» del diario), taratura con le voci di casa
 > sulla mensola vera (parola di attivazione e riconoscimento della voce), verso dello sguardo (destra/sinistra) da controllare.
 
 ## Come funziona
@@ -190,8 +190,10 @@ Scelte e misure: [parlargli sopra](ricerche/parlare-sopra.md).
 
 - `Voce.kt`: la voce di Google passa da `synthesizeToFile` e la suona l'app (`Frase`, un `AudioTrack`), così si può fermare e riprendere. La voce Samsung di riserva parla come prima e non si interrompe.
 - `Eco.kt`: toglie dal microfono quello che sta uscendo dall'altoparlante e dice se `sopra` c'è qualcuno. Vale solo dopo 3 secondi di parlato e con almeno 5 dB di resa, o a volume zero.
+- `Ritardo` (in `Eco.kt`, dalla 1.14): a ogni frase misura di quanto gli orari di `AudioTrack` e `AudioRecord` sono fuori tempo (GCC-PHAT, ±400 ms); `Orecchio` corregge `scarto` e reimpara. Senza questa misura non si ferma.
+- Prova in silenzio (solo debug): `--es eco 120` simula la sua voce che torna nel microfono 120 ms fuori tempo, `--es eco no` la toglie; poi `--es dici` e `--es senti`. Banco sul computer: `bancoEco` in `LogicaTest`, con `ECO` = cartelle separate da `;`.
 - Si ferma al sospetto e controlla dopo: persona, ascolta; se no riprende. La voce sentita così non serve a imparare il timbro.
-- Nel diario: «eco: X dB in meno, dopo Y ms», «mi parlano sopra?», «interrotto mentre parlava», «riprendo da dov'ero», «zittito a voce».
+- Nel diario: «eco: fuori tempo di Z ms», «eco: X dB in meno, dopo Y ms, picco P» (si ferma da 2,2 in su), «eco: ritardo non trovato», «mi parlano sopra?», «interrotto mentre parlava», «riprendo da dov'ero», «zittito a voce».
 - **La versione debug è muta**: volume sempre zero, così le prove non disturbano. La release riprende il volume da Home Assistant.
 
 ## Chi era, che suono è, il mattino (dalla 1.7)

@@ -59,12 +59,15 @@ class Voce(private val ctx: Context) {
     @Volatile private var frase: Frase? = null; @Volatile private var attesa = false
     /** Fermato a metà frase da qualcuno che gli parla sopra. */
     @Volatile var inPausa = false; private set
-    private fun forza(): Float { val a = ctx.getSystemService(AudioManager::class.java); val v = a.getStreamVolume(AudioManager.STREAM_MUSIC)
+    /** Prove in silenzio: fa finta che dall'altoparlante esca qualcosa. */
+    @Volatile var finta = false
+    private fun forza(): Float { if (finta) return .3f; val a = ctx.getSystemService(AudioManager::class.java); val v = a.getStreamVolume(AudioManager.STREAM_MUSIC)
         return if (v == 0) 0f else 10f.pow(a.getStreamVolumeDb(AudioManager.STREAM_MUSIC, v, AudioDeviceInfo.TYPE_BUILTIN_SPEAKER) / 20) }
     /** Falso se non si può fermare e riprendere. */
     fun pausa(): Boolean { val f = frase ?: return false; if (attesa || inPausa) return false; inPausa = true; f.ferma(); return true }
     fun riprendi() { if (!inPausa) return; inPausa = false; suono = SystemClock.elapsedRealtime(); frase?.suona() }
     fun usciva(nano: Long, n: Int) = frase?.usciva(nano, n)
+    fun siSente() = frase?.muta == false
 
     private var rifatta = 0L
     /** [inizia] arriva quando la voce si sente davvero; [finita] una volta sola, anche se l'audio non parte. */

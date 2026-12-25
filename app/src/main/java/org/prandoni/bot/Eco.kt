@@ -50,13 +50,21 @@ class Eco {
     val resa get() = 10 * log10(sd / se)
     /** Qualcuno gli parla sopra. */
     var sopra = false; private set
+    /** Quanto ci è andato vicino in questa frase: da [SOGLIA] in su si ferma. Per il diario. */
+    var massimo = 0f; private set
+    /** Il ritardo è cambiato: quello che aveva imparato non vale più. */
+    fun dimentica() { for (p in 0 until P) { wr[p].fill(0f); wi[p].fill(0f) }; pw.fill(0f); g.fill(1f); imparato = 0f; sd = 1f; se = 1f; inizia() }
 
     /** Comincia una frase, o riprende: il filtro resta, il resto riparte. */
-    fun inizia() { for (p in 0 until P) { xr[p].fill(0f); xi[p].fill(0f) }; prima.fill(0f); eo.fill(0f); yo.fill(0f); yb.fill(0f); eb.fill(0f); mic.clear(); rif.clear(); punti = 0f; passi = 0; sopra = false }
+    fun inizia() { for (p in 0 until P) { xr[p].fill(0f); xi[p].fill(0f) }; prima.fill(0f); eo.fill(0f); yo.fill(0f); yb.fill(0f); eb.fill(0f); mic.clear(); rif.clear(); punti = 0f; passi = 0; sopra = false; massimo = 0f }
+
+    /** Impara da un pezzo già sentito. */
+    fun studia(mic: FloatArray, voce: FloatArray) { inizia(); for (i in 0..mic.size - B step B) passo(mic.copyOfRange(i, i + B), voce.copyOfRange(i, i + B)); inizia() }
 
     /** [b] = [n] byte dal microfono, [voce] = quello che usciva dall'altoparlante negli stessi istanti. Mette in [b] quello che resta tolta la sua voce. */
     fun togli(b: ByteArray, n: Int, voce: FloatArray) {
         for (i in 0 until n / 2) { mic.add(((b[2 * i + 1].toInt() shl 8) or (b[2 * i].toInt() and 255)).toFloat()); rif.add(voce[i]) }
+        sopra = false          // vale per tutto il pezzo: guardando solo alla fine gli scatti brevi si vedevano a caso
         val d = FloatArray(B); val x = FloatArray(B); val resto = ArrayDeque<Float>()
         while (mic.size >= B) { for (i in 0 until B) { d[i] = mic.removeFirst(); x[i] = rif.removeFirst() }; passo(d, x); d.forEach(resto::add) }
         for (i in 0 until n / 2 - resto.size) resto.addFirst(0f)          // i pezzi sono da 128 campioni: ogni tanto ne manca uno
@@ -83,6 +91,7 @@ class Eco {
             yb[q] = max(py, yb[q] * .88f); eb[q] += .35f * (pe - eb[q])
             if (eb[q] > MARGINE * g[q] * yb[q] + max(PIANO, 4 * amb[q])) quante++
         }
+        if (sommaE.isNaN()) return dimentica()
         val dd = d.fold(0f) { s, v -> s + v * v } / B; val ee = e.fold(0f) { s, v -> s + v * v } / B
         val parla = x.fold(0f) { s, v -> s + v * v } / B > 100f          // adesso dall'altoparlante esce qualcosa
         punti = (punti + (quante - 4) / BANDE.toFloat() * .8f).coerceIn(0f, 4f); if (++passi < 50) punti = 0f          // i primi quattro decimi: la voce attacca di colpo e il filtro si sta assestando
@@ -92,7 +101,8 @@ class Eco {
         if (parla) { imparato += B / 16000f; if (punti < .2f || imparato < 3) { sd += .02f * (dd - sd); se += .02f * (ee - se) } }          // chi parla sopra non dice niente su quanto filtra bene
         // finché non toglie bene la sua voce non può dire se ce n'è un'altra
         val muto = !parla && yb.all { it < 1e3f }
-        sopra = punti > SOGLIA && (muto || imparato > 3 && resa > 5)
+        massimo = max(massimo, punti)
+        sopra = sopra || punti > SOGLIA && (muto || imparato > 3 && resa > 5)
         if (!parla && !yb.any { it > 1e4f }) return
         // se resta più di quello che l'eco spiega c'è una persona: intanto impara piano
         val mu = .4f * if (imparato > 3 && resa > 5) min(1f, sommaY / sommaE) else 1f
@@ -110,9 +120,32 @@ class Eco {
 
     private companion object {
         const val B = 128; const val N = 2 * B; const val P = 16          // 128 ms di stanza
-        const val MARGINE = 2.5f; const val SOGLIA = .8f; const val PIANO = 2e4f
+        const val MARGINE = 2.5f; const val SOGLIA = 2.2f; const val PIANO = 6e4f
         val LIMITI = intArrayOf(3, 6, 8, 11, 14, 18, 22, 27, 34, 42, 51); val BANDE = LIMITI.size - 1          // da 190 a 3200 Hz
         val FIN = FloatArray(N) { (.5 - .5 * cos(2 * PI * it / (N - 1))).toFloat() }
+    }
+}
+
+/**
+ * Di quanto la sua voce arriva al microfono fuori tempo rispetto agli orari dell'audio di Android, che non sono affidabili.
+ * Confronta un secondo e mezzo di microfono con quello che stava dicendo, da 0,4 secondi prima a 0,4 dopo.
+ */
+object Ritardo {
+    const val DURA = 24000; const val INTORNO = 6400; private const val N = 65536
+    private val f by lazy { Fft(N) }
+    /** Campioni a 16 kHz (negativi = la voce risulta in ritardo sul microfono), o null se non si capisce. [voce] comincia [INTORNO] campioni prima di [mic]. */
+    fun trova(mic: FloatArray, voce: FloatArray): Int? {
+        // una trasformata per due segnali veri: microfono nella parte vera, voce nell'immaginaria
+        val a = FloatArray(N); val b = FloatArray(N); mic.copyInto(a); voce.copyInto(b); f.fai(a, b)
+        val re = FloatArray(N); val im = FloatArray(N)
+        for (k in 200 * N / 16000..3400 * N / 16000) { val m = N - k
+            val mr = (a[k] + a[m]) / 2; val mi = (b[k] - b[m]) / 2; val vr = (b[k] + b[m]) / 2; val vi = (a[m] - a[k]) / 2
+            val r = vr * mr + vi * mi; val i = vi * mr - vr * mi; val q = kotlin.math.sqrt(r * r + i * i)          // conta solo la fase, se no vince il ritmo della voce
+            if (q > 0) { re[k] = r / q; im[k] = i / q; re[m] = re[k]; im[m] = -im[k] } }
+        f.fai(re, im, true)
+        val dove = (0..2 * INTORNO).maxByOrNull { kotlin.math.abs(re[it]) }!!
+        val media = kotlin.math.sqrt((0..2 * INTORNO).fold(0f) { s, i -> s + re[i] * re[i] } / (2 * INTORNO))
+        return if (kotlin.math.abs(re[dove]) > 8 * media) INTORNO - dove else null
     }
 }
 
@@ -129,6 +162,7 @@ class Frase(private val hz: Int, private val sessione: Int, private val volume: 
         quanti += b.size / 2
     }
     fun tutta() { completa = true }
+    val muta get() = volume == 0f
 
     fun suona() {
         val mio = ++giro; val inizio = da; sposta = Long.MIN_VALUE; fino = Int.MAX_VALUE

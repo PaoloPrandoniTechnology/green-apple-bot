@@ -412,6 +412,15 @@ class LogicaTest {
         val quando = sente(mic, voce); assertTrue("senza nessuno non si ferma, con qualcuno sì: $quando", quando.isNotEmpty() && quando.first() in 11.0..11.8)
         assertTrue("a volume zero", sente(FloatArray(voce.size) { if (it > 16000) altro[it] else 5f }, FloatArray(voce.size)).isNotEmpty())
     }
+    /** Gli orari dell'audio sbagliano: il ritardo si misura, in avanti e all'indietro, anche con l'eco della stanza e del rumore. */
+    @Test fun ritardoDellEco() {
+        val c = java.util.Random(7); var x = 0f; val tutta = FloatArray(60000) { i -> x = .6f * x + c.nextGaussian().toFloat() * 900 * (if (i / 2400 % 3 == 2) .05f else 1f); x }          // rumore a sillabe
+        for (r in listOf(-2000, -700, 0, 320, 1500, 3200)) {
+            val da = 10000; val mic = FloatArray(Ritardo.DURA) { i -> val k = da + i - r; .3f * tutta[k] + .15f * tutta[k - 130] - .1f * tutta[k - 900] + c.nextGaussian().toFloat() * 60 }
+            val t = Ritardo.trova(mic, tutta.copyOfRange(da - Ritardo.INTORNO, da + Ritardo.DURA + Ritardo.INTORNO)); assertTrue("$r: $t", t != null && t in r - 3..r + 3)
+        }
+        assertNull(Ritardo.trova(FloatArray(Ritardo.DURA) { c.nextGaussian().toFloat() * 100 }, tutta.copyOfRange(0, Ritardo.DURA + 2 * Ritardo.INTORNO)))
+    }
     /** I secondi in cui si accorge di qualcuno. */
     private fun sente(mic: FloatArray, voce: FloatArray, e: Eco = Eco()): List<Double> {
         e.inizia(); val l = ArrayList<Double>()
@@ -422,12 +431,13 @@ class LogicaTest {
 
     /** Banco con registrazioni vere, solo sul computer di chi sviluppa: ECO = cartella con mic.f32, voce.f32 e persone_*.f32 a 16 kHz. */
     @Test fun bancoEco() {
-        val d = java.io.File(System.getenv("ECO") ?: return)
         fun leggi(f: java.io.File) = java.nio.ByteBuffer.wrap(f.readBytes()).order(java.nio.ByteOrder.LITTLE_ENDIAN).asFloatBuffer().let { b -> FloatArray(b.remaining()).also(b::get) }
-        val mic = leggi(java.io.File(d, "mic.f32")); val voce = leggi(java.io.File(d, "voce.f32")); val righe = StringBuilder()
-        val e = Eco(); righe.append("prima volta ${sente(mic, voce, e)} resa ${e.resa} ritardo ${e.ritardo()}\nseconda ${sente(mic, voce, e)} resa ${e.resa}\n")
-        for (f in d.listFiles()!!.filter { it.name.startsWith("persone") }.sorted()) { val a = Eco(); sente(mic, voce, a); righe.append("${f.name} ${sente(leggi(f), voce, a).firstOrNull()}\n") }
-        val t = System.nanoTime(); sente(mic, voce); righe.append("ms per secondo ${(System.nanoTime() - t) / 1e6 / (mic.size / 16000)}\n")
-        java.io.File(d, "esito.txt").writeText(righe.toString())
+        for (d in (System.getenv("ECO") ?: return).split(';').map { java.io.File(it) }) {
+            val mic = leggi(java.io.File(d, "mic.f32")); val voce = leggi(java.io.File(d, "voce.f32")); val righe = StringBuilder()
+            val e = Eco(); for (k in 1..3) righe.append("da solo, volta $k: ${sente(mic, voce, e)} resa ${e.resa} picco ${e.massimo}\n")
+            for (f in d.listFiles()!!.filter { it.name.startsWith("persone") }.sorted()) { val a = Eco(); sente(mic, voce, a); righe.append("${f.name} ${sente(leggi(f), voce, a).firstOrNull()}\n") }
+            val t = System.nanoTime(); sente(mic, voce); righe.append("ms per secondo ${(System.nanoTime() - t) / 1e6 / (mic.size / 16000)}\n")
+            java.io.File(d, "esito.txt").writeText(righe.toString())
+        }
     }
 }
