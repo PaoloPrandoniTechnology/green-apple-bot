@@ -397,8 +397,11 @@ with tempfile.TemporaryDirectory() as dove:
     open(dove + "/voce-indirizzo", "w").write("http://casa/voce"); v.audio("ciao", "donna"); assert viste[1].full_url == "http://casa/voce" and viste[1].get_header("X-goog-api-key") is None
     assert v.prenota("perché") and v.usati() == 7; json.dump({"mese": time.strftime("%Y-%m", time.localtime(adesso[0])), "caratteri": vo.TETTO - 3}, open(v.conto, "w"))
     assert not v.prenota("ciao") and v.prenota("sì"), "il tetto"; adesso[0] += 40 * 86400; assert v.usati() == 0 and v.prenota("ciao"), "il mese dopo si ricomincia"
+    # l'ascolto di riserva: senza indirizzo non parte niente
+    n = len(viste); assert v.ascolta(b"ab") is None and len(viste) == n; open(dove + "/ascolta-indirizzo", "w").write("http://casa/ascolta")
+    v.apri = lambda r, timeout: io.BytesIO(b'{"testo": "ciao"}'); assert v.ascolta(b"ab") == "ciao"
     def rotto(r, timeout): raise TimeoutError
-    v.apri = rotto; assert v.audio("ciao", "uomo") is None
+    v.apri = rotto; assert v.audio("ciao", "uomo") is None and v.ascolta(b"ab") is None
 print("esempio di nota:", k.nota("Marco", "w6")); print("prove superate")
 
 if "peso" in sys.argv:

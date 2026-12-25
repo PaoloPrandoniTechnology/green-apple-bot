@@ -4,7 +4,7 @@ Per chi vuole cambiare il codice: file, prove e misure. Gli schemi e le formule 
 
 App Android in Kotlin, scritta da zero. L'idea viene da [Orbit](https://github.com/dinosaurmike/Orbit); il codice è tutto nostro.
 
-> Stato al 25/12/2026: versione 1.20 installata sul Note 8 e collegata a Home Assistant. **Da fare:** provare a voce la 1.20 (voce nuova, stanza, interruzione), confermare l'interruzione con una persona vera a volume normale (al computer, su una registrazione vera, 9 dB e 5 voci su 6), taratura con le voci di casa
+> Stato al 25/12/2026: versione 1.21 installata sul Note 8 e collegata a Home Assistant. **Da fare:** provare a voce la 1.20 (voce nuova, stanza, interruzione), confermare l'interruzione con una persona vera a volume normale (al computer, su una registrazione vera, 9 dB e 5 voci su 6), taratura con le voci di casa
 > sulla mensola vera (parola di attivazione e riconoscimento della voce), verso dello sguardo (destra/sinistra) da controllare.
 
 ## Come funziona
@@ -285,6 +285,7 @@ Perché, misure e fonti: [`ricerche/ascolto-nel-rumore.md`](ricerche/ascolto-nel
 - **Fine della frase**: anche il telefono la decide, quando la voce resta sotto il 30% del suo picco, o vicina al fondo, per 0,9 secondi. Home Assistant da solo, con la TV accesa, non la trovava e si arrivava ai 10 secondi.
 - **Mentre pensa** a una frase forse non sua (`incerto`) continua a sentire: il nome o una voce 1,5 volte più forte lo interrompono; una voce simile resta da parte in memoria (7 secondi) e si ascolta appena ha finito.
 - Se Gemini risponde coi tre puntini, il volume di quella frase diventa fondo (`eraRumore`).
+- **Trascrizione di casa** (dalla 1.21): appena Google rifiuta o tarda, `daCasa()` in `Casa.kt` manda la stessa frase a `POST /ascolta` della memoria, che la passa all'indirizzo scritto in `dati/ascolta-indirizzo` (audio grezzo 16 kHz mono 16 bit → `{"testo"}`); senza quel file la funzione è spenta. Vince la prima risposta. Se ha vinto la casa, per mezz'ora parte subito insieme a Google; appena Google risponde si torna come prima. Prova senza microfono, solo nella debug: un WAV 16 kHz in `files/frasi/` e `--es trascrivi nome.wav`. [Misure](ricerche/ascolto-in-casa.md).
 - **Limite del giorno finito**: se la trascrizione viene rifiutata, per dieci minuti si parte dall'altro modello, come già per le risposte.
 - Con un viso noto davanti la nota è `Logica.DAVANTI`: capire il senso anche con parole storpiate, ma tacere su notizie, pubblicità, film e ricette (1.11: da 14 risposte sbagliate su 26 a 0). Se la cambi, rifai le 68 frasi. In queste prove gli strumenti di Home Assistant partono davvero: dopo, controlla i timer. Chiamato, se ha sentito una voce ma nessuna parola, chiede di ripetere.
 - Nel diario: «qualcuno parla: volume, fondo» e «voce lontana: volume, fondo», per tarare le soglie. Mai le parole (solo la versione di prova le scrive nel log).

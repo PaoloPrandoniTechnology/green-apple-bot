@@ -102,6 +102,7 @@ class Casa(private val pref: SharedPreferences, private val eventi: Eventi) {
     private val frase = ArrayList<ByteArray>()      // audio di questo giro
     private var mandati = 0                         // blocchi di [frase] già mandati in diretta
     private var tentativi = 0; private var fallite = 0
+    private var giri = 0; private var giroCasa = 0; private var casaFino = 0L; private var inCasa = false          // la frase la sta trascrivendo il computer di casa, senza Google
 
     val paginaAccesso = "$URL/auth/authorize?response_type=code&client_id=${Uri.encode("$URL/")}&redirect_uri=${Uri.encode(RITORNO)}"
 
@@ -223,15 +224,15 @@ class Casa(private val pref: SharedPreferences, private val eventi: Eventi) {
         when (e.getString("type")) {
             "run-start" -> apriCanale(id, d.getJSONObject("runner_data").getInt("stt_binary_handler_id"))
             "stt-vad-end" -> if (id == idVivo && canale >= 0) { basta(); eventi.capito("") }          // se il telefono ha già chiuso la frase non si ricomincia ad aspettare
-            "stt-end" -> sentito(d.getJSONObject("stt_output").optString("text"))
+            "stt-end" -> { casaFino = 0L; sentito(d.getJSONObject("stt_output").optString("text")) }
             "error" -> {
                 Diario.scrivi("trascrizione: ${d.optString("code")}")
                 gara.remove(id); fallite++; if (d.optString("code") == "stt-stream-failed") guasto = diScorta[id]
                 // limite del giorno finito: le prossime frasi partono subito dall'altro modello, senza un tentativo a vuoto ogni volta
                 if (d.optString("code") == "stt-stream-failed" && scorta != null && diScorta.remove(id) == (ora() < sttScortaFino)) sttScortaFino = if (ora() < sttScortaFino) 0L else ora() + 10 * 60_000
                 val silenzio = d.optString("code") == "stt-no-text-recognized"
-                if (silenzio || gara.isEmpty() && (tentativi >= RISERVE || fallite >= 2)) { chiudiGiro(); eventi.finita(d.optString("code")) }
-                else if (gara.isEmpty()) { basta(); ui.removeCallbacks(riserva); riserva.run() }
+                if (silenzio || !inCasa && gara.isEmpty() && (tentativi >= RISERVE || fallite >= 2)) { chiudiGiro(); eventi.finita(d.optString("code")) }
+                else if (!inCasa && gara.isEmpty()) { basta(); ui.removeCallbacks(riserva); riserva.run() }
             }
         }
     }
@@ -506,7 +507,7 @@ class Casa(private val pref: SharedPreferences, private val eventi: Eventi) {
     /** Fa partire un giro ascolto → Gemini. L'audio che arriva prima della conferma di HA viene tenuto da parte. */
     @Synchronized fun ascolta() {
         chiudiGiro()
-        frase.clear(); diScorta.clear(); mandati = 0; tentativi = 0; fallite = 0; guasto = null; aperto = true
+        frase.clear(); diScorta.clear(); mandati = 0; tentativi = 0; fallite = 0; guasto = null; aperto = true; giri++; inCasa = false
         val ora = System.currentTimeMillis()
         if (ora - ultima > 5 * 60_000) conversazione = null       // dopo 5 minuti si ricomincia da capo
         ultima = ora
@@ -544,7 +545,7 @@ class Casa(private val pref: SharedPreferences, private val eventi: Eventi) {
     @Synchronized fun basta() {
         if (canale >= 0) manda(canale, ByteArray(0))
         canale = -1
-        ui.removeCallbacks(riserva); ui.postDelayed(riserva, 1400)          // di solito arriva in 1,2 secondi; quando si blocca, una seconda richiesta ne impiega altrettanti (diario del 23 e 24/12/2026)
+        ui.removeCallbacks(riserva); ui.postDelayed(riserva, 1400); if (aperto && idGiro < 0 && ora() < casaFino) daCasa()          // di solito arriva in 1,2 secondi; quando si blocca, una seconda richiesta ne impiega altrettanti (diario del 23 e 24/12/2026)
     }
 
     /**
@@ -556,8 +557,21 @@ class Casa(private val pref: SharedPreferences, private val eventi: Eventi) {
         if (++tentativi > RISERVE) { chiudiGiro(); eventi.finita("trascrizione bloccata"); return@synchronized }
         Diario.scrivi("trascrizione lenta, riserva $tentativi")
         trascrivi()
+        daCasa()
         scadenza()
     } }
+
+    /** Appena Google tentenna la stessa frase va anche al computer di casa: ci mette due secondi, ma non finisce mai le richieste. */
+    private fun daCasa() {
+        if (giroCasa == giri) return          // già chiesta
+        val giro = giri; giroCasa = giro; inCasa = true
+        memoria.ascolta(frase.fold(java.io.ByteArrayOutputStream()) { o, b -> o.apply { write(b) } }.toByteArray()) { testo -> synchronized(this) {
+            if (giro != giri || !aperto || idGiro >= 0) return@synchronized
+            inCasa = false; Diario.scrivi("trascrizione di casa: ${if (testo.isEmpty()) "vuota" else "arrivata"}")
+            if (testo.isNotEmpty()) { casaFino = ora() + 30 * 60_000; sentito(testo) }          // Google è fermo: per mezz'ora si parte subito da qui
+            else if (gara.isEmpty() && fallite >= 2) { chiudiGiro(); eventi.finita("stt-stream-failed") }
+        } }
+    }
 
     private fun scadenza() { ui.postDelayed(riserva, if (tentativi < RISERVE) 1500 else 8000) }
 

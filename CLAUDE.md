@@ -117,7 +117,7 @@ App Android (Kotlin, View/Canvas) per un Galaxy Note 8 su una mensola. Codice, p
 - **Memoria** (richiesta del proprietario): in un server suo (`memoria/`), mai nel database di Home Assistant. Deve sembrare umana: usa i ricordi con naturalezza, senza
   elencarli, non inventa, non confida a uno quello che ha detto un altro. Il nome di chi c'è va solo alla memoria e, con i suoi ricordi, a Gemini.
 - Gli agenti `Green Apple Haiku` (quello in uso), `Green Apple` e `Green Apple riserva` devono avere le stesse istruzioni.
-- Risponde **Claude Haiku 5.5 col ragionamento adattivo**, sforzo basso: senza ragionamento sbaglia i dati, risponde alla TV e dice i suoi pensieri ad alta voce. Misure: `docs/ricerche/haiku.md`. La trascrizione resta a Gemini.
+- Risponde **Claude Haiku 5.5 col ragionamento adattivo**, sforzo basso: senza ragionamento sbaglia i dati, risponde alla TV e dice i suoi pensieri ad alta voce. Misure: `docs/ricerche/haiku.md`. La trascrizione resta a Gemini; se finisce le richieste o tarda la fa un computer di casa (`ascolta-indirizzo`, misure in `docs/ricerche/ascolto-in-casa.md`): **non deve mai restare muto perché Google ha finito**.
 - **Mai far passare una conversazione da un altro agente e poi di nuovo a Claude**: errore 400. Si ricomincia con `conversazione = null`.
 - Voce: **Google Chirp 3 HD**, quella del TG (Naturale uomo e Naturale donna), scelta del proprietario del 25/12/2026; deve partire subito. Passa da `/voce` della memoria, tetto 700.000 caratteri al mese. Di riserva Uomo 1 di Google e poi Samsung (misurate nelle chiacchierate vere: Google parte dopo 0,5-0,8 s, Samsung dopo 0,04 s).
 - Prossimità accesa **solo mentre parla** (sempre accesa blocca il risveglio dello schermo sui Samsung).

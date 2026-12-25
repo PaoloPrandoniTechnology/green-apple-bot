@@ -75,7 +75,7 @@ class Servizio(BaseHTTPRequestHandler):
 
     def do_POST(self):
         lunga = self.headers.get("Content-Length") or "0"
-        if not lunga.isdecimal() or int(lunga) > (3_000_000 if self.path in ("/guardia", "/suoni/esempio", "/musica") else 200_000):
+        if not lunga.isdecimal() or int(lunga) > (3_000_000 if self.path in ("/guardia", "/suoni/esempio", "/musica", "/ascolta") else 200_000):
             self.close_connection = True
             return self.manda(413, {})
         with blocco:
@@ -105,10 +105,13 @@ class Servizio(BaseHTTPRequestHandler):
                         raise ValueError
                     if not voce.prenota(testo):
                         return self.manda(429, {})
-                esito = None if self.path in ("/musica", "/voce") else self.fai(d)
+                esito = None if self.path in ("/musica", "/voce", "/ascolta") else self.fai(d)
             if self.path == "/voce":          # fuori dal blocco: Google risponde in mezzo secondo
                 a = voce.audio(testo, chi)
                 return self.manda(200, {"audio": a}) if a else self.manda(502, {})
+            if self.path == "/ascolta":
+                t = voce.ascolta(base64.b64decode(d["audio"], validate=True))
+                return self.manda(502, {}) if t is None else self.manda(200, {"testo": t})
             if esito is None:
                 esito = self.canzone(d)
             self.manda(200, esito)

@@ -67,6 +67,8 @@ class Memoria(private val pref: SharedPreferences, http: OkHttpClient) {
     fun voce(testo: String, chi: String, poi: (ByteArray?) -> Unit) = chiama(parla, "voce", JSONObject().put("testo", testo).put("chi", chi)) { r ->
         poi(try { r?.optString("audio")?.takeIf { it.isNotEmpty() }?.let { android.util.Base64.decode(it, android.util.Base64.DEFAULT) } } catch (_: IllegalArgumentException) { null })
     }
+    /** Che cosa dice l'audio (16 kHz mono), capito da un computer di casa; "" se non riesce. */
+    fun ascolta(pcm: ByteArray, poi: (String) -> Unit) = chiama(parla, "ascolta", JSONObject().put("audio", b(pcm))) { poi(it?.optString("testo").orEmpty().trim()) }
     /** Un fatto della sua storia: si è acceso, l'hanno mosso, sa dov'è. */
     fun vive(d: JSONObject) = chiama(calmo, "coscienza", d) {}
     fun identifica(id: Int, chi: String) = chiama(calmo, "guardia", JSONObject().put("id", id).put("chi", chi)) {}

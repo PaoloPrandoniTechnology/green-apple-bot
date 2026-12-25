@@ -37,6 +37,18 @@ class Voce:
         os.replace(self.conto + ".n", self.conto)
         return True
 
+    def ascolta(self, pcm):
+        """Che cosa dice l'audio (16 kHz mono 16 bit), da un computer di casa: `ascolta-indirizzo` in [dati]. None se non c'è o non riesce."""
+        dove = _leggi(os.path.join(self.dati, "ascolta-indirizzo"))
+        if not dove:
+            return None
+        try:
+            with self.apri(urllib.request.Request(dove, pcm, {"Content-Type": "application/octet-stream"}), timeout=12) as x:
+                return str(json.loads(x.read())["testo"])
+        except (OSError, ValueError, KeyError) as e:
+            print("ascolta:", getattr(e, "code", type(e).__name__), flush=True)
+            return None
+
     def audio(self, testo, chi):
         """Il WAV in base64, 24 kHz mono; None se non riesce. Fuori dal blocco."""
         dove, chiave = _leggi(os.path.join(self.dati, "voce-indirizzo")), _leggi(os.path.join(self.dati, "chiave-google"))

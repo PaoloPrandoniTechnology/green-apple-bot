@@ -261,6 +261,10 @@ class MainActivity : Activity(), Casa.Eventi {
         if (i.hasExtra("posto")) { moto = 0; postoGuardato = -60_000 }          // guarda subito dov'è
         i.getStringExtra("diretta")?.let { casa.provaDiretta(it) { r -> Log.i("BotProva", r) } }
         i.getStringExtra("scrivi")?.let { arrivata = false; spontaneo = i.getBooleanExtra("tv", false); passa(Stato.ASCOLTO); orecchio?.modo = Orecchio.Modo.FERMO; casa.prova(it) }
+        i.getStringExtra("trascrivi")?.let { f ->          // un file al posto del microfono, che può restare spento
+            casa.finta = true; arrivata = false; spontaneo = false; passa(Stato.ASCOLTO); orecchio?.modo = Orecchio.Modo.FERMO
+            casa.ascolta(); java.io.File(filesDir, "frasi/" + java.io.File(f).name).readBytes().drop(44).chunked(3200).forEach { casa.audio(it.toByteArray()) }; casa.basta(); passa(Stato.PENSO)
+        }
         val f = i.getStringExtra("senti") ?: return
         casa.finta = true
         orecchio?.finto = java.io.File(filesDir, "frasi/" + java.io.File(f).name).inputStream().apply { skip(44) }

@@ -9,7 +9,7 @@
 ![Android 9 o più nuovo](https://img.shields.io/badge/Android-9%20o%20pi%C3%B9%20nuovo-3DDC84?logo=android&logoColor=white)
 ![Home Assistant](https://img.shields.io/badge/Home%20Assistant-necessario-18BCF2?logo=homeassistant&logoColor=white)
 ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-piano%20gratuito-8E75B2?logo=googlegemini&logoColor=white)
-![Versione 1.20](https://img.shields.io/badge/versione-1.20-6cc04a)
+![Versione 1.21](https://img.shields.io/badge/versione-1.21-6cc04a)
 
 **[Perché è speciale](#-perché-è-speciale)** · **[Una giornata con lui](#-una-giornata-con-lui)** · **[È vivo](#-è-vivo)** · **[Ti conosce](#-ti-conosce)** · **[Lavora per te](#-lavora-per-te)** · **[I volti](#-i-suoi-volti)** · **[Come si usa](#-come-si-usa)** · **[I comandi](#-i-comandi)** · **[Come funziona](#-come-funziona)** · **[Per gli smanettoni](#-per-gli-smanettoni)** · **[Privacy](#-la-tua-privacy)** · **[Installalo](#-installalo-a-casa-tua)** · **[Problemi](#-se-qualcosa-non-va)**
 
@@ -360,7 +360,7 @@ flowchart LR
     D --> E["🗣 Lui parla,<br/>con la faccia giusta"]
 ```
 
-La trascrizione gratuita ogni tanto si blocca: se in 1,4 secondi non arriva ne parte una seconda, e vince la prima. La domanda invece parte **una volta sola**, così un comando non viene mai eseguito due volte.
+La trascrizione gratuita ogni tanto si blocca: se in 1,4 secondi non arriva ne parte una seconda, e vince la prima. Se Google ha finito le richieste gratuite del giorno, la frase la capisce un computer di casa, se ce l'hai: ci mette un paio di secondi in più, ma continua a rispondere. [Misure](docs/ricerche/ascolto-in-casa.md). La domanda invece parte **una volta sola**, così un comando non viene mai eseguito due volte.
 «Accendi la luce della camera» lo capisce Home Assistant da solo, in circa 0,2 secondi.
 </details>
 
@@ -633,6 +633,7 @@ Prima di costruire ogni pezzo si è studiato come farlo. Per il carattere sono s
 - [La guardia](docs/ricerche/guardia.md): che cosa vale un ricordo, come si riconoscono i rumori, i limiti di legge e le misure, comprese quelle deludenti.
 - [Insegnargli un suono](docs/ricerche/suoni.md): come riconosce proprio il tuo citofono, i due metodi provati e quante volte sbaglia.
 - [Claude Haiku al posto di Gemini](docs/ricerche/haiku.md): quanto è preciso, quanto ci mette, quanto costa, e perché deve ragionare.
+- [Capire la voce senza Google](docs/ricerche/ascolto-in-casa.md): quanto è preciso e veloce un trascrittore su un computer di casa, e quando entra in gioco.
 - [Che cosa vuol dire essere consapevole](docs/ricerche/consapevolezza.md): che cosa dicono filosofia e neuroscienze, che cosa un robot può avere davvero e che cosa no.
 - [Capire in che stanza è](docs/ricerche/stanza.md): luce, telecamera e altri indizi a confronto, com'è fatto e le misure.
 - [Una voce più naturale](docs/ricerche/voce.md): se può avere la voce di Claude, le alternative e quanto ci mette quella scelta.
