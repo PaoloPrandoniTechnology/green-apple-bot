@@ -257,7 +257,7 @@ class Memoria:
         if len(self.elencati) > 50:
             self.elencati.pop(next(iter(self.elencati)))
         quando = time.localtime(righe[0]["quando"])
-        return {"conv": c["conv"], "persona": chi, "fino": righe[-1]["id"], "domanda": DOMANDA.format(
+        return {"conv": c["conv"], "persona": chi, "prove": c["prove"], "fino": righe[-1]["id"], "domanda": DOMANDA.format(
             chi=chi, oggi=SETTIMANA[quando.tm_wday] + time.strftime(" %d/%m/%Y", quando), scheda=noti[0] if noti else "(vuota)", animali=self.animali.chi_sono() if self.animali.tutti() else "nessuno, per quello che ne sai",
             fatti="\n".join(f"{f['id']}: {f['testo']}" for f in simili.values()) or "(nessuno)", testo=testo, temi="; ".join(t for t, _ in TEMI), tratti=", ".join(AGGETTIVI))}
 

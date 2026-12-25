@@ -154,7 +154,11 @@ class Servizio(BaseHTTPRequestHandler):
             mem.coscienza.vive(d)
             return {}
         if self.path == "/compito":
-            return mem.compito()
+            c = mem.compito()
+            if c.get("prove") and pensatore():          # il primo giro è di Gemini, che è gratis; se non risponde la conversazione la capisce Claude, senza aspettare domani
+                threading.Thread(target=capisce, args=(c,), daemon=True).start()
+                return {}
+            return c
         if self.path == "/esito":
             return {"nuovi": mem.esito(d["conv"], d["fino"], d["testo"], d["persona"])}
         if self.path == "/evento":
@@ -309,14 +313,32 @@ def tutti():
     return [x[0] for x in mem.db.execute("select persona from legami union select persona from schede union select nome from animali")]
 
 
-def ripensa():
-    """Serve `pensa-indirizzo` in [DATI]: senza, il bot non migliora da solo ma tutto il resto va."""
+def pensatore():
+    """L'indirizzo a cui chiedere a Claude, o niente: senza `pensa-indirizzo` in [DATI] il bot non migliora da solo ma tutto il resto va."""
     try:
         with open(os.path.join(DATI, "pensa-indirizzo")) as f:
-            dove = f.read().strip()
-        print(crescita.notte(mem.crescita, blocco, sapere, tutti, lambda: "; ".join(f"{k}: {v} su 10" for k, v in mem.coscienza.fiducia().items()), lambda s, t: crescita.pensa(dove, s, t)), flush=True)
+            return f.read().strip()
     except FileNotFoundError:
-        pass
+        return ""
+
+
+def capisce(c):
+    """La riserva di Gemini per capire una conversazione finita. Se non riesce resta da capire e si riprova."""
+    try:
+        testo = crescita.pensa(pensatore(), "Sei la memoria di un robot di casa. Rispondi solo con l'oggetto JSON richiesto, in italiano, senza altro testo.", c["domanda"])
+        with blocco:
+            n = mem.esito(c["conv"], c["fino"], testo, c["persona"])
+        print("capita da Claude:", n, "ricordi", flush=True)
+    except Exception as e:
+        print("Claude non ha capito la conversazione:", type(e).__name__, flush=True)
+
+
+def ripensa():
+    dove = pensatore()
+    if not dove:
+        return
+    try:
+        print(crescita.notte(mem.crescita, blocco, sapere, tutti, lambda: "; ".join(f"{k}: {v} su 10" for k, v in mem.coscienza.fiducia().items()), lambda s, t: crescita.pensa(dove, s, t)), flush=True)
     except Exception as e:          # il giorno dopo si riprova
         print("non è riuscito a ripensare:", type(e).__name__, flush=True)
 

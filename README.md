@@ -450,7 +450,7 @@ Un robot con microfono e telecamera merita risposte chiare.
 | 🖼 **Foto fuori casa** (se lo accendi) | **Va a Claude**, o a Google se Claude non risponde, una foto, coi visi coperti, quando gli chiedi che cosa vede o per descrivere un evento. Le foto mandate da Telegram non hanno i visi coperti |
 | 😴 **Quello che dici mentre dorme** | Resta nel telefono finché non dici il suo nome |
 | 👀 **Quello che dici mentre è sveglio** | **Va a Google**, che lo trascrive, anche se non stavi parlando con lui. Se usi Claude, il testo va **ad Anthropic**, che risponde |
-| 💭 **Ricordi, umore e confidenza** (se installi la memoria) | Stanno su un computer di casa. A ogni frase quelli che c'entrano vanno a chi risponde (Claude o Google), e a fine chiacchierata Google rilegge la conversazione per capire che cosa ricordare |
+| 💭 **Ricordi, umore e confidenza** (se installi la memoria) | Stanno su un computer di casa. A ogni frase quelli che c'entrano vanno a chi risponde (Claude o Google), e a fine chiacchierata Google rilegge la conversazione per capire che cosa ricordare; se ha finito le richieste lo fa Claude |
 | 🧭 **Dov'è e che cosa gli è successo** 🧩 | La stanza e la sua storia stanno su un computer di casa; la stanza va anche a chi risponde. Il posto che vede resta nel telefono, come numeri: mai una foto |
 | 🌍 **Le ricerche** 🧩 | **Va al sito che ha la risposta** (Wikipedia, notizie, Tavily) solo la domanda, senza nomi. Nei registri resta che ha cercato, mai che cosa |
 | 🌙 **Quello che ripensa di notte** 🧩 | **Va ad Anthropic** la giornata, con P1 e P2 al posto dei nomi. Per correggere il programma vanno solo i pezzi di programma e il difetto |

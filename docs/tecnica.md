@@ -268,6 +268,10 @@ Le schermate del README si rifanno così, con la versione debug, a ogni cambio d
 
 - Un ricordo può avere una data (`quando`). `_ripresa()` in `memoria.py` aggiunge gli impegni di oggi, di domani e appena passati, e da quanto non ci si parlava. Un ricordo ne richiama un altro solo se vengono dalla stessa conversazione e hanno una parola in comune.
 
+## Capire le conversazioni quando Google ha finito (dalla 1.22)
+
+- Il primo tentativo è di Gemini, gratis. Dal secondo, otto minuti dopo la fine della conversazione, la capisce Claude Haiku direttamente dal server (`capisce` in `servizio.py`): prima i ricordi della giornata aspettavano anche il mattino dopo. Senza `pensa-indirizzo` si continua con Gemini, a intervalli sempre più lunghi, per quasi sei giorni.
+
 ## Le lezioni della notte (dalla 1.22)
 
 - `memoria/crescita.py`, dopo `ogni_notte`: riflessione, al massimo due lezioni nuove (otto in tutto, 60 giorni), ricerche per le domande rimaste senza risposta. Usa Claude Haiku attraverso l'indirizzo in `dati/pensa-indirizzo`; senza quel file non fa niente.

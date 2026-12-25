@@ -13,7 +13,7 @@ c = m.compito()
 assert "pistacchio" in c["domanda"] and c["conv"] == "c1"
 assert m.compito() == {}, "dopo un guasto aspetta"
 ora[0] += 300
-assert m.compito()["conv"] == "c1", "e poi riprova"
+c2 = m.compito(); assert c2["conv"] == "c1" and c2["prove"] == 1 and c["prove"] == 0, "e poi riprova"
 risposta = {"nuovi": [{"testo": "Anna ha un colloquio di lavoro", "di": "persona", "tipo": "aperto", "importanza": 8, "parole": "assunzione impiego"},
                       {"testo": "Ad Anna piace il gelato al pistacchio", "di": "persona", "tipo": "fatto", "importanza": 4, "parole": "dolce gusto preferito"},
                       {"testo": "Il cancello di casa cigola", "di": "casa", "tipo": "fatto", "importanza": 2, "parole": "rumore"}], "scheda": "Anna, golosa."}
