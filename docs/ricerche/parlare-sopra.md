@@ -30,7 +30,7 @@ Due freni: dopo due falsi allarmi nella stessa risposta non ci fa più caso, e u
 Provata in casa col volume normale, la 1.13 ha continuato a parlare. Nel diario non c'era mai la riga «eco: X dB in meno»: con la voce che esce davvero il filtro non aveva mai tolto niente, e per prudenza il robot non si fidava di quello che sentiva.
 Le prove non l'avevano visto perché a volume zero il confronto fra voce e microfono viene saltato.
 
-Il sospetto principale è l'allineamento. Il filtro cerca l'eco in una finestra di 128 ms, e si fidava degli orari che Android dà ai suoni in uscita e in entrata. Quegli orari arrivano regolarmente, ma se sbagliano di più l'eco cade fuori dalla finestra.
+Il sospetto principale era l'allineamento, poi confermato dalle misure. Il filtro cerca l'eco in una finestra di 128 ms, e si fidava degli orari che Android dà ai suoni in uscita e in entrata. Quegli orari arrivano regolarmente, ma se sbagliano di più l'eco cade fuori dalla finestra.
 
 La 1.14 cambia tre cose:
 
@@ -80,10 +80,23 @@ Quindi più l'altoparlante distorce, più bisogna parlare forte.
 
 L'ascolto mentre parla costa circa il 6% di un core. In tutto, mentre parla, l'app sta sul 112%: quasi tutto è il disegno del volto.
 
+## Le prime misure a volume pieno
+
+Il 25/12/2026, con la 1.15 e il volume al massimo:
+
+| Frase | Fuori tempo | Quanto abbassa la sua voce |
+|---|---|---|
+| una risposta di 6 secondi | 253 ms, corretti | 3 dB |
+| una frase di prova di 13 secondi | già a posto | 1 dB |
+
+- **La causa sospettata è confermata**: gli orari di Android erano sbagliati di 253 ms, il doppio di quello che il filtro può coprire. Alla frase dopo il ritardo era rimasto lo stesso, quindi la correzione regge.
+- **Non basta**: servono 5 dB, quindi il robot non si fida e non si ferma.
+- Nella registrazione usata per la 1.13 il filtro toglieva 8-10 dB. Perché qui ne tolga così pochi non è ancora chiaro: può essere l'altoparlante che distorce al massimo del volume, oppure il filtro di Android che ha già tolto la parte facile. Per capirlo servono i segnali veri di voce e microfono.
+
 ## Che cosa non è provato
 
 - **Le soglie nuove con le registrazioni vere**: quelle usate per la 1.13 erano state cancellate, quindi le soglie della 1.14 sono provate solo con stanze simulate. Possono rivelarsi troppo prudenti.
-- **La catena intera con la sua voce che esce davvero dall'altoparlante**: anche la 1.14 è stata provata in silenzio, con un'eco simulata. Che la causa fosse l'allineamento è quindi la spiegazione più probabile, non una certezza. Il diario scrive di quanto era fuori tempo («eco: fuori tempo di Z ms»), quanto filtra («eco: X dB in meno, dopo Y ms, picco P») e quando si ferma («mi parlano sopra?», «interrotto», «riprendo»): da lì si tara.
+- **Parlargli sopra col volume normale: non funziona ancora.** Vedi le misure qui sotto.
 - Con musica nella stanza può fermarsi per poco più di un secondo e riprendere, al massimo due volte per risposta. Nelle prove a volume zero, in una stanza vera, ogni tanto è successo.
 - La voce di riserva del telefono non si può interrompere così: resta il tocco o la mano davanti.
 

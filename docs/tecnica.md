@@ -4,7 +4,7 @@ Per chi vuole cambiare il codice: file, prove e misure. Gli schemi e le formule 
 
 App Android in Kotlin, scritta da zero. L'idea viene da [Orbit](https://github.com/dinosaurmike/Orbit); il codice è tutto nostro.
 
-> Stato al 25/12/2026: versione 1.15 installata sul Note 8 e collegata a Home Assistant. **Da fare:** interruzione con la voce vera dall'altoparlante (righe «eco» e «mi parlano sopra?» del diario), taratura con le voci di casa
+> Stato al 25/12/2026: versione 1.15 installata sul Note 8 e collegata a Home Assistant. **Da fare:** interruzione a volume normale: allineamento giusto (253 ms corretti), ma il filtro toglie 1-3 dB e ne servono 5, taratura con le voci di casa
 > sulla mensola vera (parola di attivazione e riconoscimento della voce), verso dello sguardo (destra/sinistra) da controllare.
 
 ## Come funziona
