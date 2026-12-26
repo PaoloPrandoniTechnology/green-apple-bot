@@ -124,6 +124,8 @@ App Android (Kotlin, View/Canvas) per un Galaxy Note 8 su una mensola. Codice, p
 - Mai allargare i file che può toccare, i controlli o il filtro delle lezioni senza chiederlo al proprietario. L'officina non può modificare sé stessa né le prove.
 - `bot_torna` e `bot_lezione_togli` mai esposti ad Assist.
 - La rilettura (3:05) deve finire prima dell'officina (3:40). Se cambi `DOMANDA` in `crescita.py` riprova la notte su una **copia** dei ricordi, tre volte: l'esito cambia da un giro all'altro.
+- **Si allena e si dà un voto** (richiesta del proprietario, 26/12/2026): `allenamento.py`. Le domande d'esame non si usano **mai** per allenarsi, se no il voto non dice niente; quelle vere stanno solo sul server, mai su GitHub.
+  Se cambi `trova`, `radici` o `SOMIGLIA`, confronta la pagella prima e dopo su una copia dei ricordi: ritrovati, e ricordi tirati fuori a sproposito.
 - `simile` in `Logica.kt` e in `animali.py` è la stessa regola: si cambia insieme.
 
 ## Vincoli tecnici

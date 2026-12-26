@@ -373,7 +373,7 @@ class LogicaTest {
 
     @Test fun canzoni() {
         for (t in listOf("Che canzone è?", "che canzone è questa", "Che canzone sta suonando?", "Che canzone stai sentendo?", "che canzone è in riproduzione?", "Quale canzone è in riproduzione adesso?", "Che musica è?", "Mi sai dire che canzone è questa?",
-            "Come si chiama questa canzone?", "Come si intitola la canzone che senti?", "Di chi è questo pezzo?", "Chi canta?", "Chi la canta?", "Chi canta questa canzone?", "Dimmi il titolo di questa canzone", "Senti, che brano è?", "Riconosci questa canzone?", "Che canzone c'è?")) assertTrue(t, Logica.canzone(t))
+            "Come si chiama questa canzone?", "Come si intitola la canzone che senti?", "Di chi è questo pezzo?", "Chi canta?", "Chi la canta?", "Chi canta questa canzone?", "Dimmi il titolo di questa canzone", "Senti, che brano è?", "Riconosci questa canzone?", "Che canzone c'è?", "Tu invece sai dirmi che canzone è questa?", "E adesso che canzone è?")) assertTrue(t, Logica.canzone(t))
         for (t in listOf("Che canzone era quella di prima?", "Che canzone hai sentito ieri?", "Mi piace questa canzone", "Metti una canzone", "Che canzone ti piace?", "Che canzone è stata la più bella dell'estate, amici?", "Chi canta stasera a Sanremo?", "Canta una canzone",
             "Che ore sono?", "Che cos'è questo?", "Di chi è la colpa?", "Come si chiama questo gatto?", "Impara questa canzone")) assertFalse(t, Logica.canzone(t))
         assertEquals("È «Azzurro», di Adriano Celentano.", Logica.dice("Azzurro (Remastered)", "Adriano Celentano", "Azzurro (2011 Remaster)"))

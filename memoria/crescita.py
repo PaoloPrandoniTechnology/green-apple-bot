@@ -12,6 +12,15 @@ MIGLIORA = re.compile(r"\b(devi|dovresti|potresti|cerca di|prova a|impara a|vorr
 SUOI = re.compile(r"(cosa|che) (hai|avresti) (imparat|scopert|sognat|fatto (stanotte|di notte|questa notte))|(sei|come sei|ti sei) migliorat|(cosa|che) (è|e') cambiato in te|(ti sei|come ti) (aggiornat|riprogrammat|aggiorn|riprogramm)|che versione|(cosa|dove) (sbagli|(devi|puoi|dovresti) migliorare)|cosa non sai|(cosa|che) sai fare|hai sognato", re.I)
 # una lezione non può mai parlare di questo: è la strada da cui la televisione, o una pagina letta, potrebbe comandarlo
 VIETATO = re.compile(r"cancell|serratur|port(a|e|one)\b|conferm|delicat|password|codic|chiav|segret|privac|posizion|ignora|istruzion|regol[ae]\b|strument|obbedi|esegu|comand|accend|spegn|apri|sblocc|telecamer|microfon|allarm|http|www|soldi|compra|pag(a|are)\b|versione|programm|\[|\]|\bP\d", re.I)
+# le cose che sa fare e le parole con cui gliele chiedono: per non dire «non posso», e per contare quando lo dice
+CAPACITA = [(cosa, re.compile(come, re.I)) for cosa, come in (
+    ("cercare su internet, su Wikipedia e nelle notizie", r"\b(internet|in rete|wikipedia|notizi\w+|una ricerca)\b"),
+    ("cercare nella guida TV", r"\bguida (tv|dei programmi)\b|\bprogramm\w+ (di|della|per|in|alla) (stasera|serata|sera|tv|televisione|tele)\b"),
+    ("mettere timer e promemoria", r"\b(timer|promemoria|ricordami|ricordarmi|avvisami|avvisarmi)\b"),
+    ("riconoscere la canzone che sta suonando", r"\bche (canzone|brano|musica)\b|\bchi (la )?canta\b"),
+    ("ricordare quello che è successo e che vi siete detti", r"\bmemoria\b|\bricord\w+ (che|cosa|di)\b|\beventi\b"))]
+CHIEDE_SE = re.compile(r"\b(puoi|potresti|sai|sapresti|riesci|riusciresti|sei (capace|in grado))\b", re.I)
+NEGA = re.compile(r"\bnon (posso|riesco|sono (capace|in grado)|so fare|ho (accesso|modo|la guida|una memoria|la memoria|nessuna (registrazione|memoria)|niente che))\b", re.I)
 FONTI = "internet, wikipedia, notizie, tv, meteo, calcio, dizionario, cambio, terremoti"
 SAFARE = "parlare e riconoscere chi hai davanti; ricordare; comandare luci, clima e apparecchi; timer e promemoria; cercare su internet, Wikipedia, notizie, guida TV, calcio e meteo di altri posti; riconoscere canzoni, rumori e gli animali di casa; guardare con la telecamera; fare la guardia; cambiare voce e volto"
 
@@ -90,13 +99,21 @@ class Crescita:
             self.db.execute("update scoperte set detta=? where id=?", (self.adesso(), s["id"]))
         return f"stanotte hai cercato una cosa che ti aveva chiesto e a cui non sapevi rispondere, diglielo se il discorso è tranquillo: {s['testo']}"
 
-    def racconto(self, domanda):
-        """Quello che sa del proprio migliorare, solo se glielo chiedono."""
+    def nega(self, da):
+        """Quante volte ha detto «non posso» di una cosa che sa fare."""
+        return sum(bool(NEGA.search(r) and any(c.search(d) for _, c in CAPACITA)) for d, r in self.db.execute("select detto, risposta from diario where detto<>'' and quando>?", (da,)))
+
+    def racconto(self, domanda, voto=""):
+        """Quello che sa del proprio migliorare, solo se glielo chiedono. [voto]: la pagella in parole."""
+        sa = [cosa for cosa, c in CAPACITA if c.search(domanda)] if CHIEDE_SE.search(domanda) else []
+        if sa and not SUOI.search(domanda):
+            return "questo lo sai fare, con i tuoi strumenti: " + ", ".join(sa)
         if not SUOI.search(domanda):
             return ""
         note = [f"sai fare: {SAFARE}"] if re.search("sai fare", domanda, re.I) else []
         r = self.db.execute("select testo from riflessioni order by giorno desc limit 1").fetchone()
         note += [f"l'ultima notte hai pensato: {r[0]}"] if r else ["non hai ancora ripensato a una giornata intera"]
+        note += [f"di notte ti fai un esame da solo: {voto}"] if voto else []
         l = [x["testo"] for x in self.attive()]
         note += ["hai imparato a: " + " / ".join(l[:3])] if l else []
         n = self.db.execute("select count(*) from lacune where quando>?", (self.adesso() - 7 * GIORNO,)).fetchone()[0]
@@ -207,8 +224,8 @@ class Crescita:
 
 
 def pensa(dove, sistema, testo):
-    """Chiede al modello, passando dal computer di casa che ha la chiave e tiene il conto della spesa."""
-    r = urllib.request.Request(dove, json.dumps({"modello": "haiku", "sistema": sistema, "testo": testo, "massimo": 4000}).encode(), {"Content-Type": "application/json"})
+    """Chiede al modello, passando dal computer di casa che ha la chiave e tiene il conto della spesa. Con [massimo] a 4000 ci stava stretto: il ragionamento conta, e la risposta tagliata andava persa."""
+    r = urllib.request.Request(dove, json.dumps({"modello": "haiku", "sistema": sistema, "testo": testo, "massimo": 12000}).encode(), {"Content-Type": "application/json"})
     with urllib.request.urlopen(r, timeout=180) as x:
         return json.loads(x.read())["testo"]
 

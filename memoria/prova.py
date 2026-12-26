@@ -498,6 +498,31 @@ with tempfile.TemporaryDirectory() as dove:
     adesso[0] += 3 * 86400; r = v.ricordo("e dove li hai visti l'ultima volta?", "ci sono i gatti in giro?"); assert "27/12 22:10 è passato Micio" in r and "Anna" not in r, r
     adesso[0] = time.mktime((2026, 12, 28, 23, 30, 0, 0, 0, -1)); assert "Micio" not in v.ricordo("hai visto i gatti stanotte?"), "di sera tardi stanotte è questa"
     db.close()
+# si allena sui propri ricordi: li ritrova anche con parole che non ci sono, si dà un voto, tace se non gli rispondono (26/12/2026)
+import allenamento as al
+adesso = [time.mktime((2026, 12, 28, 10, 0, 0, 0, 0, -1))]; c = Memoria(adesso=lambda: adesso[0]); a = c.allenamento; blocco_finto = __import__("threading").Lock()
+with c.db: n1 = c._fatto("Anna", "Anna di professione cuce vestiti", "", 6, "fatto", "a"); n2 = c._fatto("Marco", "Marco ha paura dei ragni", "", 6, "fatto", "b"); n3 = c._fatto("Anna", "Anna detesta il pesce", "", 6, "fatto", "a")
+c.scambio("Anna", "a0", "ciao", "Ciao"); chieste = []
+def finto(sistema, testo):
+    chieste.append(testo)
+    return json.dumps({"domande": {n1: ["che mestiere faccio?", "di cosa mi occupo?"], n2: ["cosa mi spaventa?"], n3: ["mi va una spigola?"], 999: ["inventata, non esiste"], "x": 3}} if "6 modi" in testo else {"domande": {n1: ["qual è il mio mestiere?"], n2: ["che cosa mi spaventa davvero?"]}})
+ids = lambda chi, d: [f["id"] for *_, f in c.trova(chi, d)]
+assert not ids("Anna", "che mestiere faccio?") and a.allena(finto, blocco_finto, c.trova) == 4 and len(chieste) == 2
+assert ids("Anna", "che mestiere faccio io?") == [n1] and ids("Anna", "mi andrebbe una spigola") == [n3] and not ids("Anna", "raccontami una barzelletta")
+assert n2 not in ids("Anna", "cosa mi spaventa?") and ids("Marco", "cosa mi spaventa?") == [n2], "le cose di uno non tornano a un altro neanche così"
+v = a.giudica(c.trova, {"nega": 0}); assert v["ritrova"][1] == 2 and v["fuori"][0] <= 1 and v["ricordi"] == 3 and a.plancia()["oggi"]["nega"] == 0 and not a.plancia()["prima"], v
+assert not any(p in json.dumps(a.plancia()) for p in ("Anna", "Marco", "mestiere")), "la pagella la vedono tutti: solo numeri"
+k = len(chieste); [a.allena(finto, blocco_finto, c.trova) for _ in range(6)]; assert len(chieste) - k <= 2, "due giri in più per chi non si ritrova, poi basta"
+c.ricorda("Anna", "che mestiere faccio?", "a1"); c.scambio("Anna", "a1", "che mestiere faccio, te lo ricordi?", "Cuci vestiti di professione")
+assert [r[0] for r in c.db.execute("select testo from domande where esame=2")] == ["che mestiere faccio, te lo ricordi?"] and a.giudica(c.trova)["vere"] == [1, 1]
+assert "«che mestiere faccio, te lo ricordi?»" in c.ricorda("Anna", "di cosa abbiamo parlato oggi?", "a2") and "ti ha detto" not in c.ricorda("Marco", "di cosa abbiamo parlato oggi?", "a3") and "mestiere" not in c.ricorda("Marco", "di cosa abbiamo parlato?", "a4")
+adesso[0] += 86400; assert "ieri ti ha detto" in c.ricorda("Anna", "che cosa ci siamo detti ieri?", "a5") and "niente che ricordi" in c.ricorda("Anna", "di cosa abbiamo parlato oggi?", "a6") and "ieri ti ha detto" in c.ricorda("Anna", "di che cosa abbiamo parlato l'ultima volta?", "a7")
+assert not a.taci("Anna"); c.scambio("Anna", "i1", "", "Che musica ti piace?"); assert a.taci("Anna") and not a.taci("Marco"); adesso[0] += 3700; assert a.taci("Anna"), "non ha risposto: aspetta il doppio"
+adesso[0] += 3700; assert not a.taci("Anna"); c.scambio("Anna", "i2", "", "E i libri?"); adesso[0] += 30; c.scambio("Anna", "i2", "i gialli", "Belli"); adesso[0] += 3600; assert not a.taci("Anna"), "ha risposto: si riparte da un'ora"
+assert a.giudica(c.trova)["risponde"] == [1, 2]
+c.scambio("Anna", "n1", "puoi fare una ricerca in internet?", "Non posso fare ricerche"); c.scambio("Anna", "n1", "puoi volare?", "Non posso volare"); assert c.crescita.nega(0) == 1
+assert "lo sai fare" in c.crescita.racconto("puoi cercare in internet chi ha vinto?") and not c.crescita.racconto("puoi volare?") and not c.crescita.racconto("ho cercato in internet") and "7 volte su 9" in c.crescita.racconto("sei migliorato?", "7 volte su 9")
+c.dimentica("Anna"); assert {r[0] for r in c.db.execute("select fatto from domande union select fatto from allenati")} == {n2} and not ids("Anna", "che mestiere faccio?"); c.db.close()
 for x in sorted(glob.glob("prove_notte/*.py")): runpy.run_path(x)
 
 if "peso" in sys.argv:

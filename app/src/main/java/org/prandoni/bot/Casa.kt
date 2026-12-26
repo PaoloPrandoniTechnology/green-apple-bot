@@ -401,6 +401,8 @@ class Casa(private val pref: SharedPreferences, private val eventi: Eventi) {
         memoria.ricorda(di, testo, filo, iniziativa) { n ->
             if (n == null) filo = nuovoFilo()          // non ha risposto in tempo ma crede di averci già detto tutto: si ricomincia
             umore(n)
+            // ha appena parlato lui, o le ultime volte non gli hanno risposto
+            if (n?.optBoolean("taci") == true) { if (giro == turno && chiudiGiro()) eventi.finita(null); return@ricorda }
             if (aperto && giro == turno) poi(listOf("carattere" to "carattere", "memoria" to "nota", "guardia" to "eventi", "coscienza" to "coscienza").joinToString("") { (nome, campo) -> n?.optString(campo).orEmpty().let { if (it.isEmpty()) "" else "\n[$nome] $it" } })
         }
     }

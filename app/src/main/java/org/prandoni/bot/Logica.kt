@@ -190,7 +190,7 @@ object Logica {
     fun canzone(testo: String): Boolean {
         val t = testo.lowercase().trim().replace('’', '\'').trimEnd('?', '.', '!', ' ')
         val c = "(?:canzone|musica|brano|pezzo)"; val q = "(?:quest[oa]|quell[oa])"
-        return Regex("(?:.*[,.!?] ?)?(?:(?:mi )?(?:sai|puoi|riesci a) (?:dirmi |dire )?|dimmi )?(?:" +
+        return Regex("(?:.*[,.!?] ?)?(?:(?:tu|e|ma|allora|invece|senti|scusa|adesso|ora) )*(?:(?:mi )?(?:sai|puoi|riesci a) (?:dirmi |dire )?|dimmi )?(?:" +
             "che $c (?:è|e'|sarebbe)(?: $q(?: qui| qua)?(?: $c)?| in riproduzione| che (?:sta suonando|suona|senti|si sente))?|(?:che|quale) $c (?:sta suonando|sta andando|c'è|stai (?:sentendo|ascoltando)|senti|stiamo (?:sentendo|ascoltando)|si sente|è in riproduzione)(?: adesso| ora)?|" +
             "(?:cosa|che cosa) (?:sta suonando|c'è in riproduzione|stai ascoltando)(?: adesso| ora)?|(?:come si (?:chiama|intitola)|di chi (?:è|e')|qual è il titolo di|il titolo di) (?:$q $c|la $c|il $c)(?: qui| qua| che (?:sta suonando|senti|si sente))?|" +
             "chi (?:è che )?(?:la )?canta(?: $q(?: $c)?)?|riconosc(?:i|ere) (?:$q|la|il) $c)(?: qui| qua)?(?: adesso| ora)?").matches(t)

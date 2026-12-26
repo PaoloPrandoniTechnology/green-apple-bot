@@ -545,6 +545,28 @@ views:
   - type: grid
     cards:
     - type: heading
+      heading: La sua pagella
+      icon: mdi:clipboard-check-outline
+    - type: tile
+      entity: sensor.esame_del_bot
+      name: Ritrova il ricordo giusto
+      icon: mdi:school
+      grid_options:
+        columns: full
+      features:
+      - type: trend-graph
+        hours_to_show: 168
+    - type: markdown
+      content: |-
+        {% set o = state_attr('sensor.esame_del_bot', 'oggi') %}{% set v = state_attr('sensor.esame_del_bot', 'prima') or {} %}{% macro su(x) %}{% if x and x[1] %}{{ x[0] }} su {{ x[1] }}{% else %}–{% endif %}{% endmacro %}{% if not o %}Il primo voto arriva entro un'ora.{% else %}| Nell'ultima settimana | Oggi | Prima |
+        |:--|--:|--:|
+        | Domande vere a cui sapeva già rispondere | {{ su(o.get('vere')) }} | {{ su(v.get('vere')) }} |
+        | Quando attacca discorso gli rispondono | {{ su(o.get('risponde')) }} | {{ su(v.get('risponde')) }} |
+        | Persone viste a cui ha dato un nome | {{ su(o.get('nomi')) }} | {{ su(v.get('nomi')) }} |
+        | Frasi qualunque in cui tira fuori un ricordo che non c'entra | {{ su(o.get('fuori')) }} | {{ su(v.get('fuori')) }} |
+        | «Non posso» detto di cose che sa fare | {{ o.get('nega', '–') }} | {{ v.get('nega', '–') }} |
+        | Ricordi quasi doppi | {{ o.get('doppi', '–') }} | {{ v.get('doppi', '–') }} |{% endif %}
+    - type: heading
       heading: Che cosa ha pensato stanotte
       icon: mdi:weather-night
     - type: markdown

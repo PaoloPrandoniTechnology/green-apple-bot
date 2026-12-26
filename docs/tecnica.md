@@ -4,7 +4,7 @@ Per chi vuole cambiare il codice: file, prove e misure. Gli schemi e le formule 
 
 App Android in Kotlin, scritta da zero. L'idea viene da [Orbit](https://github.com/dinosaurmike/Orbit); il codice è tutto nostro.
 
-> Stato al 26/12/2026: versione 1.24 installata sul Note 8 e collegata a Home Assistant. **Da fare:** provare a voce la 1.20 (voce nuova, stanza, interruzione), confermare l'interruzione con una persona vera a volume normale (al computer, su una registrazione vera, 9 dB e 5 voci su 6), taratura con le voci di casa
+> Stato al 26/12/2026: versione 1.25 installata sul Note 8 e collegata a Home Assistant. **Da fare:** provare a voce la 1.20 (voce nuova, stanza, interruzione), confermare l'interruzione con una persona vera a volume normale (al computer, su una registrazione vera, 9 dB e 5 voci su 6), taratura con le voci di casa
 > sulla mensola vera (parola di attivazione e riconoscimento della voce), verso dello sguardo (destra/sinistra) da controllare.
 
 ## Come funziona
@@ -322,6 +322,10 @@ Perché, misure e fonti: [`ricerche/ascolto-nel-rumore.md`](ricerche/ascolto-nel
 - **Una conversazione si capisce una volta sola** (dalla 1.24): `compito()` conta l'attesa dall'ultima consegna (`diario.provato`) ed `esito()` ignora la seconda lettura. Il riordino notturno si riprova fino a tre volte nella stessa notte, dalla seconda con Claude.
 - **Richieste di migliorare** (dalla 1.24): `MIGLIORA` in `crescita.py` riconosce «segnati che devi…» e la passa per tre notti a chi ripensa la giornata. Se riguarda udito, tempi o vista diventa un difetto per l'officina, non una lezione. Che cosa viene scartato, e perché, sta nel registro senza le parole.
 - **«Stanotte»** per la guardia va dalle 21 alle 8.
+- **Allenamento** (dalla 1.25): `memoria/allenamento.py`, filo `si_allena` in `servizio.py`. Un giro al minuto finché ci sono ricordi nuovi (12 per volta), poi un controllo ogni ora; chi all'esame non si ritrova riceve al massimo altri due giri. `trova` mette le domande simili (`SOMIGLIA`, 0,35) dopo il primo risultato per parole. Costa due chiamate a Haiku ogni 12 ricordi.
+- **Tace** (dalla 1.25): `/ricorda` con `iniziativa` risponde `taci` se ha parlato lui da meno di un'ora, che raddoppia a ogni volta senza risposta; `Casa.accanto` chiude il giro senza chiedere niente al modello.
+- **«Di che cosa abbiamo parlato?»**: `PARLATO` e `_parlato` in `memoria.py`, solo le frasi di chi chiede. **«Puoi…?»**: `CAPACITA` in `crescita.py`; se aggiungi una funzione aggiungila lì.
+- **Risposta tagliata**: `crescita.pensa` chiede fino a 12.000 pezzi di parola. Con 4.000 il ragionamento li finiva e la risposta andava persa (errore 500, 4 volte nelle prove).
 - **Fine della frase**: anche il telefono la decide, quando la voce resta sotto il 30% del suo picco, o vicina al fondo, per 1,4 secondi, o 1,8 se finora ha detto poco (dalla 1.23; prima 0,9). Uno scatto isolato della TV toglie mezzo secondo all'attesa invece di azzerarla. Decide solo il telefono: `no_vad` spegne il rilevatore di Home Assistant, che tagliava alla prima pausa. Al massimo 30 secondi se qualcuno sta parlando, 10 se non si sa chi è. Banco: `bancoPause` in `LogicaTest`, con `PAUSE` = cartella.
 - **Mentre pensa** a una frase forse non sua (`incerto`) continua a sentire: il nome o una voce 1,5 volte più forte lo interrompono; una voce simile resta da parte in memoria (7 secondi) e si ascolta appena ha finito. Finché sta ancora trascrivendo (`Casa.trascrive`) basta una voce normale: l'audio nuovo si **unisce** a quello di prima («unisco le due metà»), una volta sola di fila. Dopo no, se no un comando partirebbe due volte.
 - Se Gemini risponde coi tre puntini, il volume di quella frase diventa fondo (`eraRumore`).

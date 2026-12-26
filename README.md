@@ -10,7 +10,7 @@
 ![Home Assistant](https://img.shields.io/badge/Home%20Assistant-necessario-18BCF2?logo=homeassistant&logoColor=white)
 ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-piano%20gratuito-8E75B2?logo=googlegemini&logoColor=white)
 ![Claude](https://img.shields.io/badge/Claude-facoltativo-D97757)
-![Versione 1.24](https://img.shields.io/badge/versione-1.24-6cc04a)
+![Versione 1.25](https://img.shields.io/badge/versione-1.25-6cc04a)
 
 **[Perché è speciale](#-perché-è-speciale)** · **[Una giornata con lui](#-una-giornata-con-lui)** · **[È vivo](#-è-vivo)** · **[Ti conosce](#-ti-conosce)** · **[Lavora per te](#-lavora-per-te)** · **[I volti](#-i-suoi-volti)** · **[Come si usa](#-come-si-usa)** · **[I comandi](#-i-comandi)** · **[Come funziona](#-come-funziona)** · **[Per gli smanettoni](#-per-gli-smanettoni)** · **[Privacy](#-la-tua-privacy)** · **[Installalo](#-installalo-a-casa-tua)** · **[Problemi](#-se-qualcosa-non-va)**
 
@@ -298,6 +298,12 @@ Chiedigli «**che cosa danno stasera in TV?**», «**quando gioca la Juve?**», 
 
 ### 🌙 Migliora mentre dormi 🧩
 
+**Si allena da solo tutto il giorno.** Per ogni cosa nuova che impara si prepara le domande con cui potresti chiedergliela, con parole diverse: se gli hai detto che lavoro fai, lo ritrova anche se chiedi «di che cosa mi occupo?». Poi si fa un esame con altre domande e si dà un voto, che vedi nella pagina **Migliora**. [Come funziona e quanto migliora](docs/ricerche/pagella.md).
+
+**Sa quando tacere.** Se attacca discorso e non gli rispondi, aspetta un'ora, poi due, poi quattro, fino a sedici. Appena gli rispondi torna chiacchierone come prima.
+
+**Ricorda di che cosa avete parlato.** Prova a chiedergli «di che cosa abbiamo parlato ieri?»: te lo racconta, ma solo se eri tu.
+
 Ogni notte rilegge la giornata e fa tre cose:
 
 1. **Impara dagli errori.** Se una risposta era troppo lunga o aveva capito male, scrive una lezione e il giorno dopo ne tiene conto. Le leggi in plancia e puoi togliere quelle sbagliate.
@@ -342,7 +348,7 @@ Volto, colore, voce, nome, volume e luminosità si cambiano anche **a voce**: «
 
 **Consapevolezza** 🧩: dove crede di essere e come l'ha capito, con il tasto per correggerlo; l'interruttore della luce per guardare; che cosa gli è successo e la giornata che ha ripensato.
 
-**Migliora** 🧩: che cosa ha pensato stanotte, le lezioni che ha imparato, l'interruttore per lasciargli correggere il programma, quanto ha speso e tutte le versioni, con il tasto per tornare indietro.
+**Migliora** 🧩: la sua pagella, con il voto di oggi e quello di una settimana fa; che cosa ha pensato stanotte, le lezioni che ha imparato, l'interruttore per lasciargli correggere il programma, quanto ha speso e tutte le versioni, con il tasto per tornare indietro.
 
 **Carattere** 🧩: come sta oggi e perché, i suoi cinque tratti, quanta confidenza ha con ognuno. Se ha avuto una brutta giornata puoi calmarlo; se non ti piace com'è cambiato, torni indietro di qualche giorno.
 
@@ -619,6 +625,7 @@ A questo punto funziona già: ti riconosce, chiacchiera e comanda la casa. Con i
    | [`coscienza.yaml`](home-assistant/coscienza.yaml) | `packages/bot_coscienza.yaml` |
    | [`cerca.yaml`](home-assistant/cerca.yaml) | `packages/bot_cerca.yaml` |
    | [`crescita.yaml`](home-assistant/crescita.yaml) | `packages/bot_crescita.yaml` |
+   | [`pagella.yaml`](home-assistant/pagella.yaml) | `packages/bot_pagella.yaml` |
    | la cartella [`bot_occhi`](home-assistant/bot_occhi/) | `custom_components/bot_occhi` |
    | [`bot-occhi.js`](home-assistant/bot_occhi/bot-occhi.js) | `www/bot-occhi.js` |
    | [`bot-musica.js`](home-assistant/bot_occhi/bot-musica.js) | `www/bot-musica.js` |
@@ -700,7 +707,8 @@ Prima di costruire ogni pezzo si è studiato come farlo. Per il carattere sono s
 - [Capire la voce senza Google](docs/ricerche/ascolto-in-casa.md): quanto è preciso e veloce un trascrittore su un computer di casa, e quando entra in gioco.
 - [Rispondere a quello che non sa](docs/ricerche/sapere.md): le fonti gratuite scelte e scartate, quanto ci mettono, le prove.
 - [Migliorare da solo, di notte](docs/ricerche/miglioramento-notturno.md): che cosa dicono gli studi, come si riscrive il programma senza romperlo, i limiti.
-- [Migliorare di continuo](docs/ricerche/miglioramento-continuo.md): analisi della memoria e della consapevolezza sui dati veri, e come farlo lavorare sempre su un computer di casa. I difetti trovati sono corretti nella 1.24; il lavoro continuo è ancora una proposta.
+- [Migliorare di continuo](docs/ricerche/miglioramento-continuo.md): analisi della memoria e della consapevolezza sui dati veri, e come farlo lavorare sempre su un computer di casa. I difetti trovati sono corretti nella 1.24, l'allenamento e la pagella ci sono dalla 1.25.
+- [La pagella e l'allenamento](docs/ricerche/pagella.md): come ritrova i ricordi per significato senza un modello sempre acceso, quando tace, le misure e i limiti.
 - [Che cosa vuol dire essere consapevole](docs/ricerche/consapevolezza.md): che cosa dicono filosofia e neuroscienze, che cosa un robot può avere davvero e che cosa no.
 - [Capire in che stanza è](docs/ricerche/stanza.md): luce, telecamera e altri indizi a confronto, com'è fatto e le misure.
 - [Una voce più naturale](docs/ricerche/voce.md): se può avere la voce di Claude, le alternative e quanto ci mette quella scelta.

@@ -1,6 +1,6 @@
 # Migliorare di continuo, usando il computer di casa
 
-*26 dicembre 2026. Analisi del bot 1.23.1 e proposta. **I difetti della prima tabella sono corretti nella 1.24, lo stesso giorno; il resto è ancora da costruire.***
+*26 dicembre 2026. Analisi del bot 1.23.1 e proposta. **I difetti della prima tabella sono corretti nella 1.24, lo stesso giorno; dalla 1.25 ci sono il banco delle prove, la pagella e l'allenamento ([misure](pagella.md)); il modello in casa, le previsioni e l'agenda sono da costruire.***
 
 ## Risposta breve
 

@@ -90,6 +90,7 @@ Le formule sono in [come è costruito](../docs/architettura.md#la-memoria-la-mat
 | `coscienza.py` | la sua storia: stanze, riavvii, abitudini, quanto ci azzecca, il riassunto della notte ([studio](../docs/ricerche/consapevolezza.md)) |
 | `sapere.py` | le ricerche: internet, Wikipedia, notizie, guida TV, meteo, calcio, dizionario, cambio, terremoti ([studio](../docs/ricerche/sapere.md)) |
 | `crescita.py` | le lezioni, le domande rimaste senza risposta, la riflessione della notte ([studio](../docs/ricerche/miglioramento-notturno.md)) |
+| `allenamento.py` | le domande preparate per ogni ricordo, l'esame, la pagella, quando è meglio non attaccare discorso ([studio](../docs/ricerche/pagella.md)) |
 | `prove_notte/` | le prove scritte dal robot insieme alle sue correzioni |
 | `voce.py` | la voce naturale di Google, con il tetto mensile |
 | `cura.py` | guarda o rimette a posto il carattere |

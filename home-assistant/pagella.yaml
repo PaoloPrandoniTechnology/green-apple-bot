@@ -1,0 +1,21 @@
+# Il voto che il bot si dà da solo, nella plancia (vista Migliora). Copia in packages/bot_pagella.yaml; serve crescita.yaml. Solo numeri, mai domande o ricordi.
+template:
+  - triggers:
+      - {trigger: time_pattern, minutes: "/15"}
+      - {trigger: event, event_type: event_template_reloaded}
+      - {trigger: homeassistant, event: start}
+    actions:
+      - action: rest_command.bot_crescita
+        response_variable: r
+        continue_on_error: true
+    sensor:
+      - name: Esame del bot
+        unique_id: bot_esame
+        icon: mdi:school
+        unit_of_measurement: "%"
+        state_class: measurement
+        availability: "{{ r is defined and r.status == 200 and r.content.get('pagella', {}).get('oggi', {}).get('ritrova', [0, 0])[1] > 0 }}"
+        state: "{% set v = r.content.pagella.oggi.ritrova %}{{ (100 * v[0] / v[1]) | round }}"
+        attributes:
+          oggi: "{{ r.content.pagella.oggi }}"
+          prima: "{{ r.content.pagella.prima }}"

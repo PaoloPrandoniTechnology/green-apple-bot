@@ -69,7 +69,7 @@ class Servizio(BaseHTTPRequestHandler):
             return self.manda(200, l)
         if self.path == "/crescita":
             with blocco:
-                l = mem.crescita.plancia()
+                l = mem.crescita.plancia() | {"pagella": mem.allenamento.plancia()}
             return self.manda(200, l)
         if self.path == "/coscienza":
             with blocco:
@@ -146,8 +146,10 @@ class Servizio(BaseHTTPRequestHandler):
         if self.path == "/ricorda":
             chi, conv, vuole = d["persona"], d["conv"], bool(d.get("iniziativa"))
             prima = mem.discorso.get(conv, "")
+            if vuole and mem.allenamento.taci(chi):          # ha appena parlato lui, o non gli rispondono: sta zitto
+                return {"nota": "", "coscienza": "", "carattere": "", "eventi": "", "taci": True}
             nota = mem.ricorda(chi, d["domanda"], conv, vuole)
-            return {"nota": nota, "coscienza": "" if vuole else "; ".join(filter(None, (mem.coscienza.nota(chi, d["domanda"]), mem.crescita.racconto(d["domanda"])))), "carattere": "; ".join(filter(None, (mem.carattere.nota(chi, conv, d["domanda"], vuole and "in sospeso:" not in nota), mem.crescita.nota(conv)))), "eventi": musica.ricordo(d["domanda"]) or eventi.ricordo(d["domanda"], prima) if chi and not vuole else "", "umore": round(mem.carattere.umore()[0], 2)}
+            return {"nota": nota, "coscienza": "" if vuole else "; ".join(filter(None, (mem.coscienza.nota(chi, d["domanda"]), mem.crescita.racconto(d["domanda"], mem.allenamento.in_parole())))), "carattere": "; ".join(filter(None, (mem.carattere.nota(chi, conv, d["domanda"], vuole and "in sospeso:" not in nota), mem.crescita.nota(conv)))), "eventi": musica.ricordo(d["domanda"]) or eventi.ricordo(d["domanda"], prima) if chi and not vuole else "", "umore": round(mem.carattere.umore()[0], 2)}
         if self.path == "/scambio":
             mem.scambio(d["persona"], d["conv"], d["detto"], d["risposta"])
             return {}
@@ -339,9 +341,24 @@ def ripensa():
     if not dove:
         return
     try:
-        print(crescita.notte(mem.crescita, blocco, sapere, tutti, lambda: "; ".join(f"{k}: {v} su 10" for k, v in mem.coscienza.fiducia().items()), lambda s, t: crescita.pensa(dove, s, t)), flush=True)
+        print(crescita.notte(mem.crescita, blocco, sapere, tutti, lambda: "; ".join([f"{k}: {v} su 10" for k, v in mem.coscienza.fiducia().items()] + list(filter(None, [mem.allenamento.in_parole()]))), lambda s, t: crescita.pensa(dove, s, t)), flush=True)
     except Exception as e:          # il giorno dopo si riprova
         print("non è riuscito a ripensare:", type(e).__name__, flush=True)
+
+
+def si_allena():
+    """Si allena, se c'è un ricordo nuovo o uno che non ritrova, e il voto rifatto. Se non c'è niente da fare non chiede niente a nessuno."""
+    while True:
+        try:
+            dove = pensatore()
+            n = mem.allenamento.allena(lambda s, t: crescita.pensa(dove, s, t), blocco, mem.trova) if dove else 0
+            with blocco:
+                mem.allenamento.giudica(mem.trova, {"nega": mem.crescita.nega(time.time() - 7 * 86400)})
+            if n:
+                print("allenato:", n, "domande;", mem.allenamento.in_parole(), flush=True)
+        except Exception as e:          # fra un'ora si riprova
+            n = 0; print("allenamento non riuscito:", type(e).__name__, flush=True)
+        time.sleep(60 if n else 3600)          # finché c'è da imparare un giro dopo l'altro, poi ogni ora
 
 
 def ogni_notte():
@@ -367,4 +384,5 @@ if __name__ == "__main__":
     os.umask(0o077)
     threading.Thread(target=ogni_notte, daemon=True).start()
     threading.Thread(target=guida, daemon=True).start()
+    threading.Thread(target=si_allena, daemon=True).start()
     ThreadingHTTPServer(("", 8098), Servizio).serve_forever()
