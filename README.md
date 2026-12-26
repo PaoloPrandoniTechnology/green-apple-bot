@@ -699,6 +699,7 @@ Prima di costruire ogni pezzo si è studiato come farlo. Per il carattere sono s
 - [Capire la voce senza Google](docs/ricerche/ascolto-in-casa.md): quanto è preciso e veloce un trascrittore su un computer di casa, e quando entra in gioco.
 - [Rispondere a quello che non sa](docs/ricerche/sapere.md): le fonti gratuite scelte e scartate, quanto ci mettono, le prove.
 - [Migliorare da solo, di notte](docs/ricerche/miglioramento-notturno.md): che cosa dicono gli studi, come si riscrive il programma senza romperlo, i limiti.
+- [Migliorare di continuo](docs/ricerche/miglioramento-continuo.md): analisi della memoria e della consapevolezza sui dati veri, e come farlo lavorare sempre su un computer di casa. È una proposta, non ancora costruita.
 - [Che cosa vuol dire essere consapevole](docs/ricerche/consapevolezza.md): che cosa dicono filosofia e neuroscienze, che cosa un robot può avere davvero e che cosa no.
 - [Capire in che stanza è](docs/ricerche/stanza.md): luce, telecamera e altri indizi a confronto, com'è fatto e le misure.
 - [Una voce più naturale](docs/ricerche/voce.md): se può avere la voce di Claude, le alternative e quanto ci mette quella scelta.
