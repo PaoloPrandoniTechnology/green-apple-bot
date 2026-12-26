@@ -27,6 +27,7 @@ In casa il problema è più facile: pochi animali, spesso di colori diversi. Si 
 - **Al buio non decide**: sotto una luminosità media di 20 su 255 non cerca gatti.
 - **Più gatti insieme**: fino a tre nella stessa immagine, ognuno col suo nome.
 - **Ogni passaggio si può controllare**: nella plancia ha le sue foto, con «Giusto» e «Sbagliato». Se tutte le foto di un passaggio sono sbagliate, il passaggio sparisce dal registro.
+- **Un miagolio non è una foto da riconoscere** (dal 26/12/2026): sta solo fra i suoni. Prima la sua foto compariva in «Chi è?», ma la risposta veniva rifiutata e la foto tornava sempre.
 - **«Non è un gatto» insegna**: i colori dello sbaglio si tengono, e quello che gli somiglia si scarta. Ma solo se somiglia nettamente di più allo sbaglio che ai gatti di casa (almeno 0,10): un maglione nero
   non deve far sparire il gatto nero. Questa regola è provata coi conti, non ancora con sbagli veri.
 

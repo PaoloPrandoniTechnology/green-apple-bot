@@ -329,6 +329,7 @@ with tempfile.TemporaryDirectory() as dove:
     assert "Romeo: ultimo passaggio oggi alle 08:00, oggi 1 volta" in m.ricorda("", "Hai visto Romeo?", "v1"), m.ricorda("", "Hai visto Romeo?", "v1b")
     assert an.etichetta(e, luna) and v.lista()["eventi"][0]["testo"] == "è passata Luna. Dorme" and an.etichetta(e, romeo)
     an.visto(romeo); ora[0] += SOSTA - 1; an.visto(romeo); assert "adesso, oggi 2 volte" in m.ricorda("Anna", "dov'è Romeo?", "v2"), "restare lì è un passaggio solo"
+    miao = v.aggiungi({"tipo": "gatto", "testo": "ho sentito un gatto che miagola", "foto": jpg, "suono": 11}); assert miao not in [x["id"] for x in v.lista(cosa="gatti")["eventi"]] and miao in [x["id"] for x in v.lista(cosa="sentiti")["eventi"]], "un miagolio sentito non sta fra le foto da riconoscere"; v.cancella(miao)
     falso = v.aggiungi({"tipo": "gatto", "testo": "è passato Romeo", "chi": "Romeo", "foto": jpg, "impronta": b(tinta(3))}); assert an.etichetta(falso, 0) and "falso" == v.lista()["eventi"][0]["tipo"] and an.falsi() == [[float(i == 3) for i in range(28)]], "anche un errore insegna"
     p = an.lista()[2]["passaggi"]; assert [[f["ok"] for f in x["foto"]] for x in p] == [[True]], "la foto col suo passaggio, confermata; quello con la sola foto sbagliata non c'è più"
     uno, due = (v.aggiungi({"tipo": "gatto", "testo": "è passata Luna", "chi": "Luna", "foto": jpg, "impronta": b(tinta(k))}) for k in (4, 5)); an.visto(luna)

@@ -139,7 +139,7 @@ Digli «**il gatto nero si chiama Romeo**»: da quel momento lo sa, per sempre e
 Bastano tre o quattro foto, con luci diverse. Anche a voce, col gatto davanti: «**questo è il gatto Romeo**».
 
 - «**Dov'è Romeo?**», «**che cosa ha fatto oggi Luna?**»: ti dice quando li ha visti passare.
-- **Tutte le foto** stanno nella pagina **Gatti**, giorno per giorno: le guardi tutte, solo di uno, o solo quelle dove non sa chi è. Tocca una foto per vederla grande.
+- **Tutte le foto** stanno nella pagina **Gatti**, giorno per giorno: le guardi tutte, solo di uno, o solo quelle dove non sa chi è (i miagolii sentiti senza vedere il gatto stanno in **Suoni**). Tocca una foto per vederla grande.
 - **Conferma o correggi** ogni foto: tocca «**Giusto**» o «**Sbagliato**»: impara da tutte e due le risposte, anche da «Non è un gatto».
 - **Se non è sicuro non inventa**: dice «un gatto» e aspetta che tu gli dica quale.
 - **Ti avvisa** sul telefono se uno non si vede da 24 ore. Le ore le scegli tu, oppure lo spegni.
