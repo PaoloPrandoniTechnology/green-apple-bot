@@ -10,7 +10,7 @@ DynamicUser=yes
 ProtectHome=yes
 ProtectSystem=strict
 NoNewPrivileges=yes
-# se manca memoria si ferma lui, non gli altri: il bot torna a cercare per parole
+# attenzione: in un contenitore pieno Linux può rallentare tutto invece di fermare questo servizio. Chi fa altri lavori pesanti sullo stesso computer lo spenga prima
 MemoryMax=700M
 OOMScoreAdjust=800
 Nice=5
