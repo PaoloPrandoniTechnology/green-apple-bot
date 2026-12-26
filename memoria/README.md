@@ -106,6 +106,7 @@ Metti la chiave di Google Cloud Text-to-Speech in `/opt/memoria/dati/chiave-goog
 
 - Le ricerche funzionano subito e non chiedono chiavi. Se l'accesso libero di [Tavily](https://tavily.com/) non basta, metti una chiave gratuita in `/opt/memoria/dati/chiave-tavily`.
 - Per le lezioni della notte serve un piccolo servizio di casa che abbia la chiave di Claude e tenga il conto della spesa. Riceve `{modello, sistema, testo, massimo}` e risponde `{testo, speso}`; il suo indirizzo va in `/opt/memoria/dati/pensa-indirizzo`. Senza, tutto il resto funziona.
+- Per cercare i ricordi anche per significato c'è [`significato/`](../significato/): un modello piccolo e gratuito che gira in casa. Su un computer con 500 MB di memoria liberi: `sudo bash installa.sh INDIRIZZO_DELLA_MEMORIA`; alla fine dice quale indirizzo scrivere in `/opt/memoria/dati/significato-indirizzo`. Per toglierlo basta cancellare quel file.
 
 ## Chi può chiedere che cosa
 

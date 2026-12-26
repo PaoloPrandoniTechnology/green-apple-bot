@@ -125,7 +125,8 @@ App Android (Kotlin, View/Canvas) per un Galaxy Note 8 su una mensola. Codice, p
 - `bot_torna` e `bot_lezione_togli` mai esposti ad Assist.
 - La rilettura (3:05) deve finire prima dell'officina (3:40). Se cambi `DOMANDA` in `crescita.py` riprova la notte su una **copia** dei ricordi, tre volte: l'esito cambia da un giro all'altro.
 - **Si allena e si dà un voto** (richiesta del proprietario, 26/12/2026): `allenamento.py`. Le domande d'esame non si usano **mai** per allenarsi, se no il voto non dice niente; quelle vere stanno solo sul server, mai su GitHub.
-  Se cambi `trova`, `radici` o `SOMIGLIA`, confronta la pagella prima e dopo su una copia dei ricordi: ritrovati, e ricordi tirati fuori a sproposito.
+  Dalla 1.25.2 un modello piccolo in casa cerca per significato (`significato/`, scaricato col sì del proprietario del 26/12/2026): facoltativo, i ricordi non escono di casa, e se è spento si cerca come prima.
+  Se cambi `trova`, `radici`, `SOMIGLIA` o `VICINO`, confronta la pagella prima e dopo su una copia dei ricordi: ritrovati, e ricordi tirati fuori a sproposito.
 - `simile` in `Logica.kt` e in `animali.py` è la stessa regola: si cambia insieme.
 
 ## Vincoli tecnici

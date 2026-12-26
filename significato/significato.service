@@ -1,0 +1,21 @@
+[Unit]
+Description=Ricerca per significato del bot Green Apple
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Environment=CHI=INDIRIZZO
+ExecStart=PYTHON /opt/significato/significato.py
+DynamicUser=yes
+ProtectHome=yes
+ProtectSystem=strict
+NoNewPrivileges=yes
+# se manca memoria si ferma lui, non gli altri: il bot torna a cercare per parole
+MemoryMax=700M
+OOMScoreAdjust=800
+Nice=5
+Restart=on-failure
+RestartSec=600
+
+[Install]
+WantedBy=multi-user.target

@@ -15,7 +15,7 @@ Tutto quello che è stato studiato prima di costruire il robot, intero e con le 
 | [Rispondere a quello che non sa](sapere.md) | fonti gratuite per internet, TV, notizie, sport e parole: tempi, prove, che cosa si è scartato | la versione 1.22 |
 | [Migliorare da solo, di notte](miglioramento-notturno.md) | lezioni, ricerche in sospeso, un programma che si corregge da solo: studi, protezioni, limiti e prova | la versione 1.22 |
 | [Migliorare di continuo](miglioramento-continuo.md) | analisi della 1.23.1 sui dati veri: difetti di memoria e consapevolezza, quanto può lavorare il server di casa, che cosa può migliorare da sola ogni funzione | la 1.24 corregge i difetti trovati, la 1.25 aggiunge allenamento e pagella |
-| [La pagella e l'allenamento](pagella.md) | ritrovare i ricordi per significato senza un modello sempre acceso; quando è meglio non attaccare discorso | sulla stessa memoria da 32 a 39 domande su 53 |
+| [La pagella e l'allenamento](pagella.md) | ritrovare i ricordi per significato, con le domande preparate e con un modello piccolo in casa; quando è meglio non attaccare discorso | sulla stessa memoria da 32 a 45 domande su 53 |
 | [Riconoscere le canzoni](musica.md) | se il bot sente la musica, i servizi a confronto, le prove con Shazam, che cosa esce di casa | la versione 1.12 |
 | [La guardia](guardia.md) | eventi con foto e rumori, quanto tenerli, riconoscere i suoni, diretta, limiti di legge; chi era, dal viso e dai vestiti; il banco dei vetri | le versioni 1.5 e 1.7 |
 | [Insegnargli un suono](suoni.md) | due modi di riconoscere un suono preciso da tre esempi, misurati; quando essere sicuri e quando chiedere | la versione 1.6 |

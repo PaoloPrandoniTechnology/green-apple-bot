@@ -2,6 +2,7 @@
 import base64, glob, json, os, secrets, sqlite3, struct, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import crescita
+from allenamento import FUORI
 from eventi import COSE, Eventi
 from memoria import Memoria
 from musica import Musica, riconosci, scarica
@@ -316,10 +317,10 @@ def tutti():
     return [x[0] for x in mem.db.execute("select persona from legami union select persona from schede union select nome from animali")]
 
 
-def pensatore():
-    """L'indirizzo a cui chiedere a Claude, o niente: senza `pensa-indirizzo` in [DATI] il bot non migliora da solo ma tutto il resto va."""
+def pensatore(nome="pensa"):
+    """L'indirizzo a cui chiedere a Claude (o al modello dei significati), o niente: senza `pensa-indirizzo` in [DATI] il bot non migliora da solo ma tutto il resto va."""
     try:
-        with open(os.path.join(DATI, "pensa-indirizzo")) as f:
+        with open(os.path.join(DATI, nome + "-indirizzo")) as f:
             return f.read().strip()
     except FileNotFoundError:
         return ""
@@ -352,6 +353,7 @@ def si_allena():
         try:
             dove = pensatore()
             n = mem.allenamento.allena(lambda s, t: crescita.pensa(dove, s, t), blocco, mem.trova) if dove else 0
+            mem.allenamento.prepara(blocco, FUORI)
             with blocco:
                 mem.allenamento.giudica(mem.trova, {"nega": mem.crescita.nega(time.time() - 7 * 86400)})
             if n:
@@ -384,5 +386,6 @@ if __name__ == "__main__":
     os.umask(0o077)
     threading.Thread(target=ogni_notte, daemon=True).start()
     threading.Thread(target=guida, daemon=True).start()
+    mem.allenamento.dove = lambda: pensatore("significato")
     threading.Thread(target=si_allena, daemon=True).start()
     ThreadingHTTPServer(("", 8098), Servizio).serve_forever()

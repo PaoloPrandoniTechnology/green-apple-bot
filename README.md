@@ -708,7 +708,7 @@ Prima di costruire ogni pezzo si è studiato come farlo. Per il carattere sono s
 - [Rispondere a quello che non sa](docs/ricerche/sapere.md): le fonti gratuite scelte e scartate, quanto ci mettono, le prove.
 - [Migliorare da solo, di notte](docs/ricerche/miglioramento-notturno.md): che cosa dicono gli studi, come si riscrive il programma senza romperlo, i limiti.
 - [Migliorare di continuo](docs/ricerche/miglioramento-continuo.md): analisi della memoria e della consapevolezza sui dati veri, e come farlo lavorare sempre su un computer di casa. I difetti trovati sono corretti nella 1.24, l'allenamento e la pagella ci sono dalla 1.25.
-- [La pagella e l'allenamento](docs/ricerche/pagella.md): come ritrova i ricordi per significato senza un modello sempre acceso, quando tace, le misure e i limiti.
+- [La pagella e l'allenamento](docs/ricerche/pagella.md): come ritrova i ricordi per significato, anche con un piccolo modello che gira in casa, quando tace, le misure e i limiti.
 - [Che cosa vuol dire essere consapevole](docs/ricerche/consapevolezza.md): che cosa dicono filosofia e neuroscienze, che cosa un robot può avere davvero e che cosa no.
 - [Capire in che stanza è](docs/ricerche/stanza.md): luce, telecamera e altri indizi a confronto, com'è fatto e le misure.
 - [Una voce più naturale](docs/ricerche/voce.md): se può avere la voce di Claude, le alternative e quanto ci mette quella scelta.

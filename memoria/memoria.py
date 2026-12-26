@@ -124,12 +124,16 @@ class Memoria:
             usciti.append((0.6 * rilevanza + (0 if sforzo else 0.25 * facile) + 0.015 * f["importanza"], facile, f))
         usciti.sort(key=lambda x: -x[0])
         usciti = [x for x in usciti[:quanti] if x[0] >= usciti[0][0] / 2 or sforzo]
-        # dopo il primo, i ricordi per cui si era preparato una domanda come questa: non hanno parole in comune, ma parlano della stessa cosa
+        # dopo il primo, i ricordi che parlano della stessa cosa con altre parole: prima quelli del modello, poi quelli per cui si era preparato una domanda come questa
         simili = []
-        for i in self.allenamento.simili(domanda, persona)[:2]:
-            f = self.db.execute(f"select * from fatti where id=? and al is null and ({DI_TUTTI})", (i, persona)).fetchone()
-            if f and (sforzo or vivo(f, ora) >= 0.05) and i not in [x[2]["id"] for x in usciti[:1]]:
-                simili.append((usciti[0][0] if usciti else 0.5, vivo(f, ora), f))
+        for vicini in self.allenamento.vicini(domanda), self.allenamento.simili(domanda, persona):
+            presi = 0
+            for i in vicini:
+                f = self.db.execute(f"select * from fatti where id=? and al is null and ({DI_TUTTI})", (i, persona)).fetchone()
+                if f and presi < 2 and (sforzo or vivo(f, ora) >= 0.05):
+                    presi += 1
+                    if i not in [x[2]["id"] for x in usciti[:1] + simili]:
+                        simili.append((usciti[0][0] if usciti else 0.5, vivo(f, ora), f))
         gia = [x[2]["id"] for x in simili]
         return (usciti[:1] + simili + [x for x in usciti[1:] if x[2]["id"] not in gia])[:quanti]
 

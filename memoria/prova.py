@@ -522,6 +522,21 @@ adesso[0] += 3700; assert not a.taci("Anna"); c.scambio("Anna", "i2", "", "E i l
 assert a.giudica(c.trova)["risponde"] == [1, 2]
 c.scambio("Anna", "n1", "puoi fare una ricerca in internet?", "Non posso fare ricerche"); c.scambio("Anna", "n1", "puoi volare?", "Non posso volare"); assert c.crescita.nega(0) == 1
 assert "lo sai fare" in c.crescita.racconto("puoi cercare in internet chi ha vinto?") and not c.crescita.racconto("puoi volare?") and not c.crescita.racconto("ho cercato in internet") and "7 volte su 9" in c.crescita.racconto("sei migliorato?", "7 volte su 9")
+# il modello dei significati: aggiunge quello che per parole non si trova, rispetta di chi è un ricordo, e se è spento non cambia niente
+import http.server, threading as th
+class Finto(http.server.BaseHTTPRequestHandler):
+    def do_POST(self):
+        d = json.loads(self.rfile.read(int(self.headers["Content-Length"]))); arrivate.append(d)
+        b = json.dumps({"vicini": [[[i, .8] for i, t in enumerate(d["testi"]) if "ragni" in t or "cuce" in t] if "ago e filo" in q or "inutile" in q else [] for q in d["domande"]]}).encode()
+        self.send_response(200); self.send_header("Content-Length", str(len(b))); self.end_headers(); self.wfile.write(b)
+    def log_message(self, *x): pass
+arrivate = []; assert not ids("Anna", "uso ago e filo?"); s = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Finto); th.Thread(target=s.serve_forever, daemon=True).start()
+a.dove = lambda: f"http://127.0.0.1:{s.server_port}/"; a.pronte = None
+assert ids("Anna", "uso ago e filo?") == [n1] and ids("Marco", "uso ago e filo?") == [n2], "ognuno i suoi"
+k = len(arrivate); ids("Anna", "uso ago e filo?"); assert len(arrivate) == k, "la stessa domanda non si richiede"
+a.prepara(blocco_finto, al.FUORI); k = len(arrivate); a.giudica(c.trova); assert len(arrivate) == k, "l'esame non aspetta il modello mentre tiene il blocco"
+s.shutdown(); s.server_close(); a.pronte = None; assert not ids("Anna", "uso ago e filo?") and a.fermo > time.time() and ids("Anna", "che mestiere faccio?") == [n1], "spento: si cerca come prima"
+a.dove = lambda: ""
 c.dimentica("Anna"); assert {r[0] for r in c.db.execute("select fatto from domande union select fatto from allenati")} == {n2} and not ids("Anna", "che mestiere faccio?"); c.db.close()
 for x in sorted(glob.glob("prove_notte/*.py")): runpy.run_path(x)
 
