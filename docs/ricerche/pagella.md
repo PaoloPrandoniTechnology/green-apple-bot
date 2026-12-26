@@ -6,7 +6,7 @@
 
 - Il bot cercava i ricordi per parole: «che mestiere faccio?» non trovava «di professione cuce vestiti».
 - Ora per ogni ricordo si prepara sei domande con parole diverse. Quando gliene arriva una simile, il ricordo torna. Il lavoro si fa prima, con calma: la ricerca resta sotto il millesimo di secondo e non serve nessun modello acceso.
-- Sulla stessa memoria, con 53 domande scritte a mano: **da 32 a 41 ritrovate**.
+- Sulla stessa memoria, con 53 domande scritte a mano: **da 32 a 39 ritrovate**, senza tirare fuori più ricordi a sproposito (7 frasi su 30, prima 6).
 - Si fa anche un esame, con domande che non usa mai per allenarsi, e il voto va in plancia.
 
 ## Come funziona
@@ -26,10 +26,21 @@ Copia dei ricordi veri: 45 ricordi, 53 domande scritte a mano senza guardare que
 |---|---|---|
 | Solo per parole (1.24) | 32 | 6 |
 | Domande unite alle parole del ricordo | 44 | 14 |
-| **Domande confrontate una per una, somiglianza 0,35** (scelta) | 41-43 | 8 |
+| Domande confrontate una per una, somiglianza 0,35 | 41-43 | 8 |
 | Somiglianza 0,30 | 44 | 13 |
 | Somiglianza 0,45 | 39 | 8 |
 | Solo se le parole in comune sono almeno due | 36 | 6 |
+
+Questa tabella è del primo giro, 270 domande preparate. Dopo i giri in più sono diventate 342, con parole più lontane, e 0,35 non bastava più:
+
+| Con 342 domande preparate | Esame su 119 | A mano su 53 | Fuori tema su 30 |
+|---|---|---|---|
+| Solo per parole | 91 | 32 | 6 |
+| Somiglianza 0,35 | 104 | 40 | 14 |
+| **Somiglianza 0,40** (scelta) | 103 | 39 | 7 |
+| Somiglianza 0,50 | 100 | 37 | 7 |
+
+Venti frasi qualunque scritte dopo, mai usate per scegliere, confermano: 6 fuori tema con 0,40, come senza allenamento. **Lezione**: più ci si allena, più la soglia va ricontrollata; per questo i fuori tema stanno nella pagella.
 
 Unire tutto ritrova di più, ma tira fuori un ricordo a sproposito una volta su due. Escludere le parole dei comandi (luce, timer, minuti) non cambiava quasi niente: scartato.
 
