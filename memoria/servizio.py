@@ -145,8 +145,9 @@ class Servizio(BaseHTTPRequestHandler):
     def fai(self, d):
         if self.path == "/ricorda":
             chi, conv, vuole = d["persona"], d["conv"], bool(d.get("iniziativa"))
+            prima = mem.discorso.get(conv, "")
             nota = mem.ricorda(chi, d["domanda"], conv, vuole)
-            return {"nota": nota, "coscienza": "" if vuole else "; ".join(filter(None, (mem.coscienza.nota(chi, d["domanda"]), mem.crescita.racconto(d["domanda"])))), "carattere": "; ".join(filter(None, (mem.carattere.nota(chi, conv, d["domanda"], vuole and "in sospeso:" not in nota), mem.crescita.nota(conv)))), "eventi": musica.ricordo(d["domanda"]) or eventi.ricordo(d["domanda"]) if chi and not vuole else "", "umore": round(mem.carattere.umore()[0], 2)}
+            return {"nota": nota, "coscienza": "" if vuole else "; ".join(filter(None, (mem.coscienza.nota(chi, d["domanda"]), mem.crescita.racconto(d["domanda"])))), "carattere": "; ".join(filter(None, (mem.carattere.nota(chi, conv, d["domanda"], vuole and "in sospeso:" not in nota), mem.crescita.nota(conv)))), "eventi": musica.ricordo(d["domanda"]) or eventi.ricordo(d["domanda"], prima) if chi and not vuole else "", "umore": round(mem.carattere.umore()[0], 2)}
         if self.path == "/scambio":
             mem.scambio(d["persona"], d["conv"], d["detto"], d["risposta"])
             return {}
@@ -346,7 +347,7 @@ def ripensa():
 def ogni_notte():
     """Toglie gli scambi vecchi e fa la copia del database (una per giorno della settimana)."""
     while True:
-        time.sleep((27 - time.localtime().tm_hour) % 24 * 3600 or 86400)
+        time.sleep(crescita.prossima(time.time()) - time.time())
         try:
             with blocco:
                 mem.pulizia()

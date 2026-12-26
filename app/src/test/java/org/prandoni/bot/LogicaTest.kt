@@ -157,6 +157,16 @@ class LogicaTest {
             assertEquals(detto, atteso, Logica.dimentica(detto))
     }
 
+    @Test fun nomeStorpiato() {
+        val nomi = listOf("green apple", "Rodolfo")
+        for (x in listOf("Rodolfo, che ore sono?", "Rodolfa, che ore sono?", "Rodollfo che ore sono?", "Rodolino, che ore sono?")) {
+            assertTrue(x, Logica.nominato(x, nomi)); assertEquals(x, "Che ore sono?", Logica.senzaNome(x, nomi))
+        }
+        assertTrue(Logica.nominato("che ore sono, Rodolf?", nomi))
+        for (x in listOf("Il golfo di Napoli", "Adolfo è arrivato", "Che ridere", "Apple ha un telefono nuovo", "")) assertFalse(x, Logica.nominato(x, nomi))
+        assertFalse("i nomi corti solo esatti", Logica.simile("luca", "Luna"))
+    }
+
     @Test fun nomeDavanti() {
         for ((detto, atteso) in listOf("Green Apple, accendi la luce" to "Accendi la luce", "green apple dimenticami" to "Dimenticami", "Green Apple" to "", "Che ore sono?" to "Che ore sono?"))
             assertEquals(detto, atteso, Logica.senzaNome(detto, listOf("green apple")))

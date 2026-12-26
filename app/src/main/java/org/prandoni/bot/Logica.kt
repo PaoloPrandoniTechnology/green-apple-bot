@@ -535,10 +535,31 @@ object Logica {
     /** Un sì chiaro: serve per le cose che non si possono annullare. */
     fun conferma(testo: String) = Regex("(sì|si|certo|esatto|ok|va bene|cancella|procedi)(?!\\p{L}).*", RegexOption.IGNORE_CASE).matches(testo.trim()) && !Regex("\\bnon?\\b", RegexOption.IGNORE_CASE).containsMatchIn(testo)
 
+    /**
+     * Un nome trascritto male: «Rodolfa» per «Rodolfo». Una lettera di differenza, o due se le prime quattro sono uguali, da cinque lettere in su.
+     * La stessa regola è in `simile()` di memoria/animali.py. Su 1.653 parole dette davvero ha preso solo nomi storpiati.
+     */
+    fun simile(parola: String, nome: String): Boolean {
+        val a = parola.lowercase(); val b = nome.lowercase()
+        if (a == b) return true
+        if (b.length < 5 || a.length < 4 || abs(a.length - b.length) > 2) return false
+        var riga = IntArray(b.length + 1) { it }
+        for (i in a.indices) {
+            val nuova = IntArray(b.length + 1); nuova[0] = i + 1
+            for (j in b.indices) nuova[j + 1] = minOf(riga[j + 1] + 1, nuova[j] + 1, riga[j] + if (a[i] == b[j]) 0 else 1)
+            riga = nuova
+        }
+        return riga.last() <= if (a.take(4) == b.take(4)) 2 else 1
+    }
+
+    /** Nella frase c'è il suo nome, anche scritto male. */
+    fun nominato(testo: String, nomi: List<String>) = nomi.any { testo.contains(it, true) } || testo.split(Regex("\\P{L}+")).any { p -> nomi.any { simile(p, it) } }
+
     /** La frase senza la parola di attivazione all'inizio: Vosk se ne accorge dopo, e resta attaccata a quello che segue. */
     fun senzaNome(testo: String, nomi: List<String>): String {
-        val n = nomi.firstOrNull { testo.trimStart().startsWith(it, true) } ?: return testo.trim()
-        return testo.trimStart().drop(n.length).trimStart(' ', ',', '.', '!', '?', ':', ';').replaceFirstChar(Char::uppercase)
+        val t = testo.trimStart(); val prima = t.takeWhile { it.isLetter() }
+        val n = nomi.firstOrNull { t.startsWith(it, true) } ?: prima.takeIf { nomi.any { n -> simile(it, n) } } ?: return testo.trim()
+        return t.drop(n.length).trimStart(' ', ',', '.', '!', '?', ':', ';').replaceFirstChar(Char::uppercase)
     }
 
     /** «Dimenticami» → "", «dimentica Marco» → "Marco", altrimenti null: la frase va a Gemini come sempre. */

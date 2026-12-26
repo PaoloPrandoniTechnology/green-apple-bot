@@ -11,6 +11,20 @@ SCHEMA = """create table if not exists animali(id integer primary key autoincrem
 create table if not exists mantelli(id integer primary key autoincrement, animale integer, colori blob, evento integer default 0, quando real);
 create table if not exists passaggi(id integer primary key autoincrement, animale integer, da real, a real);
 create index if not exists passaggi_di on passaggi(animale, a);"""
+def simile(parola, nome):
+    """Un nome trascritto male: una lettera di differenza, o due se le prime quattro sono uguali, da cinque lettere in su. La stessa regola è in Logica.kt."""
+    a, b = parola.lower(), nome.lower()
+    if a == b or len(b) < 5 or len(a) < 4 or abs(len(a) - len(b)) > 2:
+        return a == b
+    riga = list(range(len(b) + 1))
+    for i, x in enumerate(a, 1):
+        nuova = [i]
+        for j, y in enumerate(b, 1):
+            nuova.append(min(riga[j] + 1, nuova[-1] + 1, riga[j - 1] + (x != y)))
+        riga = nuova
+    return riga[-1] <= (2 if a[:4] == b[:4] else 1)
+
+
 # chi può leggere un ricordo: la persona che parla, più quello che è di tutti
 DI_TUTTI = "persona in (?, 'casa', 'robot') or persona in (select nome from animali)"
 SPECIE = {"gatt": "gatto", "mici": "gatto", "cagn": "cane", "cane": "cane", "cani": "cane", "conigli": "coniglio", "criceto": "criceto", "pappagall": "pappagallo", "tartarug": "tartaruga"}
@@ -18,7 +32,7 @@ UNO = r"(?:gatt[oa]|gattin[oa]|mici[oa]|cane|cagn[a-z]*|coniglio|coniglietta|cri
 NE_PARLA = re.compile(rf"\b(?:{UNO}|gatt[ie]|gattin[ie]|mici|cani|conigli|animal[ei]|bestiol[ae])\b", re.I)
 NOME = r"([A-ZÀ-Ý][a-zà-ÿ]{1,20})\b"
 TINTE = re.compile(r"\b(?:più )?(?:ner|bianc|grigi|ross|tigrat|chiar|scur|marron|arancion|bicolor|tricolor|maculat|piccol|grand|gross|giovan|anzian)[a-z]*\b(?: e (?:ner|bianc|grigi|ross|tigrat|marron)[a-z]*\b)?", re.I)
-RIPRENDE = re.compile(r"^\W*(?:e|ma|allora|sì)\b|\bchiam\w+|\b(?:lui|lei|loro|quell[aoie]|quei)\b", re.I)          # «e come si chiamano?» continua il discorso di prima
+RIPRENDE = re.compile(r"^\W*(?:e|ma|allora|sì)\b|\bl[aeio] (?:hai|avete) vist|\bchiam\w+|\b(?:lui|lei|loro|quell[aoie]|quei)\b", re.I)          # «e come si chiamano?» continua il discorso di prima
 QUANDO = re.compile(r"\bvist|\bvede|\bdov|passat|\bquando|\boggi|\bieri|combinat|\bfatto|\bfanno|\bsta(?:nno)?\b|spess|abitudin", re.I)
 
 
@@ -208,7 +222,8 @@ class Animali:
     # ---- parlarne
 
     def nomina(self, testo):
-        return [a for a in self.tutti() if re.search(rf"\b{re.escape(a['nome'])}\b", testo, re.I)]
+        parole = re.findall(r"[^\W\d_]+", testo)
+        return [a for a in self.tutti() if re.search(rf"\b{re.escape(a['nome'])}\b", testo, re.I) or any(simile(p, a["nome"]) for p in parole)]
 
     def chi_sono(self):
         return "in casa vivono anche " + " e ".join(f"{a['nome']} ({a['specie']}{', ' + a['aspetto'] if a['aspetto'] else ''})" for a in self.tutti())

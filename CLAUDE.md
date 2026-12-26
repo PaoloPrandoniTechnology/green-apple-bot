@@ -123,6 +123,8 @@ App Android (Kotlin, View/Canvas) per un Galaxy Note 8 su una mensola. Codice, p
 - L'officina installa l'app con un `versionCode` più alto: prima di compilare a mano guarda quello sul telefono (`dumpsys package org.prandoni.bot`) e mettine uno maggiore, se no Android la rifiuta.
 - Mai allargare i file che può toccare, i controlli o il filtro delle lezioni senza chiederlo al proprietario. L'officina non può modificare sé stessa né le prove.
 - `bot_torna` e `bot_lezione_togli` mai esposti ad Assist.
+- La rilettura (3:05) deve finire prima dell'officina (3:40). Se cambi `DOMANDA` in `crescita.py` riprova la notte su una **copia** dei ricordi, tre volte: l'esito cambia da un giro all'altro.
+- `simile` in `Logica.kt` e in `animali.py` è la stessa regola: si cambia insieme.
 
 ## Vincoli tecnici
 

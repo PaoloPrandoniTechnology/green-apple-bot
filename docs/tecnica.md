@@ -4,7 +4,7 @@ Per chi vuole cambiare il codice: file, prove e misure. Gli schemi e le formule 
 
 App Android in Kotlin, scritta da zero. L'idea viene da [Orbit](https://github.com/dinosaurmike/Orbit); il codice è tutto nostro.
 
-> Stato al 25/12/2026: versione 1.23 installata sul Note 8 e collegata a Home Assistant. **Da fare:** provare a voce la 1.20 (voce nuova, stanza, interruzione), confermare l'interruzione con una persona vera a volume normale (al computer, su una registrazione vera, 9 dB e 5 voci su 6), taratura con le voci di casa
+> Stato al 26/12/2026: versione 1.24 installata sul Note 8 e collegata a Home Assistant. **Da fare:** provare a voce la 1.20 (voce nuova, stanza, interruzione), confermare l'interruzione con una persona vera a volume normale (al computer, su una registrazione vera, 9 dB e 5 voci su 6), taratura con le voci di casa
 > sulla mensola vera (parola di attivazione e riconoscimento della voce), verso dello sguardo (destra/sinistra) da controllare.
 
 ## Come funziona
@@ -285,9 +285,9 @@ Due pezzi: `officina/officina.py` in un contenitore Debian suo, acceso solo quan
 
 | Comando sul Proxmox | Che cosa fa |
 |---|---|
-| `regista.sh notte` | quello che fa da solo alle 3:40 |
+| `regista.sh notte` | quello che fa da solo alle 3:40. La memoria ripensa alle 3:05 (`prossima` in `crescita.py`): il difetto dev'essere già scritto |
 | `regista.sh torna 1.22` | rimette quella versione |
-| `regista.sh nuova 1.23 "titolo" < sorgenti.tgz` | registra una versione fatta a mano. **Sempre**, dopo averla installata |
+| `regista.sh nuova 1.24 "titolo" < sorgenti.tgz` | registra una versione fatta a mano. **Sempre**, dopo averla installata |
 | `regista.sh differenze` | che cosa ha cambiato da sola. **Sempre**, prima di rimettere mano al codice |
 
 Per montarla: contenitore con 3 GB di memoria e 20 GB di disco, JDK 21, git, adb, apksigner, zipalign, un utente `prova`; in `/opt/officina` i file `officina.py`, `local.properties`, `pensa-indirizzo`, `telefono`, le cartelle `modelli` e `chiavi` (solo root); sul Proxmox `/etc/officina.conf` con `MEM`, `OFF`, `TG`, `HA`, `COPIE`. La prima compilazione va fatta con la rete, le altre ne fanno a meno.
@@ -318,6 +318,10 @@ Perché, misure e fonti: [`ricerche/ascolto-nel-rumore.md`](ricerche/ascolto-nel
 
 - `Vicino` (`Logica.kt`) guarda solo il volume, ogni 100 ms. Il **fondo** è il volume sotto cui sta il 75% degli ultimi 20 secondi. Da sveglio si apre l'ascolto se Vosk sente parole e
   la media di mezzo secondo supera 1,4 volte il fondo (1,2 con un viso noto davanti); in silenzio resta il minimo di prima, un picco di 150.
+- **Nome scritto male** (dalla 1.24): `Logica.simile` e `simile` in `memoria/animali.py` sono la stessa regola, da cambiare insieme: una lettera diversa, o due se le prime quattro coincidono, da cinque lettere in su. Su 1.653 parole vere ha preso solo nomi storpiati.
+- **Una conversazione si capisce una volta sola** (dalla 1.24): `compito()` conta l'attesa dall'ultima consegna (`diario.provato`) ed `esito()` ignora la seconda lettura. Il riordino notturno si riprova fino a tre volte nella stessa notte, dalla seconda con Claude.
+- **Richieste di migliorare** (dalla 1.24): `MIGLIORA` in `crescita.py` riconosce «segnati che devi…» e la passa per tre notti a chi ripensa la giornata. Se riguarda udito, tempi o vista diventa un difetto per l'officina, non una lezione. Che cosa viene scartato, e perché, sta nel registro senza le parole.
+- **«Stanotte»** per la guardia va dalle 21 alle 8.
 - **Fine della frase**: anche il telefono la decide, quando la voce resta sotto il 30% del suo picco, o vicina al fondo, per 1,4 secondi, o 1,8 se finora ha detto poco (dalla 1.23; prima 0,9). Uno scatto isolato della TV toglie mezzo secondo all'attesa invece di azzerarla. Decide solo il telefono: `no_vad` spegne il rilevatore di Home Assistant, che tagliava alla prima pausa. Al massimo 30 secondi se qualcuno sta parlando, 10 se non si sa chi è. Banco: `bancoPause` in `LogicaTest`, con `PAUSE` = cartella.
 - **Mentre pensa** a una frase forse non sua (`incerto`) continua a sentire: il nome o una voce 1,5 volte più forte lo interrompono; una voce simile resta da parte in memoria (7 secondi) e si ascolta appena ha finito. Finché sta ancora trascrivendo (`Casa.trascrive`) basta una voce normale: l'audio nuovo si **unisce** a quello di prima («unisco le due metà»), una volta sola di fila. Dopo no, se no un comando partirebbe due volte.
 - Se Gemini risponde coi tre puntini, il volume di quella frase diventa fondo (`eraRumore`).

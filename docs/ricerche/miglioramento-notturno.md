@@ -11,7 +11,7 @@
 
 ## Tre livelli, dal più innocuo al più potente
 
-**1. Le lezioni** (`memoria/crescita.py`, ogni notte alle 3). Rilegge la giornata e scrive una riflessione, al massimo due lezioni su come rispondere e le ricerche da fare per quello che non sapeva. Restano al massimo otto lezioni; una che nessuna giornata conferma sparisce dopo 60 giorni.
+**1. Le lezioni** (`memoria/crescita.py`, ogni notte alle 3:05). Rilegge la giornata e scrive una riflessione, al massimo due lezioni su come rispondere e le ricerche da fare per quello che non sapeva. Restano al massimo otto lezioni; una che nessuna giornata conferma sparisce dopo 60 giorni.
 
 **2. Le risposte che mancavano.** Cerca di notte quello che non ha saputo dire e, quando rivede chi gliel'aveva chiesto, glielo dice una volta sola. Vale tre giorni.
 

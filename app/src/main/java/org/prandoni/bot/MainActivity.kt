@@ -572,7 +572,7 @@ class MainActivity : Activity(), Casa.Eventi {
     } }
     override fun nomi() = frasi
     override fun diretto(testo: String): Boolean {
-        if (frasi.any { testo.contains(it, true) }) spontaneo = false
+        if (Logica.nominato(testo, frasi)) spontaneo = false
         return !spontaneo
     }
 

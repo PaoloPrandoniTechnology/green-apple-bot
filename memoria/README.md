@@ -51,7 +51,7 @@ Alla fine scrive la riga da mettere in `local.properties`, per esempio `memoria.
 
 Con Proxmox si entra nel container con `pct enter` e il suo numero.
 
-**Le copie.** Ogni notte alle 3 il database viene copiato in `/copie`, un file per giorno della settimana. Foto e rumori della guardia stanno solo lì, in `/copie/eventi`. Se puoi, fai in modo che `/copie`
+**Le copie.** Ogni notte alle 3:05 il database viene copiato in `/copie`, un file per giorno della settimana. Foto e rumori della guardia stanno solo lì, in `/copie/eventi`. Se puoi, fai in modo che `/copie`
 sia su un altro disco: su un solo disco, se si rompe si perde tutto.
 
 ## Come ricorda
@@ -67,12 +67,12 @@ sia su un altro disco: su un solo disco, se si rompe si perde tutto.
 
 1. Mentre si parla, l'app chiede i ricordi legati alla frase (aspetta al massimo 300 ms, poi va avanti senza) e li mette accanto alla domanda per Gemini.
 2. Due minuti dopo la fine, Gemini rilegge la conversazione e propone che cosa tenere, che cosa non è più vero e che cosa gli è stato chiesto di dimenticare. Se Google è sovraccarico si riprova
-   dopo 2, 8, 32 minuti, 2 e 8 ore, un giorno e mezzo. Se hai collegato Claude, dal secondo tentativo ci pensa lui.
+   dopo 4, 8, 32 minuti, 2 e 8 ore, un giorno e mezzo. Se hai collegato Claude, dal secondo tentativo ci pensa lui.
 3. **Dimentica come le persone**: ogni ricordo sbiadisce col tempo, più piano se è importante, e si rinforza quando serve davvero. Le cose da poco (1-3) spariscono dopo 3-7 mesi, quelle da 6 in su mai.
    Compleanni, allergie e «ricordati che…» non sbiadiscono. Con «ti ricordi…?» ripesca anche quello che è sbiadito.
 4. Quando attacca discorso parte dalle **cose in sospeso**: «com'è andato il collaudo?». La stessa cosa la chiede al massimo una volta a settimana.
 5. Di notte, fra le 2 e le 6, Gemini rilegge i ricordi nuovi e mette ordine: unisce i doppioni e riconosce le abitudini.
-6. Se hai collegato Claude, alle 3 rilegge la giornata: una riflessione, al massimo due lezioni nuove, e la ricerca di quello che non aveva saputo dire. I nomi non partono: diventano P1 e P2.
+6. Se hai collegato Claude, alle 3:05 rilegge la giornata e le richieste di migliorare («segnati che devi…»): una riflessione, al massimo due lezioni nuove, e la ricerca di quello che non aveva saputo dire. I nomi non partono: diventano P1 e P2.
 
 Le formule sono in [come è costruito](../docs/architettura.md#la-memoria-la-matematica); le ricerche da cui nascono in [`docs/ricerche/`](../docs/ricerche/README.md).
 

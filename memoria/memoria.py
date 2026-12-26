@@ -73,6 +73,8 @@ class Memoria:
         for colonna in ("tono integer default 0", "da text default ''", "quando text default ''"):          # [quando]: il giorno di un impegno.          # [da]: chi c'era quando il bot ha imparato una cosa di sé
             if colonna.split()[0] not in [r[1] for r in self.db.execute("pragma table_info(fatti)")]:
                 self.db.execute("alter table fatti add column " + colonna)
+        if "provato" not in [r[1] for r in self.db.execute("pragma table_info(diario)")]:          # l'ultima volta che è stata data da capire
+            self.db.execute("alter table diario add column provato real default 0")
         self.db.execute("insert into cerca(cerca, rank) values('secure-delete', 1)")          # dimenticato vuol dire sparito anche dal file
         if self.db.execute("pragma user_version").fetchone()[0] < VERSIONE:
             with self.db:
@@ -159,7 +161,12 @@ class Memoria:
             trovati = [(1, 1, x) for x in f]
             if iniziativa and trovati:
                 with self.db:
-                    self.db.execute("insert or replace into proposti values(?,?)", (trovati[0][2]["id"], self.adesso()))
+                    # quasi la stessa cosa scritta in un altro ricordo vale come già chiesta
+                    r = set(radici(trovati[0][2]["testo"])) - set(radici(persona))
+                    for v in self.db.execute("select id, testo from fatti where persona=? and al is null and tipo='aperto'", (persona,)).fetchall():
+                        s = set(radici(v["testo"])) - set(radici(persona))
+                        if v["id"] == trovati[0][2]["id"] or s and len(r & s) >= min(len(r), len(s)) / 2:
+                            self.db.execute("insert or replace into proposti values(?,?)", (v["id"], self.adesso()))
         else:
             trovati = self.trova(persona, prima + " " + domanda if riprende and len(radici(domanda)) < 2 else domanda, sforzo=bool(re.search(r"\b(ricordi|ricorda|avevo detto|ho detto|dicevo)\b", domanda.lower())))
             if trovati and not iniziativa:          # un ricordo ne tira un altro: nato nella stessa conversazione e con una parola in comune
@@ -236,14 +243,16 @@ class Memoria:
 
     def compito(self, riposo=120):
         """La prossima conversazione finita da capire: {conv, persona, domanda per Gemini}, oppure {}."""
-        # Google può essere sovraccarico per ore: si riprova dopo 2, 8, 32 minuti, 2 e 8 ore, un giorno e mezzo
-        c = next((c for c in self.db.execute("""select conv, persona, max(quando) ultimo, min(prove) prove from diario
-            where capito=0 and prove<7 and persona<>'' group by conv, persona having max(length(detto))>0 order by ultimo""") if self.adesso() - c["ultimo"] > riposo * 4 ** c["prove"]), None)
+        # Google può essere sovraccarico per ore: si riprova dopo 4, 8, 32 minuti, 2 e 8 ore, un giorno e mezzo.
+        # si conta dall'ultima volta che è stata data, e mai prima di 4 minuti: chi la sta leggendo può metterci 3 minuti
+        c = next((c for c in self.db.execute("""select conv, persona, max(quando) ultimo, max(provato) provato, max(prove) prove from diario
+            where capito=0 and prove<7 and persona<>'' group by conv, persona having max(length(detto))>0 order by ultimo""")
+            if self.adesso() - c["ultimo"] > riposo and self.adesso() - c["provato"] > max(2 * riposo, riposo * 4 ** (c["prove"] - 1))), None)
         if not c:
             return self._notturno()
         chi, chiave = c["persona"], (c["conv"], c["persona"])
         with self.db:
-            self.db.execute("update diario set prove=prove+1 where conv=? and persona=? and capito=0", chiave)
+            self.db.execute("update diario set prove=prove+1, provato=? where conv=? and persona=? and capito=0", (self.adesso(), *chiave))
         righe = self.db.execute("select * from diario where conv=? and persona=? and capito=0 order by id limit 40", chiave).fetchall()
         testo = "\n".join((f"{chi}: {r['detto']}\n" if r["detto"] else "") + f"Bot: {r['risposta']}" for r in righe)
         noti = self.db.execute("select testo from schede where persona=?", (chi,)).fetchone()
@@ -262,21 +271,23 @@ class Memoria:
             fatti="\n".join(f"{f['id']}: {f['testo']}" for f in simili.values()) or "(nessuno)", testo=testo, temi="; ".join(t for t, _ in TEMI), tratti=", ".join(AGGETTIVI))}
 
     def _notturno(self):
-        """Di notte ripensa: una volta per persona, solo se ha almeno tre ricordi nuovi, e a sé stesso. {} se non c'è niente a cui ripensare."""
+        """Di notte ripensa: a ogni persona che ha almeno tre ricordi nuovi, e a sé stesso. Se non riesce riprova dopo dieci minuti, tre volte a notte. {} se non c'è niente a cui ripensare."""
         ora = self.adesso()
         if not 2 <= time.localtime(ora).tm_hour < 6:
             return {}
         stato = self.carattere._stato
         for chi, quanti, ultimo in self.db.execute("select persona, count(*), max(id) from fatti where al is null and persona<>'casa' group by persona").fetchall():
             nuovi = self.db.execute("select count(*) from fatti where persona=? and al is null and id>?", (chi, stato("riletto:" + chi) or 0)).fetchone()[0]
-            if nuovi < 3 or ora - (stato("provato:" + chi) or 0) < 20 * 3600:
+            passato = ora - (stato("provato:" + chi) or 0)
+            prove = 0 if passato > 12 * 3600 else int(stato("prove:" + chi) or 0)
+            if nuovi < 3 or prove > 2 or passato < 600:
                 continue
             with self.db:
-                self.db.execute("insert or replace into stato values(?,?)", ("provato:" + chi, ora))
+                self.db.executemany("insert or replace into stato values(?,?)", [("provato:" + chi, ora), ("prove:" + chi, prove + 1)])
             fatti = self.db.execute("select * from fatti where persona=? and al is null order by id desc limit 60", (chi,)).fetchall()
             self.elencati[("notte", chi)] = {f["id"] for f in fatti}
             noti = self.db.execute("select testo from schede where persona=?", (chi,)).fetchone()
-            return {"conv": "notte", "persona": chi, "fino": ultimo, "domanda": NOTTE.format(chi="il robot, cioè tu" if chi == "robot" else chi, scheda=noti[0] if noti else "(vuota)",
+            return {"conv": "notte", "persona": chi, "prove": prove, "fino": ultimo, "domanda": NOTTE.format(chi="il robot, cioè tu" if chi == "robot" else chi, scheda=noti[0] if noti else "(vuota)",
                     fatti="\n".join(f"{f['id']}: {f['testo']} ({self._quando(f['dal'])})" for f in fatti))}
         return {}
 
@@ -289,9 +300,12 @@ class Memoria:
         ultimo = self.adesso() if notte else self.db.execute("select max(quando) from diario where conv=? and persona=? and id<=?", (conv, persona, fino)).fetchone()[0]
         if not persona or ultimo is None:
             raise ValueError("conversazione sconosciuta")
+        # la stessa conversazione può essere stata letta da due: vale chi arriva prima
+        if (conv, persona) not in self.elencati if notte else not self.db.execute("select 1 from diario where conv=? and persona=? and id<=? and capito=0", (conv, persona, fino)).fetchone():
+            return 0
         def lista(nome):
             return d.get(nome) if isinstance(d.get(nome), list) else []
-        visti = self.elencati.get((conv, persona), set())
+        visti = self.elencati.pop((conv, persona), set())
         def numeri(nome):
             return [int(n) for n in map(str, lista(nome)) if n.isdecimal() and len(n) < 10 and int(n) in visti]
         nuovi, scheda = 0, d["scheda"].strip()[:900] if isinstance(d.get("scheda"), str) else ""
@@ -324,8 +338,8 @@ class Memoria:
                 if di == "robot" and any(re.search(rf"\b{re.escape(x[0])}\b", testo, re.I) for x in self.db.execute("select persona from legami")):
                     continue          # quello che sa di sé lo racconta a tutti: niente nomi
                 tono = f.get("tono") if f.get("tono") in (-2, -1, 1, 2) else 0
-                r = set(radici(testo))
-                uguale = next((v for _, _, v in self.trova(persona, testo, 5, True) if set(radici(v["testo"])) == r), None)
+                r, nega = set(radici(testo)), re.compile(r"\bnon\b", re.I)          # «piace» e «non piace» hanno le stesse radici
+                uguale = next((v for _, _, v in self.trova(persona, testo, 5, True) if set(radici(v["testo"])) == r and bool(nega.search(v["testo"])) == bool(nega.search(testo))), None)
                 if uguale:
                     self.db.execute("update fatti set importanza=max(importanza,?), fissato=max(fissato,?) where id=?", (importanza, fissato, uguale["id"]))
                     continue
@@ -375,7 +389,7 @@ class Memoria:
                 self.db.execute("delete from proposti where fatto=?", (n,))
             for t in ("fatti", "diario", "schede"):
                 self.db.execute(f"delete from {t} where persona=?", (persona,))
-            self.db.execute("delete from stato where chiave in (?,?)", ("riletto:" + persona, "provato:" + persona))
+            self.db.execute("delete from stato where chiave in (?,?,?)", ("riletto:" + persona, "provato:" + persona, "prove:" + persona))
         self.dati.clear()
 
     def pulizia(self):
@@ -425,7 +439,7 @@ Regole: importanza 8-10: famiglia, lavoro, salute degli affetti, grandi progetti
 "confidenza" conta solo quello che ha raccontato la persona, non le domande del robot: 0 comandi, informazioni o non ha voluto dire niente; 1 gusti e cose leggere; 2 la sua vita, come lavoro, amici, ricordi, progetti; 3 cose personali, come famiglia, salute, preoccupazioni, di cosa va fiero; 4 cose intime dette a pochi, come paure, dolori, segreti. Nel dubbio il numero più basso.
 "segni" è quello che questa conversazione insegna al robot su come stare con gli altri: gli chiedono di fare meno domande (curiosità -1), si divertono quando è vivace (esuberanza 1), parla troppo (esuberanza -1), le sue domande fanno aprire l'altro (curiosità 1), un momento delicato trattato bene (gentilezza 1). Se non insegna niente, lista vuota. Non voler dire una cosa non è un segno.
 Gli animali di casa contano come le persone: carattere, abitudini, salute e storia di ognuno sono ricordi suoi ("di": il suo nome), non di chi li racconta.
-Usa "casa" solo per cose che valgono per chiunque abiti lì. Non salvare comandi alle luci, temperature, orari e domande generiche: se c'è solo quello, le liste restano vuote.
+Usa "casa" solo per cose che valgono per chiunque abiti lì. Quello che la persona chiede al robot di migliorare è già segnato a parte: non è un ricordo. Non salvare comandi alle luci, temperature, orari e domande generiche: se c'è solo quello, le liste restano vuote.
 Mai password, codici, soldi, indirizzi, diagnosi mediche o cose intime. Non ripetere ricordi che ci sono già."""
 NOTTE = """Sei la memoria di un piccolo robot di casa. È notte: ripensi a quello che sai di questa persona e metti ordine, come fa il sonno. La persona è: {chi}.
 

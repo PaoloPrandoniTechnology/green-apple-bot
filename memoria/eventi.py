@@ -9,9 +9,9 @@ SCHEMA = """create table if not exists guardia(id integer primary key autoincrem
   foto integer default 0, audio integer default 0, importanza integer default 1);
 create index if not exists guardia_quando on guardia(quando);"""
 # «che è successo oggi?», «hai visto il gatto?», «è passato qualcuno?», «hai sentito dei rumori?»
-CHIEDE = re.compile(r"success|novita|\b(hai|avete) (visto|sentito|notato)|e (passat|venut|entrat)|chi (c e stat|e stat|ha (suonat|bussat|apert|rott|chiam))|rumor|mentre (non c er|ero|dormiv)|fatto la guardia|cosa hai fatto")
+CHIEDE = re.compile(r"success|novita|\b(hai|avete) (vist[oaie]|sentit[oaie]|notat[oaie])|\b(memoria|registro|elenco|lista|negli|tuoi) (degli |di )?eventi\b|e (passat|venut|entrat|cadut)|chi (c e stat|e stat|ha (suonat|bussat|apert|rott|chiam))|rumor|mentre (non c er|ero|dormiv)|fatto la guardia|cosa hai fatto")
 TIPI = {"gatto": "gatt mici", "cane": "cane cani abbai", "rumore": "rumor sentit suon", "vetro": "vetr rott", "allarme": "allarm siren", "sconosciuto": "sconosciut estrane", "persona": "qualcun person", "campanello": "campanell suonat", "oggetto": "oggett comparso",
-        "urlo": "urlo urla urlat grid", "pianto": "piant piang", "telefono": "telefon squill", "porta": "porta porte bussat", "colpo": "colpo colpi bott tonf", "voci": "voci televis",
+        "urlo": "urlo urla urlat grid", "pianto": "piant piang", "telefono": "telefon squill", "porta": "porta porte bussat", "colpo": "colpo colpi bott tonf cadut", "voci": "voci televis",
         "segnale": "svegli bip suoneri", "insiste": "allarm bip", "ignoto": "rumor suon", "gatto_voce": "gatt miagol"}
 # in plancia la telecamera e i suoni hanno liste separate; un miagolio è un «gatto» sentito, non visto
 VISTI = "(tipo in ('persona','sconosciuto','oggetto','falso','diretta') or tipo='gatto' and suono=0 and testo not like 'ho sentito%')"
@@ -138,24 +138,30 @@ class Eventi:
             troppo -= sum(pesi.get(f"{r['id']}.{FILE[c][0]}", 0) for c in FILE)
             self._via([r])
 
-    def ricordo(self, domanda):
-        """Gli eventi che servono per rispondere, dal più recente; "" se la domanda non li riguarda."""
-        d = piano(domanda)
+    def ricordo(self, domanda, prima=""):
+        """Gli eventi che servono per rispondere, dal più recente; "" se la domanda non li riguarda. [prima]: di che cosa si stava parlando."""
+        d = piano(domanda); ultima = "ultima volta" in d
+        if ultima and not any(p.startswith(x) for p in d.split() for v in TIPI.values() for x in v.split()):          # «dove li hai visti l'ultima volta?»
+            d += " " + piano(prima)
         # «ha suonato il citofono?»: i suoni insegnati si trovano per nome
         suoni = {r["id"] for r in self.db.execute("select id,nome from suoni where tipo=''") if piano(r["nome"]) and f" {piano(r['nome'])} " in f" {d} "} if self.db.execute("select 1 from sqlite_master where name='suoni'").fetchone() else set()
         if not CHIEDE.search(d) and not (suoni and re.search(r"suon|sentit|squill", d)):
             return ""
         ora = self.adesso(); g = time.localtime(ora); oggi = time.mktime((g.tm_year, g.tm_mon, g.tm_mday, 0, 0, 0, 0, 0, -1))
-        da, a = (oggi - GIORNO, oggi) if "ieri" in d.split() else (oggi - 7 * GIORNO, ora + 1) if "settimana" in d else (oggi if g.tm_hour >= 6 else oggi - GIORNO / 2, ora + 1)
+        # la notte va dalle 21 alle 8: di sera tardi e prima dell'alba è quella in corso, se no è quella appena passata
+        notte = bool(re.search(r"\bstanotte\b|\bquesta notte\b|\bnotte scorsa\b", d)); sera = oggi + 21 * 3600
+        da, a = (0, ora + 1) if ultima else (sera if ora >= sera else sera - GIORNO, min(ora + 1, oggi + 8 * 3600) if ora < sera else ora + 1) if notte else (oggi - GIORNO, oggi) if "ieri" in d.split() else (oggi - 7 * GIORNO, ora + 1) if "settimana" in d else (oggi if g.tm_hour >= 6 else oggi - GIORNO / 2, ora + 1)
         righe = self.db.execute("select * from guardia where quando>=? and quando<? and tipo not in ('diretta','falso') order by id desc", (da, a)).fetchall()
         cerca = [t for t, radici in TIPI.items() if any(p.startswith(x) for p in d.split() for x in radici.split())]
         nomi = [r for r in righe if r["chi"] and piano(r["chi"]) in d.split()]
         scelti = [r for r in righe if r["suono"] in suoni] if suoni else nomi or [r for r in righe if r["tipo"] in cerca or "rumore" in cerca and (r["audio"] or "ho sentito" in r["testo"]) or "persona" in cerca and r["tipo"] == "sconosciuto"] or ([] if cerca and "successo" not in d else righe)
         if not cerca and not nomi and not suoni and re.search(r"\b(hai|avete) (visto|sentito|notato)", d) and not VAGO.search(d):
             return ""
-        quando = "ieri" if "ieri" in d.split() else "negli ultimi sette giorni" if "settimana" in d else "oggi"
+        quando = "l'ultima volta" if ultima else "stanotte, dalle 21 alle 8," if notte else "ieri" if "ieri" in d.split() else "negli ultimi sette giorni" if "settimana" in d else "oggi"
         if not scelti:
-            return f"{quando} facendo la guardia non hai notato niente del genere."
+            return f"{'da quando fai la guardia' if ultima else quando + ' facendo la guardia'} non hai notato niente del genere."
+        if ultima:
+            scelti = scelti[:1]
         def ora_di(r):
-            t = time.localtime(r["quando"]); return time.strftime("%H:%M" if quando != "negli ultimi sette giorni" else "%d/%m %H:%M", t)
-        return f"quello che hai notato {quando} facendo la guardia ({len(scelti)} in tutto): " + "; ".join(f"{ora_di(r)} {r['testo']}" for r in sorted(sorted(scelti, key=lambda r: -r["importanza"])[:8], key=lambda r: -r["id"]))          # se sono troppi restano i più importanti
+            t = time.localtime(r["quando"]); return time.strftime("%H:%M" if not ultima and quando != "negli ultimi sette giorni" else "%d/%m %H:%M", t)
+        return f"quello che hai notato {quando} facendo la guardia{'' if ultima else f' ({len(scelti)} in tutto)'}: " + "; ".join(f"{ora_di(r)} {r['testo']}" for r in sorted(sorted(scelti, key=lambda r: -r["importanza"])[:8], key=lambda r: -r["id"]))          # se sono troppi restano i più importanti

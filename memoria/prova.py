@@ -459,6 +459,45 @@ print("esempio di nota:", k.nota("Marco", "w6")); print("prove superate")
 
 # le prove che l'officina ha scritto per le sue correzioni (officina/): restano, così un difetto corretto non torna
 import glob, runpy
+# difetti trovati il 26/12/2026: la stessa conversazione capita più volte, l'orario della notte, le richieste di migliorare, la notte raccontata a metà
+adesso = [time.mktime((2026, 12, 28, 21, 0, 0, 0, 0, -1))]; c = Memoria(adesso=lambda: adesso[0]); g = c.crescita
+c.scambio("Anna", "v1", "mi piace la voce maschile", "Bene"); adesso[0] += 5 * 3600; q = c.compito()
+assert q["conv"] == "v1" and not c.compito().get("domanda"), "una conversazione vecchia di ore non si ridà mentre qualcuno la sta leggendo"
+una = '{"nuovi": [{"testo": "Ad Anna piace la voce maschile"}], "segni": [{"tratto": "curiosità", "verso": 1, "perche": "x"}]}'; due = una.replace("Ad Anna piace la voce maschile", "Anna preferisce che parli un uomo")
+assert c.esito("v1", q["fino"], una, "Anna") == 1 and c.esito("v1", q["fino"], due, "Anna") == 0 and c.conta()["ricordi"] == 1, "la seconda lettura arrivata tardi non aggiunge niente"
+assert c.db.execute("select count(*) from spinte").fetchone()[0] == 1, "e non sposta il carattere due volte"
+c.scambio("Anna", "v2", "la voce maschile non mi piace più", "Va bene"); adesso[0] += 300; q = c.compito()
+assert c.esito("v2", q["fino"], '{"nuovi": [{"testo": "Ad Anna non piace la voce maschile"}]}', "Anna") == 1, "piace e non piace non sono la stessa cosa"
+# due cose in sospeso quasi uguali sono una domanda sola
+c._fatto("Anna", "Anna vuole provare la voce profonda", "", 5, "aperto", "a"); c._fatto("Anna", "Anna vuole sentire la voce profonda", "", 5, "aperto", "b"); c._fatto("Anna", "Anna deve chiamare il dentista", "", 4, "aperto", "c")
+assert ["profonda" in c.ricorda("Anna", "", f"i{x}", True) for x in range(3)] == [True, False, False]
+# il riordino di notte che non riesce si riprova la stessa notte, tre volte, dal secondo giro con Claude
+c.db.execute("delete from diario"); [c._fatto("Anna", x, "", 5, "fatto", "z") for x in ("Anna corre", "Anna nuota", "Anna scia")]; adesso[0] = time.mktime((2026, 12, 30, 2, 30, 0, 0, 0, -1)); prove = []
+for _ in range(9): prove.append(c.compito().get("prove")); adesso[0] += 400
+assert [x for x in prove if x is not None] == [0, 1, 2], prove
+n = c.conta()["ricordi"]; c.esito("notte", 0, '{"nuovi": [{"testo": "Anna fa molto sport"}]}', "Anna"); c.esito("notte", 0, '{"nuovi": [{"testo": "Anna è sportiva"}]}', "Anna"); assert c.conta()["ricordi"] == n + 1
+adesso[0] += 86400 - 3600; assert c.compito() == {}, "riordinato: la notte dopo non c'è niente di nuovo"
+# «segnati che devi migliorare» arriva a chi ripensa la notte, e ci resta finché non è fatto
+import crescita as cr
+g.scambio("Anna", "segnati che devi riconoscere meglio la fine delle frasi", "Va bene"); g.scambio("Anna", "devi fare la pasta al forno", "Ok"); g.scambio("", "devi rispondere meglio", "Ok"); g.scambio("Anna", "dovresti parlare meglio di lui", "...")
+x = g.giornata(["Anna"]); assert "la fine delle frasi" in x["domanda"] and "pasta" not in x["domanda"] and "parlare meglio di lui" not in x["domanda"]
+assert "chiesto di migliorare" in g.racconto("che cosa devi migliorare?") and "frasi" not in g.racconto("su che cosa devi migliorare?")
+g.impara('{"riflessione": "Ho ascoltato bene P1. Domani aspetto la fine delle frasi.", "lezioni": [{"testo": "Accendi la luce quando te lo chiedono"}]}', x, ["Anna"])
+assert c.db.execute("select testo from riflessioni").fetchone()[0] == "Domani aspetto la fine delle frasi." and x["scarti"] == ["1 frase con un nome", "1 lezione vietata"], x["scarti"]
+assert "la fine delle frasi" in g.giornata([])["domanda"]; g.impara('{"fatte": [1]}', x, []); assert not g.giornata([]); c.dimentica("Anna"); assert not c.db.execute("select count(*) from richieste").fetchone()[0]
+assert time.localtime(cr.prossima(time.mktime((2026, 12, 28, 3, 44, 0, 0, 0, -1))))[2:5] == (29, 3, 5) and time.localtime(cr.prossima(time.mktime((2026, 12, 28, 1, 59, 0, 0, 0, -1))))[2:5] == (28, 3, 5)
+c.animali.nuovo("Rodolfo", "gatto"); assert [bool(c.animali.nomina(x)) for x in ("hai visto Rodolfa?", "è Rodolino!", "il golfo", "è Adolfo", "ciao")] == [True, True, False, False, False]
+c.ricorda("Anna", "ci sono i gatti in giro?", "z1"); assert "Rodolfo: dalla tua mensola" in c.ricorda("Anna", "dove li hai visti l'ultima volta?", "z1")
+c.db.close()
+with tempfile.TemporaryDirectory() as dove:
+    adesso = [0]; db = sqlite3.connect(":memory:"); db.row_factory = sqlite3.Row; v = ev.Eventi(db, dove, lambda: adesso[0])
+    for quando, tipo, testo in (((27, 22, 10), "gatto", "è passato Micio"), ((28, 2, 0), "colpo", "ho sentito un colpo"), ((28, 9, 0), "persona", "ho visto Anna")): adesso[0] = time.mktime((2026, 12, *quando, 0, 0, 0, -1)); v.aggiungi({"tipo": tipo, "testo": testo})
+    adesso[0] = time.mktime((2026, 12, 28, 10, 0, 0, 0, 0, -1)); r = v.ricordo("hai visto i gatti questa notte?"); assert "22:10 è passato Micio" in r and "stanotte" in r, r
+    r = v.ricordo("che cosa è successo stanotte?"); assert "Micio" in r and "colpo" in r and "Anna" not in r, r
+    assert "colpo" in v.ricordo("è caduto qualcosa stanotte?") and "Anna" in v.ricordo("guarda nella memoria degli eventi") and v.ricordo("che eventi ci sono a Milano?") == ""
+    adesso[0] += 3 * 86400; r = v.ricordo("e dove li hai visti l'ultima volta?", "ci sono i gatti in giro?"); assert "27/12 22:10 è passato Micio" in r and "Anna" not in r, r
+    adesso[0] = time.mktime((2026, 12, 28, 23, 30, 0, 0, 0, -1)); assert "Micio" not in v.ricordo("hai visto i gatti stanotte?"), "di sera tardi stanotte è questa"
+    db.close()
 for x in sorted(glob.glob("prove_notte/*.py")): runpy.run_path(x)
 
 if "peso" in sys.argv:

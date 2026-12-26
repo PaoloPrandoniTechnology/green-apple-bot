@@ -1,6 +1,6 @@
 # Migliorare di continuo, usando il computer di casa
 
-*26 dicembre 2026. Analisi del bot 1.23.1 e proposta. **Di quello che segue non è ancora stato costruito niente.***
+*26 dicembre 2026. Analisi del bot 1.23.1 e proposta. **I difetti della prima tabella sono corretti nella 1.24, lo stesso giorno; il resto è ancora da costruire.***
 
 ## Risposta breve
 
@@ -27,6 +27,19 @@ Dati veri, contati il 26/12/2026: 248 scambi in quattro giorni di calendario, 61
 | **«Dove li hai visti l'ultima volta?» e «guarda negli eventi» non trovano niente** | la guardia risponde solo a certe parole, e non ricorda di che cosa si parlava un attimo prima | provato; dal vivo ha risposto di non poter aprire gli eventi, ed è falso |
 | **«Segnati che devi migliorare questo» non porta a niente** | finisce fra i ricordi della persona, non fra le cose da correggere | due richieste vere, nessun seguito |
 | **Il suo nome quasi mai arriva giusto** | la trascrizione non sa i nomi di casa | storpiato in 10 frasi, giusto in 4. Succede anche con i nomi dei gatti |
+
+### Che cosa ha corretto la 1.24
+
+- **Doppioni**: l'attesa si conta dall'ultima consegna, e una seconda lettura arrivata tardi non aggiunge ricordi né spinte al carattere. Quelli già nati sono stati messi da parte.
+- **Domande ripetute**: due cose in sospeso con metà delle parole in comune valgono come una.
+- **Notte**: rilettura sempre alle 3:05, officina alle 3:40. Il riordino che non riesce si riprova la stessa notte, dalla seconda volta con Claude.
+- **Riflessione persa**: la causa era il filtro dei nomi, che per una «P3» buttava tutto. Rifatta la notte su una copia: conteneva proprio quello. Ora si toglie solo la frase, e il registro dice che cosa si scarta e perché.
+- **«Segnati che devi migliorare»** arriva a chi ripensa la giornata. Al primo giro la richiesta sui tempi di risposta finiva in una lezione, che non può cambiare l'udito; precisata la consegna, tre giri su tre l'hanno passata all'officina.
+- **Guardia**: «stanotte» va dalle 21 alle 8, «l'ultima volta» cerca in tutta la storia, e si ricorda di che cosa si parlava.
+- **Nomi storpiati**: riconosciuti con una o due lettere sbagliate, nell'app e nella memoria. Delle sette storpiature trovate per il suo nome ne prende cinque; su 1.653 parole vere nessuna parola normale. La trascrizione sbaglia ancora: suggerirle i nomi è da misurare.
+- **Trovato correggendo**: «le piace» e «non le piace» risultavano lo stesso ricordo, perché il «non» veniva ignorato.
+
+Resta aperta la ricerca per significato (18 su 24), che chiede un modello.
 
 ### Misure di partenza
 
@@ -144,7 +157,7 @@ Resta la regola di prima: non afferma mai di provare qualcosa, e non si inventa 
 
 ## In che ordine
 
-1. **Chiudere le perdite**: i difetti della prima tabella. Non serve nessun modello, e il resto dipende da qui.
+1. **Chiudere le perdite** (fatto, 1.24): i difetti della prima tabella. Non serve nessun modello, e il resto dipende da qui.
 2. **Il banco delle prove**: un centinaio di domande vere con la risposta giusta, che cresce con ogni correzione, e una pagella ogni giorno in plancia.
 3. **Memoria che capisce**: ricerca per significato e carta d'identità dei ricordi.
 4. **Il lavoro continuo** col modello di casa: prima solo in lettura, per una settimana, confrontando le sue proposte con quelle giuste. Poi gli si lascia scrivere.

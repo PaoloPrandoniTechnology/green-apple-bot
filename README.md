@@ -10,7 +10,7 @@
 ![Home Assistant](https://img.shields.io/badge/Home%20Assistant-necessario-18BCF2?logo=homeassistant&logoColor=white)
 ![Google Gemini](https://img.shields.io/badge/Google%20Gemini-piano%20gratuito-8E75B2?logo=googlegemini&logoColor=white)
 ![Claude](https://img.shields.io/badge/Claude-facoltativo-D97757)
-![Versione 1.23](https://img.shields.io/badge/versione-1.23-6cc04a)
+![Versione 1.24](https://img.shields.io/badge/versione-1.24-6cc04a)
 
 **[Perché è speciale](#-perché-è-speciale)** · **[Una giornata con lui](#-una-giornata-con-lui)** · **[È vivo](#-è-vivo)** · **[Ti conosce](#-ti-conosce)** · **[Lavora per te](#-lavora-per-te)** · **[I volti](#-i-suoi-volti)** · **[Come si usa](#-come-si-usa)** · **[I comandi](#-i-comandi)** · **[Come funziona](#-come-funziona)** · **[Per gli smanettoni](#-per-gli-smanettoni)** · **[Privacy](#-la-tua-privacy)** · **[Installalo](#-installalo-a-casa-tua)** · **[Problemi](#-se-qualcosa-non-va)**
 
@@ -662,6 +662,7 @@ Comandi, copie di sicurezza e come cambiare telefono: [guida della memoria](memo
 | «Che canzone è?» e dice che non riesce a cercarla | Il riconoscimento non è installato (passo 5, `MUSICA=si`), oppure gli hai chiesto troppe canzoni di fila: riprova fra qualche minuto |
 | Telecamera e Suoni mostrano la stessa lista | L'app di Home Assistant è rimasta aperta con la carta vecchia: chiudila e riaprila |
 | Gli parlo sopra e **non si ferma** | Serve almeno la 1.17. Parla un po' più forte: a bassa voce non ti sente. Oppure tocca lo schermo o metti la mano davanti. Nel primo secondo e mezzo di ogni frase, e con la voce di riserva del telefono, non ci riesce |
+| **Non risponde** quando lo chiami per nome | Forse la trascrizione ha scritto male il nome. Dalla 1.24 si riconosce anche con una o due lettere sbagliate, se il nome ha almeno cinque lettere: scegline uno lungo |
 | Si ferma a metà frase e poi **riprende** | Ha sentito una voce o della musica e ha controllato se era per lui. Prima della 1.23 a volte era la sua stessa voce: aggiorna |
 | **Non capisce** quello che dico | Guarda gli occhi: se c'è l'onda ti sta ascoltando. Se Google ha finito le richieste gratuite del giorno capisce un computer di casa, che sbaglia di più, soprattutto con la TV accesa: avvicinati o parla più forte. Torna tutto normale il mattino dopo |
 | È cambiato e **non mi piace** | Plancia, pagina **Migliora**: togli la lezione sbagliata, o torna a una versione di prima |
@@ -699,7 +700,7 @@ Prima di costruire ogni pezzo si è studiato come farlo. Per il carattere sono s
 - [Capire la voce senza Google](docs/ricerche/ascolto-in-casa.md): quanto è preciso e veloce un trascrittore su un computer di casa, e quando entra in gioco.
 - [Rispondere a quello che non sa](docs/ricerche/sapere.md): le fonti gratuite scelte e scartate, quanto ci mettono, le prove.
 - [Migliorare da solo, di notte](docs/ricerche/miglioramento-notturno.md): che cosa dicono gli studi, come si riscrive il programma senza romperlo, i limiti.
-- [Migliorare di continuo](docs/ricerche/miglioramento-continuo.md): analisi della memoria e della consapevolezza sui dati veri, e come farlo lavorare sempre su un computer di casa. È una proposta, non ancora costruita.
+- [Migliorare di continuo](docs/ricerche/miglioramento-continuo.md): analisi della memoria e della consapevolezza sui dati veri, e come farlo lavorare sempre su un computer di casa. I difetti trovati sono corretti nella 1.24; il lavoro continuo è ancora una proposta.
 - [Che cosa vuol dire essere consapevole](docs/ricerche/consapevolezza.md): che cosa dicono filosofia e neuroscienze, che cosa un robot può avere davvero e che cosa no.
 - [Capire in che stanza è](docs/ricerche/stanza.md): luce, telecamera e altri indizi a confronto, com'è fatto e le misure.
 - [Una voce più naturale](docs/ricerche/voce.md): se può avere la voce di Claude, le alternative e quanto ci mette quella scelta.
