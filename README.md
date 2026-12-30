@@ -716,6 +716,7 @@ Prima di costruire ogni pezzo si è studiato come farlo. Per il carattere sono s
 - [L'analisi della prima app](docs/ricerche/analisi-app-0.5.md): i difetti trovati nella 0.5 e le proposte per il volto.
 
 **Progetti collegati:** l'app nasce nella repo privata [`domotica-casa`](https://github.com/PaoloPrandoniTechnology/domotica-casa), la casa che il bot comanda.
+Dall'orologio [`orologio-t-watch`](https://github.com/PaoloPrandoniTechnology/orologio-t-watch) si possono fare domande al bot e ricevere i suoi avvisi.
 L'idea viene da [Orbit](https://github.com/dinosaurmike/Orbit); il codice è scritto da zero.
 
 ## 📄 Licenza
